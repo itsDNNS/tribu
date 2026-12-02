@@ -6,10 +6,12 @@ from datetime import date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from app.core import duties as duties_core
+from app.core.clock import local_wall_to_utc_naive
 from app.main import app
-from app.models import DutyException, Membership, Task
+from app.models import Duty, DutyException, Membership, Task
 from app.modules import duties_router
 from tests.support import Member, TestSession, add_member, auth
 
@@ -25,7 +27,15 @@ class Clock:
 
 @pytest.fixture
 def clock(monkeypatch):
-    return Clock(monkeypatch)
+    clock = Clock(monkeypatch)
+
+    # The week hides days before a duty was created, so creation follows this clock too.
+    def stamp(_mapper, _connection, duty):
+        duty.created_at = local_wall_to_utc_naive(clock.now)
+
+    event.listen(Duty, "before_insert", stamp)
+    yield clock
+    event.remove(Duty, "before_insert", stamp)
 
 
 client = TestClient(app)
