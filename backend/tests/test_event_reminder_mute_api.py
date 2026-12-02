@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core import notification_actions
+from app.core.clock import utcnow
 from app.main import app
 from app.models import CalendarEvent, EventReminderMute, Notification, NotificationPreference, ReminderSnooze
 from tests.reminder_support import add_event, add_family
@@ -303,7 +304,8 @@ def test_a_snoozed_reminder_belongs_to_its_event(family, monkeypatch, replaced):
     from app.core.push import PushResult
 
     event_id = _event(family)
-    assert _press(_push(family, event_id), "snooze").status_code == 200
+    # The snooze runs on the real clock, so the occurrence must still be ahead.
+    assert _press(_push(family, event_id, expires_at=utcnow() + timedelta(days=1)), "snooze").status_code == 200
     if replaced:
         _replace(event_id, datetime(2026, 11, 21))
     sent: list[dict] = []
