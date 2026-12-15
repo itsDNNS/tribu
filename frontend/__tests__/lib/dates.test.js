@@ -1,4 +1,4 @@
-import { formatDayMonth, formatWeekRange, localeForLang, startOfWeek, weekStartIndex, weekStartsOn } from '../../lib/dates';
+import { formatDayMonth, formatWeekRange, localeForLang, startOfWeek, weekStartIndex } from '../../lib/dates';
 import { formatIsoDate } from '../../hooks/useMealPlans';
 
 function normalizeRange(value) {
@@ -15,15 +15,9 @@ describe('localized date helpers', () => {
     expect(weekStartIndex(preference)).toBe(expected);
   });
 
-  it('maps English meal planning weeks to Sunday and other languages to Monday', () => {
-    expect(weekStartsOn('en')).toBe(0);
-    expect(weekStartsOn('de')).toBe(1);
-    expect(weekStartsOn('fr')).toBe(1);
-  });
-
-  it('calculates localized week starts across year boundaries', () => {
-    expect(formatIsoDate(startOfWeek(new Date('2026-01-01T12:00:00'), weekStartsOn('en')))).toBe('2025-12-28');
-    expect(formatIsoDate(startOfWeek(new Date('2026-01-01T12:00:00'), weekStartsOn('de')))).toBe('2025-12-29');
+  it('calculates week starts across year boundaries for sunday and monday preferences', () => {
+    expect(formatIsoDate(startOfWeek(new Date('2026-01-01T12:00:00'), weekStartIndex('sunday')))).toBe('2025-12-28');
+    expect(formatIsoDate(startOfWeek(new Date('2026-01-01T12:00:00'), weekStartIndex('monday')))).toBe('2025-12-29');
   });
 
   it('formats day/month labels with the selected locale ordering', () => {
