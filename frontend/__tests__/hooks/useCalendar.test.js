@@ -275,6 +275,29 @@ describe('useCalendar edit flow', () => {
     is_recurring: true,
   };
 
+  const singleOmitted = [
+    'occurrence_start', 'starts_at', 'ends_at',
+    'recurrence', 'recurrence_weekdays', 'recurrence_end', 'remind_only_creator',
+  ];
+
+  async function runEditCase(ev, scope, mutate, expected) {
+    const isSingle = scope === 'occurrence' || Boolean(ev.recurrence_id && !ev.recurrence);
+    const { result, api } = renderCalendar({ demoMode: false });
+    act(() => result.current.startEdit(ev, scope));
+    expect(result.current.editStartsAt).toBe((isSingle ? ev.starts_at : ev.series_starts_at).slice(0, 16));
+    expect(result.current.editEndsAt).toBe((isSingle ? ev.ends_at : ev.series_ends_at).slice(0, 16));
+    act(() => mutate(result.current));
+    await act(async () => {
+      await result.current.saveEdit({ preventDefault: () => {} });
+    });
+    const payload = api.apiUpdateEvent.mock.calls[0][1];
+    expect(api.apiUpdateEvent).toHaveBeenCalledWith(ev.id, expect.objectContaining(expected));
+    const omitted = isSingle ? singleOmitted : ['starts_at', 'ends_at', 'recurrence_end'];
+    for (const key of omitted) {
+      if (!(key in expected)) expect(payload).not.toHaveProperty(key);
+    }
+  }
+
   it.each([
     [
       'omits unchanged time fields on location edit',
@@ -308,19 +331,52 @@ describe('useCalendar edit flow', () => {
       { recurrence_end: null },
     ],
   ])('generated occurrence edit %s', async (_label, mutate, expected) => {
-    const { result, api } = renderCalendar({ demoMode: false });
-    act(() => result.current.startEdit(weeklyOccurrence));
-    expect(result.current.editStartsAt).toBe('2026-04-21T09:00');
-    expect(result.current.editEndsAt).toBe('2026-04-21T09:30');
-    act(() => mutate(result.current));
-    await act(async () => {
-      await result.current.saveEdit({ preventDefault: () => {} });
-    });
-    const payload = api.apiUpdateEvent.mock.calls[0][1];
-    expect(api.apiUpdateEvent).toHaveBeenCalledWith(10, expect.objectContaining(expected));
-    for (const key of ['starts_at', 'ends_at', 'recurrence_end']) {
-      if (!(key in expected)) expect(payload).not.toHaveProperty(key);
-    }
+    await runEditCase(weeklyOccurrence, 'series', mutate, expected);
+  });
+
+  const existingException = {
+    id: 77,
+    title: 'Standup moved',
+    location: 'Hall 2',
+    source_type: 'local',
+    starts_at: '2026-04-29T10:00:00',
+    ends_at: '2026-04-29T11:00:00',
+    recurrence: null,
+    recurrence_id: '2026-04-28T09:00:30',
+    is_recurring: false,
+  };
+
+  it.each([
+    [
+      'location only omits times',
+      weeklyOccurrence,
+      'occurrence',
+      (c) => c.setEditLocation('Hall 2'),
+      { occurrence_start: '2026-04-28T09:00:30', location: 'Hall 2' },
+    ],
+    [
+      'start time keeps visible end',
+      weeklyOccurrence,
+      'occurrence',
+      (c) => c.setEditStartsAt('2026-04-28T08:30'),
+      { occurrence_start: '2026-04-28T09:00:30', starts_at: '2026-04-28T08:30:00', ends_at: '2026-04-28T09:30:00' },
+    ],
+    [
+      'clears optional end time',
+      weeklyOccurrence,
+      'occurrence',
+      (c) => c.setEditEndsAt(''),
+      { occurrence_start: '2026-04-28T09:00:30', ends_at: null },
+    ],
+    [
+      're-editing exception omits occurrence_start',
+      existingException,
+      'series',
+      (c) => c.setEditLocation('Hall 3'),
+      { location: 'Hall 3' },
+    ],
+  ])('single occurrence edit %s', async (_label, ev, scope, mutate, expected) => {
+    await runEditCase(ev, scope, mutate, expected);
   });
 });
 

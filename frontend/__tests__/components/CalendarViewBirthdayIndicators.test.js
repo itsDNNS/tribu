@@ -217,10 +217,59 @@ describe('Mockup calendar and event overlays', () => {
     api.apiDeleteEvent.mockResolvedValue({ok:true});
     api.apiGetEvents.mockResolvedValue({ok:true,data:[recurring]});
     render(<Harness demoMode={false} initialEvents={[recurring]} />);openEditor();
+    fireEvent.click(screen.getByRole('button',{name:en['module.calendar.delete_all'],exact:true}));
     fireEvent.click(screen.getByRole('button',{name:'Delete',exact:true}));
     fireEvent.click(screen.getByRole('button',{name:en['module.calendar.delete_this_only'],exact:true}));
     await waitFor(()=>expect(api.apiDeleteEvent).toHaveBeenCalledWith(1,'2026-05-04'));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('asks single vs all for recurring edits, keeps A1 for all, and skips scope for exceptions/splits', async () => {
+    const recurring = {
+      ...event, source_type: 'local', is_recurring: true, recurrence: 'weekly', location: 'Hall 1',
+      series_starts_at: '2026-04-27T14:00:00', series_ends_at: '2026-04-27T15:00:00',
+      created_by_user_id: 1, occurrence_date: '2026-05-04',
+    };
+    const exception = { ...event, id: 55, title: 'Moved lesson', source_type: 'local', is_recurring: false, recurrence: null, recurrence_id: '2026-05-04T14:00:00' };
+    const split = { ...recurring, id: 66, title: 'Split lesson', recurrence_id: '2026-05-04T14:00:00' };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [recurring, exception, split] });
+    render(<Harness demoMode={false} initialEvents={[recurring, exception, split]} />);
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
+
+    // Scope dialog has only Cancel / Only this event / All events.
+    openEditor();
+    const scopeDialog = screen.getByRole('dialog');
+    expect(within(scopeDialog).getAllByRole('button').map((b) => b.textContent).filter(Boolean)).toEqual([
+      en.cancel, en['module.calendar.delete_this_only'], en['module.calendar.delete_all'],
+    ]);
+
+    // Single occurrence: uses occurrence date, hides series warning, recurrence and remind_only_me.
+    fireEvent.click(within(scopeDialog).getByRole('button', { name: en['module.calendar.delete_this_only'], exact: true }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-05-04');
+    expect(screen.queryByText(en['module.calendar.edit_recurring_warning'])).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(en['module.calendar.recurring'])).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: en['module.calendar.remind_only_me'] })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Hall 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ occurrence_start: '2026-05-04T14:00:00', location: 'Hall 2' })));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // All events: keeps A1 series_starts_at, warning and recurrence.
+    openEditor();
+    fireEvent.click(screen.getByRole('button', { name: en['module.calendar.delete_all'], exact: true }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-04-27');
+    expect(screen.getByText(en['module.calendar.edit_recurring_warning'])).toBeVisible();
+    expect(screen.getByLabelText(en['module.calendar.recurring'])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
+
+    // Existing exception and THISANDFUTURE split skip scope dialog; exception hides recurrence.
+    for (const [label, hasRecurrence] of [['Moved lesson', false], ['Split lesson', true]]) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
+      fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+      expect(screen.getByLabelText('What is happening?')).toHaveValue(label);
+      expect(Boolean(screen.queryByLabelText(en['module.calendar.recurring']))).toBe(hasRecurrence);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
+    }
   });
 
   it('uses the same member color in month, week and day details and respects overrides', () => {

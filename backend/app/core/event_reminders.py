@@ -11,12 +11,12 @@ occurrence of a series, for the whole series, or for a single event.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import local_wall_now, to_local_wall_naive
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import find_occurrence
 from app.models import CalendarEvent, EventReminderMute, ReminderSnooze
 
 MUTE_SERIES = "series"
@@ -215,10 +215,7 @@ def _requested_key(db, event: CalendarEvent, settings_row: CalendarEvent, occurr
     if occurrence_start is None:
         return settings_row.id, None
     start = _second(to_local_wall_naive(occurrence_start))
-    if check and not any(
-        _second(occurrence["starts_at"]) == start
-        for occurrence in expand_event(event, start, start + timedelta(seconds=1), load_series_changes(db, [event]))
-    ):
+    if check and find_occurrence(db, event, start) is None:
         raise ReminderMuteError("EVENT_OCCURRENCE_NOT_FOUND")
     return reminder_mute_key(event, settings_row, start)
 

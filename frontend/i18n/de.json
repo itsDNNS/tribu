@@ -1080,7 +1080,7 @@
   "module.calendar.repeat_until": "Wiederholen bis",
   "module.calendar.repeat_forever": "Unbegrenzt",
   "module.calendar.delete_recurring_question": "Wiederkehrenden Termin löschen?",
-  "module.calendar.delete_this_only": "Nur diesen Termin",
+  "module.calendar.delete_this_only": "Nur dieser Termin",
   "module.calendar.delete_all": "Alle Termine",
   "module.calendar.recurring": "Wiederkehrend",
   "module.calendar.export": "Exportieren",

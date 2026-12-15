@@ -20,10 +20,12 @@ function formatLocalDateTimeInput(date, hour = date.getHours(), minute = date.ge
 // Stored datetimes are naive local ("YYYY-MM-DDTHH:mm:ss"); slice to the
 // first 16 chars for <input type="datetime-local">.
 const toInputDateTime = (value) => (value ? String(value).slice(0, 16) : '');
-const editBaseTimes = (ev) => ({
-  startsAt: toInputDateTime(ev.series_starts_at ?? ev.starts_at),
-  endsAt: toInputDateTime(ev.series_starts_at ? ev.series_ends_at : ev.ends_at),
-  recurrenceEnd: ev.recurrence_end?.slice(0, 10) || '',
+const isOccurrenceEdit = (ev, scope) =>
+  scope === 'occurrence' || Boolean(ev?.recurrence_id && !ev?.recurrence);
+const editBaseTimes = (ev, occurrenceOnly = false) => ({
+  startsAt: toInputDateTime(occurrenceOnly ? ev.starts_at : (ev.series_starts_at ?? ev.starts_at)),
+  endsAt: toInputDateTime(occurrenceOnly ? ev.ends_at : (ev.series_starts_at ? ev.series_ends_at : ev.ends_at)),
+  recurrenceEnd: occurrenceOnly ? '' : (ev.recurrence_end?.slice(0, 10) || ''),
 });
 
 export function useCalendar() {
@@ -91,6 +93,7 @@ export function useCalendar() {
 
   // Edit state
   const [editingEvent, setEditingEvent] = useState(null);
+  const [editScope, setEditScope] = useState('series');
   const [editTitle, setEditTitle] = useState('');
   const [editStartsAt, setEditStartsAt] = useState('');
   const [editEndsAt, setEditEndsAt] = useState('');
@@ -109,6 +112,7 @@ export function useCalendar() {
   const isOwnEvent = (ev) => ev?.created_by_user_id != null && me?.user_id != null
     && String(ev.created_by_user_id) === String(me.user_id);
   const ownsEditingEvent = isOwnEvent(editingEvent);
+  const editingOccurrence = isOccurrenceEdit(editingEvent, editScope);
 
   // Delete confirmation for recurring events
   const [deleteConfirm, setDeleteConfirm] = useState(null);
@@ -416,9 +420,12 @@ export function useCalendar() {
     }
   }
 
-  function startEdit(ev) {
+  function startEdit(ev, scope = 'series') {
     if (ev._isBirthday) return;
-    const baseTimes = editBaseTimes(ev);
+    const nextScope = scope === 'occurrence' && ev.is_recurring && !ev.recurrence_id ? 'occurrence' : 'series';
+    const occurrenceOnly = isOccurrenceEdit(ev, nextScope);
+    const baseTimes = editBaseTimes(ev, occurrenceOnly);
+    setEditScope(nextScope);
     setEditingEvent(ev);
     setEditTitle(ev.title || '');
     setEditStartsAt(baseTimes.startsAt);
@@ -426,7 +433,7 @@ export function useCalendar() {
     setEditDescription(ev.description || '');
     setEditLocation(ev.location || '');
     setEditAllDay(ev.all_day || false);
-    setEditRecurrence(ev.recurrence || '');
+    setEditRecurrence(occurrenceOnly ? '' : ev.recurrence || '');
     setEditRecurrenceEnd(baseTimes.recurrenceEnd);
     setEditRecurrenceWeekdays(Array.isArray(ev.recurrence_weekdays) ? ev.recurrence_weekdays : []);
     const assigned = ev.assigned_to;
@@ -441,6 +448,7 @@ export function useCalendar() {
 
   function cancelEdit() {
     setEditingEvent(null);
+    setEditScope('series');
   }
 
   async function saveEdit(e) {
@@ -459,27 +467,42 @@ export function useCalendar() {
       title: editTitle,
       description: editDescription,
       location: editLocation || null,
-      recurrence: editRecurrence || '',
-      recurrence_weekdays: weekdaysPayload(editRecurrence, editRecurrenceWeekdays),
       assigned_to: assignedPayload ?? [],
       color: editColor,
       icon: editIcon || null,
     };
-    const baseTimes = editBaseTimes(editingEvent);
+    const baseTimes = editBaseTimes(editingEvent, editingOccurrence);
     const series = isSeriesEvent(editingEvent);
-    if (!series || editStartsAt !== baseTimes.startsAt) payload.starts_at = toIsoOrNull(editStartsAt);
-    if (!series || editEndsAt !== baseTimes.endsAt) payload.ends_at = toIsoOrNull(editEndsAt);
-    const nextRecurrenceEnd = editRecurrence ? editRecurrenceEnd : '';
-    if (!series || nextRecurrenceEnd !== baseTimes.recurrenceEnd) {
-      payload.recurrence_end = nextRecurrenceEnd ? `${nextRecurrenceEnd}T00:00:00` : null;
+    const startsChanged = editStartsAt !== baseTimes.startsAt;
+    const endsChanged = editEndsAt !== baseTimes.endsAt;
+    if (!series || startsChanged) payload.starts_at = toIsoOrNull(editStartsAt);
+    if (!series || endsChanged || (editingOccurrence && startsChanged && editEndsAt)) {
+      payload.ends_at = toIsoOrNull(editEndsAt);
     }
-    // Sent only when the (series') creator changed it: anyone else leaves
-    // it alone, and an unchanged value is never written back.
-    if (ownsEditingEvent && editRemindOnlyCreator !== Boolean(editingEvent.remind_only_creator)) {
-      payload.remind_only_creator = editRemindOnlyCreator;
+    if (editingOccurrence) {
+      if (editScope === 'occurrence' && editingEvent.is_recurring) {
+        payload.occurrence_start = occurrenceStartOf(editingEvent);
+      }
+    } else {
+      payload.recurrence = editRecurrence || '';
+      payload.recurrence_weekdays = weekdaysPayload(editRecurrence, editRecurrenceWeekdays);
+      const nextRecurrenceEnd = editRecurrence ? editRecurrenceEnd : '';
+      if (!series || nextRecurrenceEnd !== baseTimes.recurrenceEnd) {
+        payload.recurrence_end = nextRecurrenceEnd ? `${nextRecurrenceEnd}T00:00:00` : null;
+      }
+      // Sent only when the (series') creator changed it: anyone else leaves
+      // it alone, and an unchanged value is never written back.
+      if (ownsEditingEvent && editRemindOnlyCreator !== Boolean(editingEvent.remind_only_creator)) {
+        payload.remind_only_creator = editRemindOnlyCreator;
+      }
     }
     if (demoMode) {
-      setEvents(prev => prev.map(ev => ev.id === eventId ? { ...ev, ...payload } : ev));
+      const { occurrence_start, ...patch } = payload;
+      setEvents(prev => prev.map(ev => (
+        ev.id === eventId && (!occurrence_start || ev.starts_at === editingEvent.starts_at)
+          ? { ...ev, ...patch, ...(occurrence_start ? { id: Date.now(), is_recurring: false, recurrence: null, recurrence_id: editingEvent.starts_at } : {}) }
+          : ev
+      )));
     } else {
       if (!reportSaveResult(await api.apiUpdateEvent(eventId, payload))) return;
       if (!isCurrentFamily()) return true;
@@ -487,7 +510,9 @@ export function useCalendar() {
     }
     // Same in-flight guard as useTasks: only close if the user has not
     // switched to editing another event while the save was running.
-    setEditingEvent((current) => (current && current.id === eventId ? null : current));
+    setEditingEvent((current) => (
+      current && current.id === eventId && current.starts_at === editingEvent.starts_at ? null : current
+    ));
     toastSuccess(t(messages, 'toast.event_updated'));
     return true;
   }
@@ -605,7 +630,7 @@ export function useCalendar() {
     monthLabel, selectedDayEvents, monthCells, weekInfo, allEvents,
     prevWeek, nextWeek, goToCurrentWeek,
     createEvent, deleteEvent, performDelete, addBirthday, loadEventsForRange,
-    editingEvent, startEdit, cancelEdit, saveEdit,
+    editingEvent, editingOccurrence, startEdit, cancelEdit, saveEdit,
     editTitle, setEditTitle, editStartsAt, setEditStartsAt,
     editEndsAt, setEditEndsAt, editDescription, setEditDescription,
     editLocation, setEditLocation,

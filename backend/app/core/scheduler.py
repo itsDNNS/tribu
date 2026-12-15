@@ -522,7 +522,14 @@ def _check_notifications():
                     # soon as delivery is delayed or the reminder is read later.
                     body = event_start_text("en", starts_at, now.date(), time_format)
                     localized_body = lambda lang, starts_at=starts_at: event_start_text(lang, starts_at, now.date(), time_format)
-                    trigger_key = _event_trigger_key(ev.id, starts_at)
+                    same_start_override = (
+                        ev.source_type == "local"
+                        and ev.recurrence_id is not None
+                        and not ev.recurrence
+                        and starts_at.replace(microsecond=0) == ev.recurrence_id.replace(microsecond=0)
+                    )
+                    dedup_id = settings_row_of(ev).id if same_start_override else ev.id
+                    trigger_key = _event_trigger_key(dedup_id, starts_at)
                     # Notification destinations are household channels (a
                     # family Telegram or ntfy topic, set up by an admin),
                     # not anyone's own: an event that reminds only its
@@ -537,7 +544,7 @@ def _check_notifications():
                             body=body,
                             link=f"/calendar?event={ev.id}",
                             source_type="event",
-                            source_id=ev.id,
+                            source_id=dedup_id,
                             trigger_key=trigger_key,
                             eligible_users=eligible_reminder_users(ev.family_id, starts_at, muted),
                         )

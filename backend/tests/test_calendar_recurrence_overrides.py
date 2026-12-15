@@ -16,9 +16,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.ics_utils import events_to_ics, ics_to_event_dicts
 from app.main import app
-from app.models import CalendarEvent, CalendarSubscription
+from app.models import CalendarEvent, CalendarSubscription, Notification
 from tests.calendar_feed_support import patch_ics_fetch, seed_calendar_admin
-from tests.support import TestSession, auth
+from tests.support import TestSession, auth, seed_member
 
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -742,3 +742,220 @@ class TestThisAndFuture:
         rows = _rows()
         assert [(r.title, r.recurrence_end) for r in rows] == [("Choir", datetime(2026, 10, 26, 17, 59, 59))]
         assert _titles_between(client, token, family_id, "2026-10-20T00:00:00", "2026-11-18T00:00:00") == []
+
+
+class TestLocalSingleOccurrenceEdit:
+    OCC = "2026-05-12T18:00:00"
+
+    def _create_series(self, headers: dict, family_id: int, **overrides) -> int:
+        resp = client.post(
+            "/calendar/events",
+            headers=headers,
+            json={
+                "family_id": family_id,
+                "title": "Handball",
+                "location": "Hall 1",
+                "description": "Indoor shoes",
+                "starts_at": "2026-05-05T18:00:00",
+                "ends_at": "2026-05-05T19:30:00",
+                "recurrence": "weekly",
+                "recurrence_end": "2026-06-30T00:00:00",
+                **overrides,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()["id"]
+
+    def _patch(self, event_id: int, headers: dict, **payload):
+        return client.patch(f"/calendar/events/{event_id}", headers=headers, json=payload)
+
+    def test_moves_occurrence_re_edits_exports_ics_and_handles_uid_collision(self):
+        token, family_id = seed_calendar_admin()
+        headers = auth(token)
+        sid = self._create_series(headers, family_id)
+
+        moved = self._patch(
+            sid,
+            headers,
+            occurrence_start=self.OCC,
+            title="Handball (Away)",
+            location="Hall 2",
+            description="Meet early",
+            starts_at="2026-05-13T17:00:00",
+        )
+        assert moved.status_code == 200, moved.text
+        occ = moved.json()
+        assert occ["recurrence"] is None
+        assert occ["recurrence_id"] == self.OCC
+        assert (occ["starts_at"], occ["ends_at"]) == ("2026-05-13T17:00:00", "2026-05-13T18:30:00")
+        assert occ["location"] == "Hall 2"
+
+        ranged = client.get(
+            "/calendar/events",
+            params={"family_id": family_id, "range_start": "2026-05-04T00:00:00", "range_end": "2026-05-25T00:00:00"},
+            headers=headers,
+        ).json()["items"]
+        assert [(i["starts_at"], i["title"], i["location"]) for i in ranged] == [
+            ("2026-05-05T18:00:00", "Handball", "Hall 1"),
+            ("2026-05-13T17:00:00", "Handball (Away)", "Hall 2"),
+            ("2026-05-19T18:00:00", "Handball", "Hall 1"),
+        ]
+        assert ranged[2]["series_starts_at"] == "2026-05-05T18:00:00"
+        assert ranged[2]["series_ends_at"] == "2026-05-05T19:30:00"
+
+        for bad in ({"recurrence": "weekly"}, {"all_day": True}):
+            resp = self._patch(occ["id"], headers, **bad)
+            assert resp.status_code == 400
+            assert resp.json()["detail"]["code"] == "INVALID_RECURRENCE"
+
+        again = self._patch(occ["id"], headers, location="Hall 3", ends_at=None)
+        assert again.status_code == 200
+        assert (again.json()["id"], again.json()["location"], again.json()["ends_at"]) == (occ["id"], "Hall 3", None)
+        assert self._patch(sid, headers, location="Main Hall").json()["starts_at"] == "2026-05-05T18:00:00"
+
+        exported = client.get(f"/calendar/events/export.ics?family_id={family_id}", headers=headers)
+        vevents = list(Calendar.from_ical(exported.text).walk("VEVENT"))
+        assert {str(v["UID"]) for v in vevents} == {f"tribu-event-{sid}@tribu.local"}
+        ov = next(v for v in vevents if v.get("RECURRENCE-ID"))
+        assert ov["RECURRENCE-ID"].dt.strftime("%Y%m%dT%H%M%S") == "20260512T180000"
+        assert str(ov["LOCATION"]) == "Hall 3"
+        assert ov.get("RRULE") is None
+
+        s2 = self._create_series(headers, family_id, title="Yoga")
+        fallback_uid = f"tribu-event-{s2}@tribu.local"
+        with TestSession() as db:
+            db.add(CalendarEvent(
+                family_id=family_id,
+                title="Imported",
+                starts_at=datetime(2026, 5, 1, 9, 0),
+                ical_uid=fallback_uid,
+                source_type="import",
+            ))
+            db.commit()
+        safe = self._patch(s2, headers, occurrence_start=self.OCC, location="Studio B")
+        assert safe.status_code == 200, safe.text
+        s2_rows = [r for r in _rows() if r.id in {s2, safe.json()["id"]}]
+        assert len({r.ical_uid for r in s2_rows}) == 1
+        assert s2_rows[0].ical_uid != fallback_uid
+
+    def test_preserves_creator_mutes_assignment_and_guards_notifications(self):
+        anna = seed_member(scopes="calendar:read,calendar:write", display_name="Anna")
+        ben = seed_member(scopes="calendar:read,calendar:write", family_id=anna.family_id, display_name="Ben")
+        clara = seed_member(scopes="calendar:read,calendar:write", family_id=anna.family_id, display_name="Clara")
+        outsider = seed_member(scopes="calendar:read,calendar:write", display_name="Outsider")
+        sid = self._create_series(
+            anna.headers, anna.family_id, assigned_to=[anna.user_id, ben.user_id], remind_only_creator=True,
+        )
+        muted = client.put(
+            f"/calendar/events/{sid}/reminder-mute",
+            headers=ben.headers,
+            json={"scope": "occurrence", "occurrence_start": self.OCC},
+        )
+        assert muted.status_code == 200
+
+        with TestSession() as db:
+            db.query(Notification).delete()
+            db.commit()
+
+        for actor, payload, status, code in [
+            (ben, {"remind_only_creator": False}, 403, "EVENT_REMINDER_CREATOR_ONLY"),
+            (anna, {"remind_only_creator": False}, 400, "EVENT_REMINDER_CREATOR_ONLY"),
+            (anna, {"assigned_to": [outsider.user_id]}, 400, "ASSIGNEE_NOT_FAMILY_MEMBER"),
+        ]:
+            resp = self._patch(sid, actor.headers, occurrence_start=self.OCC, **payload)
+            assert (resp.status_code, resp.json()["detail"]["code"]) == (status, code)
+        assert len(_rows()) == 1 and _rows()[0].ical_uid is None and _rows()[0].remind_only_creator is True
+
+        moved = self._patch(
+            sid,
+            ben.headers,
+            occurrence_start=self.OCC,
+            starts_at="2026-05-13T17:00:00",
+            location="Hall 2",
+            assigned_to=[anna.user_id, ben.user_id, clara.user_id],
+        )
+        assert moved.status_code == 200
+        occ = moved.json()
+        assert (occ["created_by_user_id"], occ["remind_only_creator"], occ["reminder_muted"]) == (
+            anna.user_id, True, "occurrence",
+        )
+        bad_assignee = self._patch(occ["id"], ben.headers, assigned_to=[outsider.user_id])
+        assert (bad_assignee.status_code, bad_assignee.json()["detail"]["code"]) == (400, "ASSIGNEE_NOT_FAMILY_MEMBER")
+
+        inherited = self._patch(sid, anna.headers, occurrence_start="2026-05-19T18:00:00", location="Hall 4")
+        assert inherited.json()["assigned_to"] == [anna.user_id, ben.user_id]
+        with TestSession() as db:
+            notices = db.query(Notification).filter(Notification.type == "event_assigned").all()
+            assert [(n.user_id, n.link) for n in notices] == [(clara.user_id, f"/calendar?event={occ['id']}")]
+
+    @pytest.mark.parametrize(
+        ("scenario", "payload", "code"),
+        [
+            ("wrong_day", {"occurrence_start": "2026-05-13T18:00:00"}, "EVENT_OCCURRENCE_NOT_FOUND"),
+            ("wrong_time", {"occurrence_start": "2026-05-12T19:00:00"}, "EVENT_OCCURRENCE_NOT_FOUND"),
+            ("excluded", {"occurrence_start": "2026-05-19T18:00:00"}, "EVENT_OCCURRENCE_NOT_FOUND"),
+            ("overridden", {"occurrence_start": "2026-05-12T18:00:00"}, "EVENT_OCCURRENCE_NOT_FOUND"),
+            ("split", {"occurrence_start": "2026-05-26T18:00:00"}, "EVENT_OCCURRENCE_NOT_FOUND"),
+            ("all_day", {"occurrence_start": "2026-05-26T18:00:00", "all_day": True}, "INVALID_RECURRENCE"),
+            ("recurrence", {"occurrence_start": "2026-05-26T18:00:00", "recurrence": "daily"}, "INVALID_RECURRENCE"),
+            (
+                "end_before",
+                {
+                    "occurrence_start": "2026-05-26T18:00:00",
+                    "starts_at": "2026-05-26T20:00:00",
+                    "ends_at": "2026-05-26T19:00:00",
+                },
+                "END_BEFORE_START",
+            ),
+        ],
+    )
+    def test_validates_occurrence_and_rolls_back(self, scenario, payload, code):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        target_id = self._create_series(adult.headers, adult.family_id)
+        if scenario == "excluded":
+            resp = client.delete(f"/calendar/events/{target_id}?occurrence_date=2026-05-19", headers=adult.headers)
+            assert resp.status_code == 200
+        elif scenario == "overridden":
+            assert self._patch(target_id, adult.headers, occurrence_start=self.OCC, location="Hall 2").status_code == 200
+        elif scenario == "split":
+            with TestSession() as db:
+                row = CalendarEvent(
+                    family_id=adult.family_id,
+                    title="Split",
+                    starts_at=datetime(2026, 5, 26, 18, 0),
+                    recurrence="weekly",
+                    ical_uid="split@local",
+                    recurrence_id=datetime(2026, 5, 26, 18, 0),
+                )
+                db.add(row)
+                db.commit()
+                target_id = row.id
+        rows_before = len(_rows())
+        resp = self._patch(target_id, adult.headers, **payload)
+        assert (resp.status_code, resp.json()["detail"]["code"], len(_rows())) == (400, code, rows_before)
+        if scenario == "end_before":
+            assert _rows()[0].ical_uid is None
+
+    def test_rejects_child_outsider_single_and_external(self):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        child = seed_member(scopes="calendar:read,calendar:write", family_id=adult.family_id, is_adult=False)
+        outsider = seed_member(scopes="calendar:read,calendar:write")
+        sid = self._create_series(adult.headers, adult.family_id)
+        single = self._create_series(
+            adult.headers, adult.family_id, title="One-off", recurrence=None, recurrence_end=None,
+        )
+        imported = client.post(
+            "/calendar/events/import-ics",
+            json={"family_id": adult.family_id, "ics_text": _calendar(SERIES)},
+            headers=adult.headers,
+        )
+        assert imported.status_code == 200
+        ext = next(r.id for r in _rows() if r.source_type == "import")
+        for eid, headers, status, code in [
+            (sid, child.headers, 403, "ADULT_REQUIRED"),
+            (sid, outsider.headers, 403, "NO_FAMILY_ACCESS"),
+            (single, adult.headers, 400, "EVENT_OCCURRENCE_NOT_FOUND"),
+            (ext, adult.headers, 400, "EVENT_EXTERNAL_READONLY"),
+        ]:
+            resp = self._patch(eid, headers, occurrence_start=self.OCC, location="Hall 2")
+            assert (resp.status_code, resp.json()["detail"]["code"]) == (status, code)

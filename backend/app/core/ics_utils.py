@@ -93,6 +93,11 @@ def _vtimezone(tzid: str) -> Optional[Timezone]:
         return None  # a TZID from a client's own properties that no timezone database knows
 
 
+def default_ical_uid(event_id: int) -> str:
+    """Stable RFC 5545 UID used when a local event has no stored ``ical_uid``."""
+    return f"tribu-event-{event_id}@tribu.local"
+
+
 def events_to_ics(
     events,
     calendar_name="Tribu",
@@ -125,7 +130,7 @@ def events_to_ics(
             del vevent[name]
         # Honor a client-chosen UID from CalDAV PUTs when present so the
         # next GET returns exactly the UID the client stored.
-        uid = getattr(ev, "ical_uid", None) or f"tribu-event-{ev.id}@tribu.local"
+        uid = getattr(ev, "ical_uid", None) or default_ical_uid(ev.id)
         vevent.add("uid", uid)
         recurrence_id = getattr(ev, "recurrence_id", None)
         if recurrence_id is not None:

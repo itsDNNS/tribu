@@ -169,10 +169,17 @@ export default function CalendarView(props) {
       props.onCreateHandled?.();
     }
   }, [props.createRequest?.id]);
+  const openEdit = (event, scope = 'series') => {
+    cal.startEdit(event, scope);
+    setModal({ kind: 'edit', event, scope });
+  };
   const edit = (event) => {
     if (isChild || readonly(event)) return;
-    cal.startEdit(event);
-    setModal({ kind: 'edit', event });
+    if (event.is_recurring && !event.recurrence_id) {
+      setModal({ kind: 'edit-scope', event });
+      return;
+    }
+    openEdit(event);
   };
   const duplicate = (event) => {
     cal.startDuplicate(event);
@@ -873,7 +880,7 @@ export default function CalendarView(props) {
       )}
       {(modal?.kind === 'create' || modal?.kind === 'edit') && (
         <EventEditor
-          key={modal.kind + String(selectedEvent?.id || '')}
+          key={`${modal.kind}:${selectedEvent?.id || ''}:${modal.scope || ''}`}
           cal={cal}
           editing={modal.kind === 'edit'}
           members={members}
@@ -886,56 +893,68 @@ export default function CalendarView(props) {
           }}
         />
       )}
-      {modal?.kind === 'delete' && (
-        <CalendarDialog
-          title={
-            selectedEvent.is_recurring
-              ? t(messages, 'module.calendar.delete_recurring_question')
-              : copy('delete')
-          }
-          messages={messages}
-          busy={busy}
-          onClose={close}
-          actions={
-            <>
-              <button className="tc-btn" disabled={busy} onClick={close}>
-                {t(messages, 'cancel')}
-              </button>
-              {selectedEvent.is_recurring && (
-                <button
-                  className="tc-btn danger"
-                  disabled={busy}
-                  onClick={() =>
-                    remove(
-                      selectedEvent.occurrence_date ||
-                        dateKey(parseDate(selectedEvent.starts_at)),
-                    )
-                  }
-                >
-                  {t(messages, 'module.calendar.delete_this_only')}
+      {(modal?.kind === 'delete' || modal?.kind === 'edit-scope') && (() => {
+        const isDelete = modal.kind === 'delete';
+        const showBoth = !isDelete || selectedEvent.is_recurring;
+        const startDate = !isDelete ? parseDate(selectedEvent.starts_at) : null;
+        const scopeDate = startDate
+          ? `${startDate.toLocaleDateString(locale, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}${selectedEvent.all_day ? '' : ` · ${time(selectedEvent.starts_at)}`}`
+          : undefined;
+        return (
+          <CalendarDialog
+            className={isDelete ? '' : 'tc-edit-scope'}
+            title={
+              !isDelete
+                ? t(messages, 'module.calendar.edit_event')
+                : selectedEvent.is_recurring
+                  ? t(messages, 'module.calendar.delete_recurring_question')
+                  : copy('delete')
+            }
+            subtitle={scopeDate}
+            messages={messages}
+            busy={busy}
+            onClose={close}
+            actions={
+              <>
+                <button type="button" className="tc-btn" disabled={busy} onClick={close}>
+                  {t(messages, 'cancel')}
                 </button>
-              )}
-              <button
-                className="tc-btn danger"
-                disabled={busy}
-                onClick={() => remove(null)}
-              >
-                {selectedEvent.is_recurring
-                  ? t(messages, 'module.calendar.delete_all')
-                  : copy('remove')}
-              </button>
-            </>
-          }
-        >
-          <h3 className="tc-detail-title">{selectedEvent.title}</h3>
-          <p>{copy('delete_hint')}</p>
-          {error && (
-            <p role="alert" className="tc-error">
-              {error}
-            </p>
-          )}
-        </CalendarDialog>
-      )}
+                {showBoth && (
+                  <button
+                    type="button"
+                    className={`tc-btn ${isDelete ? 'danger' : 'primary'}`}
+                    disabled={busy}
+                    onClick={() =>
+                      isDelete
+                        ? remove(selectedEvent.occurrence_date || dateKey(parseDate(selectedEvent.starts_at)))
+                        : openEdit(selectedEvent, 'occurrence')
+                    }
+                  >
+                    {t(messages, 'module.calendar.delete_this_only')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={isDelete ? 'tc-btn danger' : 'tc-btn'}
+                  disabled={busy}
+                  onClick={() => (isDelete ? remove(null) : openEdit(selectedEvent, 'series'))}
+                >
+                  {showBoth ? t(messages, 'module.calendar.delete_all') : copy('remove')}
+                </button>
+              </>
+            }
+          >
+            <h3 className="tc-detail-title">{selectedEvent.title}</h3>
+            {isDelete && <p>{copy('delete_hint')}</p>}
+            {isDelete && error && <p role="alert" className="tc-error">{error}</p>}
+          </CalendarDialog>
+        );
+      })()}
     </div>
   );
 }
