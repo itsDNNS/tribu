@@ -61,7 +61,7 @@ def reminder_actions(source_type: str) -> tuple[str, ...]:
 def link_actions(source_type: str, link: str | None) -> dict[str, str]:
     """Buttons that open Tribu at a link instead of running from the
     notification: "Don't remind me" for an occurrence of a series (its link
-    says ``repeats=1``, see ``scheduler.event_reminder_link``), so the
+    says ``repeats=1``, see ``event_reminders.event_link``), so the
     choice between this one and all of them is made in the app."""
     if source_type == "event" and link and parse_qs(urlsplit(link).query).get("repeats") == ["1"]:
         return {"mute": f"{link}&mute=choose"}

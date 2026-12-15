@@ -1,5 +1,6 @@
 import asyncio
 import math
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core import cache
 from app.core.deps import current_user
+from app.core.event_reminders import event_link
 from app.core.scopes import require_scope
 from app.core.push import get_vapid_public_key, is_fcm_configured, is_pywebpush_available, is_vapid_configured, send_push_for_user
 from app.core.notification_actions import NotificationActionError, apply_action
@@ -15,13 +17,48 @@ from app.core.notification_preferences import normalize_push_categories
 from app.core.notification_housekeeping import still_shown
 from app.core.clock import utcnow
 from app.database import get_db, SessionLocal
-from app.models import Notification, NotificationPreference, NotificationSentLog, PushSubscription, User
+from app.models import CalendarEvent, Membership, Notification, NotificationPreference, NotificationSentLog, PushSubscription, User
 from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, NotificationPreferenceResponse, NotificationPreferenceUpdate, NotificationResponse, PushStatusResponse, NotificationActionRequest, PushSubscriptionCreate, PushTestResponse, PushUnsubscribe
 from app.core.errors import error_detail, NOTIFICATION_NOT_FOUND
 
 UNREAD_COUNT_CACHE_SECONDS = 15
+_LEGACY_EVENT_LINK_RE = re.compile(r"^/calendar\?event=(\d+)$")
+_LEGACY_EVENT_LINK_TYPES = frozenset({"event_assigned", "event_reminder"})
 
 router = APIRouter(prefix="/notifications", tags=["notifications"], responses={**AUTH_RESPONSES})
+
+
+def _resolve_legacy_event_links(db: Session, user_id: int, rows: list[Notification]):
+    parsed = [
+        int(m.group(1))
+        if row.type in _LEGACY_EVENT_LINK_TYPES and (m := _LEGACY_EVENT_LINK_RE.fullmatch((row.link or "").strip()))
+        else None
+        for row in rows
+    ]
+    legacy_ids = {eid for eid in parsed if eid is not None}
+    if not legacy_ids:
+        return rows
+    events = {
+        ev.id: ev
+        for ev in (
+            db.query(CalendarEvent)
+            .join(Membership, Membership.family_id == CalendarEvent.family_id)
+            .filter(Membership.user_id == user_id, CalendarEvent.id.in_(legacy_ids))
+            .all()
+        )
+    }
+    resolved = []
+    for row, eid in zip(rows, parsed):
+        item = NotificationResponse.model_validate(row)
+        ev = events.get(eid) if eid is not None else None
+        if (
+            ev is not None
+            and ev.family_id == row.family_id
+            and (row.type != "event_reminder" or (not ev.recurrence and ev.recurrence_id is None))
+        ):
+            item = item.model_copy(update={"link": event_link(ev.id, ev.family_id, ev.starts_at)})
+        resolved.append(item)
+    return resolved
 
 
 @router.get(
@@ -49,7 +86,7 @@ def list_notifications(
         .limit(limit)
         .all()
     )
-    return rows
+    return _resolve_legacy_event_links(db, user.id, rows)
 
 
 @router.get(

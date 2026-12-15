@@ -23,6 +23,13 @@ MUTE_SERIES = "series"
 MUTE_OCCURRENCE = "occurrence"
 
 
+def event_link(event_id: int, family_id: int, starts_at: datetime, *, repeats: bool = False) -> str:
+    """Calendar link to an event occurrence (local wall time, as the API lists it),
+    naming its family so multi-family users switch first."""
+    link = f"/calendar?event={event_id}&family={family_id}&at={starts_at.replace(microsecond=0).isoformat()}"
+    return f"{link}&repeats=1" if repeats else link
+
+
 def series_rows(db, events: Iterable[CalendarEvent]) -> dict[int, CalendarEvent]:
     """``{event id: row whose reminder settings apply}`` for ``events``.
 

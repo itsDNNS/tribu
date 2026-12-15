@@ -5,11 +5,13 @@ import CalendarView from '../../components/calendar';
 import en from '../../i18n/en.json';
 import { useApp } from '../../contexts/AppContext';
 import * as api from '../../lib/api';
-import { handOff } from '../../lib/viewHandoff';
+import { CALENDAR_FOCUS_HANDOFF } from '../../lib/reminderMute';
+import { handOff, peekHandoff } from '../../lib/viewHandoff';
 
 jest.mock('../../contexts/AppContext', () => ({ useApp: jest.fn() }));
 const mockToastSuccess = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: mockToastSuccess, error: jest.fn() }) }));
+const mockToastError = jest.fn();
+jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: mockToastSuccess, error: mockToastError }) }));
 jest.mock('../../lib/api', () => ({
   apiCreateEvent: jest.fn(), apiUpdateEvent: jest.fn(), apiDeleteEvent: jest.fn(), apiGetEvents: jest.fn(),
   apiMuteEventReminder: jest.fn((id, scope) => Promise.resolve({ ok: true, data: { reminder_muted: scope } })),
@@ -365,19 +367,58 @@ describe('My reminder in the calendar', () => {
     expect(openSwim().getByRole('radio', { name: 'Off for all repetitions' })).toBeChecked();
   });
 
+  const sendLink = (target, focusAt = null) => act(() => {
+    if (focusAt) handOff(CALENDAR_FOCUS_HANDOFF, focusAt);
+    handOff('tribu_calendar_event', JSON.stringify(target));
+    window.dispatchEvent(new Event('tribu:open-event'));
+  });
+
   it.each([
     ['when the calendar opens', true],
     ['when it arrives while the calendar is open', false],
   ])('opens a reminder link with the choice in focus %s', async (_, early) => {
+    const otherOccurrence = { ...swim, starts_at: '2026-05-11T14:00:00', ends_at: '2026-05-11T15:00:00' };
     if (early) handOff('tribu_calendar_event', JSON.stringify(link));
-    await loaded();
-    if (!early) {
-      act(() => {
-        handOff('tribu_calendar_event', JSON.stringify(link));
-        window.dispatchEvent(new Event('tribu:open-event'));
-      });
-    }
+    await loaded([otherOccurrence, swim]);
+    if (!early) sendLink(link, '2026-05-04T14:00:00');
     await choiceFocused();
+    expect(within(screen.getByRole('dialog')).getByText(/May 4, 2026/)).toBeInTheDocument();
+    expect(peekHandoff(CALENDAR_FOCUS_HANDOFF)).toBeNull();
+    if (early) expect(api.apiGetEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads an already-loaded day before reporting a deleted event and ignores range errors', async () => {
+    let resolveReload;
+    await loaded([swim]);
+    api.apiGetEvents.mockImplementationOnce(() => new Promise((resolve) => { resolveReload = resolve; }));
+
+    sendLink({ ...link, choose: false });
+    await waitFor(() => expect(resolveReload).toBeDefined());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockToastError).not.toHaveBeenCalled();
+
+    await act(async () => { resolveReload({ ok: true, data: [] }); });
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(en['error.EVENT_NOT_FOUND']));
+
+    mockToastError.mockClear();
+    api.apiGetEvents.mockResolvedValueOnce({ ok: false, data: null });
+    sendLink({ ...link, choose: false });
+    await screen.findByRole('alert');
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending event link if the user navigates away while loading', async () => {
+    let resolveTarget;
+    await loaded([swim]);
+    api.apiGetEvents.mockImplementationOnce(() => new Promise((resolve) => { resolveTarget = resolve; }));
+
+    sendLink({ ...link, at: '2027-03-16T14:00:00', choose: false });
+    await waitFor(() => expect(resolveTarget).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: en['aria.next_month'] }));
+    await act(async () => { resolveTarget({ ok: true, data: [] }); });
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('leaves a link of another family alone (opening it switches family first)', async () => {

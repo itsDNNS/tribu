@@ -67,7 +67,7 @@ function mergeById(current, restored) {
 }
 
 export default function NotificationCenter({ onClose } = {}) {
-  const { messages, lang, me, notifications, setNotifications, setUnreadCount, loadNotifications, setActiveView, isAdmin, isChild, demoMode } = useApp();
+  const { messages, lang, me, notifications, setNotifications, setUnreadCount, loadNotifications, setActiveView, setPendingEventLink, isAdmin, isChild, demoMode } = useApp();
   const { success: toastSuccess, error: toastError, dismiss: dismissToast } = useToast();
   const closeBtnRef = useRef(null);
   const headingRef = useRef(null);
@@ -263,10 +263,21 @@ export default function NotificationCenter({ onClose } = {}) {
 
   function handleClick(notif) {
     handleMarkRead(notif);
-    if (notif.link) {
-      if (onClose) onClose();
-      setActiveView(notificationLinkView(notif.link));
+    if (!notif.link) return;
+    if (notif.type === 'event_assigned' || notif.type === 'event_reminder') {
+      const target = eventReminderTarget(notif.link);
+      if (target) {
+        if (onClose) onClose();
+        setPendingEventLink(target);
+        return;
+      }
+      if (notif.type === 'event_assigned' && /^\/calendar\?event=\d+$/.test(notif.link.trim())) {
+        toastError(t(messages, 'error.EVENT_NOT_FOUND'));
+        return;
+      }
     }
+    if (onClose) onClose();
+    setActiveView(notificationLinkView(notif.link));
   }
 
   function handleConfigureHouseholdNotifications() {

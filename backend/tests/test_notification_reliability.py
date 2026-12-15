@@ -989,12 +989,14 @@ def test_event_assignment_push_respects_category_preference(monkeypatch):
         calendar_router._create_assignment_notifications(db, event, actor.id)
         db.flush()
 
-        assert db.query(Notification).filter(Notification.user_id == assigned.id).count() == 1
+        notif = db.query(Notification).filter(Notification.user_id == assigned.id).one()
+        expected_link = f"/calendar?event={event.id}&family={fam.id}&at=2026-04-25T12:00:00"
+        assert notif.link == expected_link
         assert calls == [{
             "uid": assigned.id,
             "title": "Dentist",
             "body": "You were assigned to an event.",
-            "url": f"/calendar?event={event.id}",
+            "url": expected_link,
         }]
     finally:
         db.close()

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, CheckSquare, ShoppingCart, Users, Cake, Search, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { isImeComposing } from '../lib/helpers';
+import { localeForLang } from '../lib/dates';
+import { isImeComposing, parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
+import { occurrenceStartOf } from '../lib/reminderMute';
 import * as api from '../lib/api';
 import ModalDialog from './ModalDialog';
 
@@ -20,7 +22,8 @@ function normalize(value) {
 
 // One search (Tribu 2.0, R3): areas of the app and the family's content.
 export default function SearchOverlay({ open, onClose, initialQuery = '', areas = [] }) {
-  const { familyId, messages, setActiveView } = useApp();
+  const { familyId, lang, messages, setActiveView, setPendingEventLink } = useApp();
+  const locale = localeForLang(lang);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -64,8 +67,10 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
     debounceRef.current = setTimeout(() => doSearch(val), 300);
   };
 
-  const handleResultClick = (view) => {
-    setActiveView(view);
+  const handleResultClick = (view, item = null) => {
+    const at = item ? occurrenceStartOf(item) : null;
+    if (at && item.id) setPendingEventLink({ eventId: item.id, familyId, at });
+    else setActiveView(view);
     onClose();
   };
 
@@ -133,10 +138,15 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
                 <button
                   key={`${module}-${item.id}`}
                   className="search-result-item"
-                  onClick={() => handleResultClick(meta.view)}
+                  onClick={() => handleResultClick(meta.view, module === 'calendar' ? item : null)}
                 >
                   {item.color && <div className="search-dot" style={{ background: item.color }} />}
                   <span>{item.title || item.name || item.full_name || item.person_name}</span>
+                  {module === 'calendar' && item.starts_at && (
+                    <span className="search-result-meta">
+                      {parseDate(item.starts_at)?.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>

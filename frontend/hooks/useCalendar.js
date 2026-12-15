@@ -9,7 +9,7 @@ import { eventOccursOn } from '../lib/calendar-dates';
 import { weekdaysPayload } from '../lib/calendar-recurrence';
 import * as api from '../lib/api';
 import { useHandoff } from '../lib/viewHandoff';
-import { REMINDER_MUTE_CHANGED, isSeriesEvent, occurrenceStartOf, reminderMuteToastKey, setReminderMute } from '../lib/reminderMute';
+import { CALENDAR_FOCUS_HANDOFF, REMINDER_MUTE_CHANGED, isSeriesEvent, occurrenceStartOf, reminderMuteToastKey, setReminderMute } from '../lib/reminderMute';
 
 function formatLocalDateTimeInput(date, hour = date.getHours(), minute = date.getMinutes()) {
   const local = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute);
@@ -38,6 +38,7 @@ export function useCalendar() {
   const rangeRequest = useRef(0);
   const [rangeLoading, setRangeLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
+  const [loadedForDate, setLoadedForDate] = useState(null);
   const isCurrentFamily = () => mounted.current && String(activeFamily.current) === String(familyId);
   useEffect(() => {
     mounted.current = true;
@@ -48,7 +49,7 @@ export function useCalendar() {
   const [agendaDays, setAgendaDays] = useState(14);
 
   // The day to open on, left by Today or the weekly plan.
-  const focusValue = useHandoff('tribu_calendar_focus');
+  const focusValue = useHandoff(CALENDAR_FOCUS_HANDOFF);
   const _initialFocus = (() => {
     if (!focusValue) return null;
     const d = new Date(focusValue);
@@ -58,7 +59,7 @@ export function useCalendar() {
   const defaultFocusDate = _initialFocus ?? new Date();
   const [calendarMonth, setCalendarMonth] = useState(() => defaultFocusDate);
   const [selectedDate, setSelectedDate] = useState(() => defaultFocusDate);
-  const [weekAnchor, setWeekAnchor] = useState(() => new Date());
+  const [weekAnchor, setWeekAnchor] = useState(() => defaultFocusDate);
 
   useEffect(() => setAgendaDays(14), [selectedDate, familyId]);
 
@@ -158,7 +159,10 @@ export function useCalendar() {
     } catch {
       if (current()) setRangeError(true);
     } finally {
-      if (current()) setRangeLoading(false);
+      if (current()) {
+        setLoadedForDate(selectedDate);
+        setRangeLoading(false);
+      }
     }
   }, [calendarMonth, familyId, demoMode, setRangeEvents, calendarView, selectedDate, agendaDays, startIdx]);
 
@@ -603,7 +607,7 @@ export function useCalendar() {
 
   return {
     changeReminderMute,
-    rangeLoading, rangeError,
+    rangeLoading, rangeError, loadedForDate,
     calendarView, setCalendarView, agendaDays, setAgendaDays,
     calendarMonth, setCalendarMonth,
     selectedDate, setSelectedDate, setWeekAnchor,
