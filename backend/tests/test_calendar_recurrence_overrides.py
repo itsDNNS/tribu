@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from icalendar import Calendar
 from sqlalchemy.exc import IntegrityError
 
+from app.core.event_reminders import event_link
 from app.core.ics_utils import events_to_ics, ics_to_event_dicts
 from app.main import app
 from app.models import CalendarEvent, CalendarSubscription, Notification
@@ -886,7 +887,8 @@ class TestLocalSingleOccurrenceEdit:
         assert inherited.json()["assigned_to"] == [anna.user_id, ben.user_id]
         with TestSession() as db:
             notices = db.query(Notification).filter(Notification.type == "event_assigned").all()
-            assert [(n.user_id, n.link) for n in notices] == [(clara.user_id, f"/calendar?event={occ['id']}")]
+            expected_link = event_link(occ["id"], occ["family_id"], datetime.fromisoformat(occ["starts_at"]))
+            assert [(n.user_id, n.link) for n in notices] == [(clara.user_id, expected_link)]
 
     @pytest.mark.parametrize(
         ("scenario", "payload", "code"),
