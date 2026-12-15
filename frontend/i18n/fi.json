@@ -334,7 +334,7 @@
   "confirm_password": "Vahvista uusi salasana",
   "password_mismatch": "Uudet salasanat eivät täsmää",
   "change_password": "Vaihda salasana",
-  "password_changed": "Salasanan vaihto onnistui",
+  "password_changed": "Salasana vaihdettu. Kirjaudu sisään uudelleen.",
   "security": "Turvallisuus",
   "security_desc": "Vaihda tribu-tilillesi kirjautumiseen käytetty salasana.",
   "two_step.title": "Kaksivaiheinen kirjautuminen",

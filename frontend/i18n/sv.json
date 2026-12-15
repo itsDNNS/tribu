@@ -334,7 +334,7 @@
   "confirm_password": "Bekräfta nytt lösenord",
   "password_mismatch": "Nya lösenord matchar inte",
   "change_password": "Byt lösenord",
-  "password_changed": "Lösenordet har ändrats",
+  "password_changed": "Lösenordet har ändrats. Logga in igen.",
   "security": "Säkerhet",
   "security_desc": "Ändra lösenordet som används för att logga in på ditt tribu-konto.",
   "two_step.title": "Inloggning i två steg",

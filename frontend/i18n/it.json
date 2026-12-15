@@ -334,7 +334,7 @@
   "confirm_password": "Conferma la nuova password",
   "password_mismatch": "Le nuove password non corrispondono",
   "change_password": "Cambia password",
-  "password_changed": "La password è stata modificata con successo",
+  "password_changed": "Password modificata. Accedi di nuovo.",
   "security": "Sicurezza",
   "security_desc": "Cambia la password utilizzata per accedere al tuo account tribu.",
   "two_step.title": "Accesso in due passaggi",

@@ -333,7 +333,7 @@
   "confirm_password": "Deimhnigh pasfhocal nua",
   "password_mismatch": "Ní hionann pasfhocail nua",
   "change_password": "Athraigh pasfhocal",
-  "password_changed": "D'éirigh le hathrú pasfhocal",
+  "password_changed": "Athraíodh an pasfhocal. Sínigh isteach arís, le do thoil.",
   "security": "Slándáil",
   "security_desc": "Athraigh an pasfhocal a úsáidtear chun síniú isteach ar do chuntas tribu.",
   "two_step.title": "Síniú isteach dhá chéim",

@@ -333,7 +333,7 @@
   "confirm_password": "Potwierdź nowe hasło",
   "password_mismatch": "Nowe hasła nie są takie same",
   "change_password": "Zmień hasło",
-  "password_changed": "Hasło zmienione pomyślnie",
+  "password_changed": "Hasło zostało zmienione. Zaloguj się ponownie.",
   "security": "Bezpieczeństwo",
   "security_desc": "Zmień hasło używane do logowania do konta Tribu.",
   "two_step.title": "Logowanie dwuetapowe",

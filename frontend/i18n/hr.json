@@ -334,7 +334,7 @@
   "confirm_password": "Potvrdite novu lozinku",
   "password_mismatch": "Nove lozinke ne odgovaraju",
   "change_password": "Promjena lozinke",
-  "password_changed": "Lozinka je uspješno promijenjena",
+  "password_changed": "Lozinka je promijenjena. Molimo prijavite se ponovno.",
   "security": "Sigurnost",
   "security_desc": "Promijenite lozinku koja se koristi za prijavu na vaš tribu račun.",
   "two_step.title": "Prijava u dva koraka",

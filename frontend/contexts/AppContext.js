@@ -331,12 +331,19 @@ export function AppProvider({ children }) {
     setLoading(false);
   }, [lang]);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (options) => {
+    const sessionEnded = options?.sessionEnded === true;
     // A "delete all" still waiting belongs to this account; never send it later.
     cancelPendingClear();
     if (!demoMode) {
-      await dropDevicePushSubscription();
-      await api.apiLogout();
+      if (sessionEnded) {
+        // The server already ended the session; drop the browser subscription without blocking login.
+        void dropDevicePushSubscription({ notifyServer: false });
+        if (window.scrollY) window.scrollTo(0, 0);
+      } else {
+        await dropDevicePushSubscription();
+        await api.apiLogout();
+      }
     }
     setDemoMode(false);
     setLoggedIn(false);

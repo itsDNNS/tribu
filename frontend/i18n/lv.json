@@ -334,7 +334,7 @@
   "confirm_password": "Apstipriniet jauno paroli",
   "password_mismatch": "Jaunās paroles nesakrīt",
   "change_password": "Mainiet paroli",
-  "password_changed": "Parole veiksmīgi nomainīta",
+  "password_changed": "Parole ir nomainīta. Lūdzu, pierakstieties vēlreiz.",
   "security": "Drošība",
   "security_desc": "Mainiet paroli, kas tika izmantota, lai pierakstītos savā tribu kontā.",
   "two_step.title": "Divpakāpju pieteikšanās",

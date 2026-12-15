@@ -333,7 +333,7 @@
   "confirm_password": "Potrdite novo geslo",
   "password_mismatch": "Nova gesla se ne ujemata",
   "change_password": "Spremeni geslo",
-  "password_changed": "Geslo je bilo uspešno spremenjeno",
+  "password_changed": "Geslo je bilo spremenjeno. Prosimo, prijavite se znova.",
   "security": "Varnost",
   "security_desc": "Spremenite geslo, ki se uporablja za prijavo v vaš tribu račun.",
   "two_step.title": "Prijava v dveh korakih",

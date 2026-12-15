@@ -334,7 +334,7 @@
   "confirm_password": "Kinnitage uus parool",
   "password_mismatch": "Uued paroolid ei ühti",
   "change_password": "Muuda parooli",
-  "password_changed": "Parooli muutmine õnnestus",
+  "password_changed": "Parool on muudetud. Palun logi uuesti sisse.",
   "security": "Turvalisus",
   "security_desc": "Muutke oma tribu kontole sisselogimiseks kasutatud parooli.",
   "two_step.title": "Kaheastmeline sisselogimine",
