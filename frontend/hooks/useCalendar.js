@@ -27,7 +27,7 @@ const editBaseTimes = (ev) => ({
 });
 
 export function useCalendar() {
-  const { events, setEvents, familyId, loadDashboard, demoMode, setSummary, lang, messages, members, birthdays, weekStart, me } = useApp();
+  const { events, setEvents, setRangeEvents, familyId, loadDashboard, demoMode, setSummary, lang, messages, members, birthdays, weekStart, me } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const startIdx = weekStartIndex(weekStart);
   const mounted = useRef(true);
@@ -149,14 +149,14 @@ export function useCalendar() {
       const end = calendarView === 'agenda' ? new Date(selectedDate.getFullYear(),selectedDate.getMonth(),selectedDate.getDate()+agendaDays) : new Date(y,m+1,15);
       const { ok, data } = await api.apiGetEvents(familyId,start.toISOString(),end.toISOString());
       if (!current()) return;
-      if (ok) setEvents(data);
+      if (ok) setRangeEvents(data);
       else setRangeError(true);
     } catch {
       if (current()) setRangeError(true);
     } finally {
       if (current()) setRangeLoading(false);
     }
-  }, [calendarMonth, familyId, demoMode, setEvents, calendarView, selectedDate, agendaDays, startIdx]);
+  }, [calendarMonth, familyId, demoMode, setRangeEvents, calendarView, selectedDate, agendaDays, startIdx]);
 
   useEffect(() => {
     if (!familyId || demoMode) return;

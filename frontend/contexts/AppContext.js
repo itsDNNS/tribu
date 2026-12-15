@@ -51,6 +51,11 @@ export function AppProvider({ children }) {
   // Data state
   const [summary, setSummary] = useState({ next_events: [], upcoming_birthdays: [] });
   const [events, setEvents] = useState([]);
+  const rangeEventsVersionRef = useRef(0);
+  const setRangeEvents = useCallback((data) => {
+    rangeEventsVersionRef.current += 1;
+    setEvents(data);
+  }, []);
   const [contacts, setContacts] = useState([]);
   const [birthdays, setBirthdays] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -142,9 +147,13 @@ export function AppProvider({ children }) {
     if (ok && String(activeFamilyRef.current) === String(fid)) setSummary(data);
   }, []);
 
-  const loadEvents = useCallback(async (fid) => {
+  const loadEvents = useCallback(async (fid, expectedRangeVersion = null) => {
     const { ok, data } = await api.apiGetEvents(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setEvents(data);
+    if (
+      ok
+      && String(activeFamilyRef.current) === String(fid)
+      && (expectedRangeVersion === null || rangeEventsVersionRef.current === expectedRangeVersion)
+    ) setEvents(data);
   }, []);
 
   const loadMembers = useCallback(async (fid) => {
@@ -293,7 +302,7 @@ export function AppProvider({ children }) {
   const loadFamilyDataInBackground = useCallback((fid) => {
     void Promise.allSettled([
       loadDashboard(fid),
-      loadEvents(fid),
+      loadEvents(fid, rangeEventsVersionRef.current),
       loadMembers(fid),
       loadContacts(fid),
       loadBirthdays(fid),
@@ -617,7 +626,7 @@ export function AppProvider({ children }) {
     isAdmin, isChild,
     // Data
     summary, setSummary,
-    events, setEvents,
+    events, setEvents, setRangeEvents,
     contacts, setContacts,
     birthdays, setBirthdays,
     tasks, setTasks,
