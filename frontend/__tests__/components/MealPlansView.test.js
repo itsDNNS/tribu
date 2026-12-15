@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import MealPlansView from '../../components/MealPlansView';
 import { buildDemoMealPlans } from '../../lib/demo-data';
@@ -292,24 +292,48 @@ describe('MealPlansView', () => {
     expect([dayNames[0], dayNames[6]]).toEqual(edges);
     expect(await screen.findByText(lang === 'de' ? '2 Zutaten aus 2 Mahlzeiten' : '2 ingredients from 2 meals')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] }));
-    const sheet = screen.getByRole('dialog');
-    expect(sheet).toHaveTextContent('Flour');
-    expect(sheet).toHaveTextContent('500 g');
-    expect(sheet).toHaveTextContent(seen);
-    expect(sheet).not.toHaveTextContent(hidden);
+    const reviewButton = screen.getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] });
+    const openSheet = () => {
+      fireEvent.click(reviewButton);
+      const dialog = screen.getByRole('dialog');
+      const boxes = ['Flour', seen].map((name) => within(dialog).getByRole('checkbox', { name: new RegExp(name) }));
+      boxes.forEach((box) => expect(box).toBeChecked());
+      return { dialog, boxes, addButton: within(dialog).getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_add'] }) };
+    };
 
-    const addButton = screen.getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_add'] });
-    fireEvent.click(addButton);
-    await waitFor(() => expect(apiAddWeekMealIngredientsToShopping).toHaveBeenCalledWith(1, start, 55));
+    const first = openSheet();
+    expect(first.dialog).toHaveTextContent('500 g');
+    expect(first.dialog).not.toHaveTextContent(hidden);
+    first.boxes.forEach((box) => fireEvent.click(box));
+    expect(first.addButton).toBeDisabled();
+
+    fireEvent.click(within(first.dialog).getByRole('button', { name: weekMessages.close }));
+    const reopened = openSheet();
+    fireEvent.click(reopened.boxes[0]);
+    expect(reopened.addButton).not.toBeDisabled();
+    fireEvent.click(reopened.addButton);
+    await waitFor(() => expect(apiAddWeekMealIngredientsToShopping).toHaveBeenCalledWith(1, start, 55, [seen]));
     if (ok) {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       await waitFor(() => expect(mockAppState.loadShoppingLists).toHaveBeenCalledTimes(1));
     } else {
-      await waitFor(() => expect(addButton).not.toBeDisabled());
+      await waitFor(() => expect(reopened.addButton).not.toBeDisabled());
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(reopened.boxes[0]).not.toBeChecked();
+      expect(reopened.boxes[1]).toBeChecked();
       expect(mockAppState.loadShoppingLists).not.toHaveBeenCalled();
     }
+  });
+
+  test('hides the adult week preview push for children', async () => {
+    freezeDate('2026-12-15T12:00:00');
+    const weekMessages = buildMessages('de');
+    mockAppState = baseState({ lang: 'de', isChild: true, messages: weekMessages, shoppingLists: [{ id: 55, name: 'Groceries' }] });
+    apiListMealPlans.mockResolvedValueOnce({ ok: true, data: DEC_MEALS.slice(1) });
+
+    render(<MealPlansView />);
+    expect(await screen.findByRole('button', { name: weekMessages['module.capture.suggest_title'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] })).not.toBeInTheDocument();
   });
 
 

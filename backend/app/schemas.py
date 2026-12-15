@@ -2209,22 +2209,21 @@ class MealPlanIngredientsResponse(BaseModel):
     items: list[str]
 
 
-class MealPlanWeekAddToShoppingRequest(BaseModel):
-    family_id: int = Field(..., description="Family ID")
-    week_start: date = Field(..., description="First day of the week to push")
-    shopping_list_id: int = Field(..., description="Target shopping list ID")
-
-
 class MealPlanAddToShoppingRequest(BaseModel):
     shopping_list_id: int = Field(..., description="Target shopping list ID")
     ingredient_names: Optional[list[str]] = Field(
         None,
         description=(
-            "Subset of the meal's ingredient names to push. Each entry must "
-            "match the name (case-insensitive) of an ingredient already stored "
-            "on the meal. Defaults to all ingredients when omitted."
+            "Subset of planned ingredient names to push. Each entry must "
+            "match an existing ingredient name (case-insensitive). "
+            "Defaults to all ingredients when omitted."
         ),
     )
+
+
+class MealPlanWeekAddToShoppingRequest(MealPlanAddToShoppingRequest):
+    family_id: int = Field(..., description="Family ID")
+    week_start: date = Field(..., description="First day of the week to push")
 
 
 class MealPlanAddToShoppingResponse(BaseModel):
