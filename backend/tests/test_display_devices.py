@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 
 from app.main import app
-from app.models import FamilyBirthday, User
+from app.models import FamilyBirthday, Membership, User
 from tests.support import TestSession, auth, engine, seed_member
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -694,6 +694,46 @@ class TestSchoolTimetables:
         assert listed.status_code == 200, listed.text
         assert listed.json()[0]["lessons"][0]["subject"] == "Math"
 
+    def test_child_only_lists_own_assigned_plans_without_sibling_or_foreign_data(self):
+        admin_token, _, family_a = _seed_member_with_pat("schoolScopeAdmA", role="admin", is_adult=True)
+        leo_avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+        mia_token, mia_id, _ = _seed_member_with_pat("schoolScopeMia", role="member", is_adult=False, family_id=family_a)
+        _, leo_id, _ = _seed_member_with_pat(
+            "schoolScopeLeo", role="member", is_adult=False, family_id=family_a, color="#f43f5e", profile_image=leo_avatar
+        )
+        unassigned_token, _, _ = _seed_member_with_pat("schoolScopeNone", role="member", is_adult=False, family_id=family_a)
+        admin_b_token, _, family_b = _seed_member_with_pat("schoolScopeAdmB", role="admin", is_adult=True)
+        _, _, family_c = _seed_member_with_pat("schoolScopeAdmC", role="admin", is_adult=True)
+        with TestSession() as db:
+            db.add(Membership(user_id=mia_id, family_id=family_b, role="member", is_adult=False))
+            db.commit()
+
+        for token, name, fam, members in [
+            (admin_token, "Class 4b", family_a, [mia_id, leo_id]),
+            (admin_token, "Music school", family_a, [mia_id]),
+            (admin_token, "Leo only", family_a, [leo_id]),
+            (admin_token, "Unassigned", family_a, []),
+            (admin_b_token, "Family B", family_b, [mia_id]),
+        ]:
+            assert client.post("/school-timetables", json={**_school_payload(fam, members), "name": name}, headers=auth(token)).status_code == 200
+
+        mia_plans = client.get(f"/school-timetables?family_id={family_a}", headers=auth(mia_token)).json()
+        assert [p["name"] for p in mia_plans] == ["Class 4b", "Music school"]
+        assert all(p["assigned_member_user_ids"] == [mia_id] for p in mia_plans)
+        assert all([m["display_name"] for m in p["assigned_members"]] == ["User schoolScopeMia"] for p in mia_plans)
+        rendered = json_module.dumps(mia_plans)
+        for hidden in ("schoolScopeLeo", leo_avatar, "#f43f5e", "Family B"):
+            assert hidden not in rendered
+
+        assert client.get(f"/school-timetables?family_id={family_a}", headers=auth(unassigned_token)).json() == []
+        assert client.get(f"/school-timetables?family_id={family_c}", headers=auth(mia_token)).status_code == 403
+        assert client.post("/school-timetables", json=_school_payload(family_a, [mia_id]), headers=auth(mia_token)).status_code == 403
+
+        adult_plans = client.get(f"/school-timetables?family_id={family_a}", headers=auth(admin_token)).json()
+        assert [p["name"] for p in adult_plans] == ["Class 4b", "Leo only", "Music school", "Unassigned"]
+        assert adult_plans[0]["assigned_member_user_ids"] == [mia_id, leo_id]
+        assert adult_plans[0]["assigned_members"][1]["profile_image"] == leo_avatar
+
     def test_list_avoids_cartesian_join_for_assigned_member_avatars(self):
         admin_token, _, family_id = _seed_member_with_pat(
             "schoolAvatarAdmin", role="admin", is_adult=True, scopes="school_timetables:read,school_timetables:write"
@@ -999,7 +1039,7 @@ def _seed_stage_family(suffix: str):
     db.flush()
     db.add_all([
         ShoppingItem(list_id=shopping.id, name="Bread", position=2),
-        ShoppingItem(list_id=shopping.id, name="Milk", position=1),
+        ShoppingItem(list_id=shopping.id, name="Milk", spec="2 l", notes="Private note", position=1),
         ShoppingItem(list_id=shopping.id, name="Eggs", position=3, checked=True),
         ShoppingItem(list_id=shopping.id, name="Old", position=4, archived=True),
     ])
@@ -1051,7 +1091,7 @@ class TestStageDashboardData:
         assert [(meal["slot"], meal["meal_name"]) for meal in body["meals"]] == [
             ("morning", "Porridge"), ("evening", "Pumpkin soup"), ("noon", "Pasta"),
         ]
-        assert body["shopping"] == {"open_count": 2, "lists": [{"name": "Groceries", "open_count": 2, "items": ["Milk", "Bread"]}]}
+        assert body["shopping"] == {"open_count": 2, "lists": [{"name": "Groceries", "open_count": 2, "items": ["Milk · 2 l", "Bread"]}]}
 
         routines = {routine["title"]: routine for routine in body["routines"]}
         assert set(routines) == {"Brush teeth", "Pack bag"}
@@ -1074,6 +1114,7 @@ class TestStageDashboardData:
         rendered = resp.text
         assert "@example.com" not in rendered
         assert f'"user_id"' not in rendered
+        assert "Private note" not in rendered
         assert str(child_id) not in json_module.dumps(body["routines"])
 
 

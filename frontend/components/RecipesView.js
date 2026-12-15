@@ -22,7 +22,7 @@ import ConfirmDialog from './ConfirmDialog';
 import RecipeDetail from './recipes/RecipeDetail';
 import { inBody } from './inBody';
 import ModalDialog from './ModalDialog';
-import { useHandoff } from '../lib/viewHandoff';
+import { takeHandoff } from '../lib/viewHandoff';
 
 
 function safeHttpUrl(value) {
@@ -417,8 +417,11 @@ export default function RecipesView() {
   const [query, setQuery] = useState('');
   const [confirmAction, setConfirmAction] = useState(null);
   // The recipe open to cook from (discussion #511).
-  const wantedRecipe = useHandoff('tribu_recipe_open');
-  const [openId, setOpenId] = useState(() => Number(wantedRecipe) || null);
+  const [openId, setOpenId] = useState(null);
+  useEffect(() => {
+    const wanted = Number(takeHandoff('tribu_recipe_open'));
+    if (wanted) setOpenId(wanted);
+  });
 
   const loadRecipes = useCallback(async (fid = familyId) => {
     if (!fid || demoMode) {
@@ -499,8 +502,8 @@ export default function RecipesView() {
     return true;
   }
 
-  async function pushToShopping(recipeId, shoppingListId, ingredientNames = null) {
-    const { ok, data } = await api.apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames);
+  async function pushToShopping(recipeId, shoppingListId, ingredientNames = null, servings = null) {
+    const { ok, data } = await api.apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames, servings);
     if (!ok) {
       toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
       return { ok: false };

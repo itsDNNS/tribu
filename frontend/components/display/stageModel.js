@@ -209,6 +209,13 @@ export function mealsFor(dashboard, day) {
   return (dashboard.meals || []).filter((meal) => meal.plan_date === iso);
 }
 
+export function shoppingItems(lists, limit) {
+  const multi = lists.length > 1;
+  return lists.flatMap((list, li) =>
+    list.items.map((label, ii) => ({ key: `${li}-${ii}-${label}`, label, listName: multi ? list.name : '' })),
+  ).slice(0, limit);
+}
+
 export function isoDate(date) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

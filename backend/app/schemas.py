@@ -530,6 +530,7 @@ class CalendarEventUpdate(BaseModel):
     category: Optional[str] = Field(None, description="Event category label")
     icon: Optional[str] = Field(None, description="Allowlisted calendar event icon key")
     remind_only_creator: Optional[bool] = Field(None, description="True reminds only the event's creator (for every occurrence of a series), false reminds every member; null or omission leaves it unchanged. Only the creator can change it: anyone else gets 403 EVENT_REMINDER_CREATOR_ONLY, unless the value sent is the current one.")
+    occurrence_start: Optional[datetime] = Field(None, description="Original start of a single unchanged occurrence of a local recurring series to edit; creates a changed-occurrence row instead of modifying the whole series")
 
     @field_validator("icon")
     @classmethod
@@ -561,7 +562,7 @@ class CalendarEventBaseResponse(BaseModel):
     recurrence_weekdays: Optional[list[int]] = Field(None, description="Weekdays (0 = Monday) a weekly or biweekly event repeats on; null means the weekday of starts_at")
     is_recurring: bool = Field(False, description="True if this is a generated occurrence of a recurring event")
     occurrence_date: Optional[str] = Field(None, description="Date of this specific occurrence (YYYY-MM-DD)")
-    recurrence_id: Optional[datetime] = Field(None, description="Original start of the series occurrence this event replaces, if it is a changed occurrence of an imported or synced series")
+    recurrence_id: Optional[datetime] = Field(None, description="Original start of the series occurrence this event replaces, if it is a changed occurrence of a recurring series")
     assigned_to: Optional[Union[list[int], str]] = Field(None, description="Assigned members: null, 'all', or list of user IDs")
     color: Optional[str] = Field(None, description="Event color as hex string")
     category: Optional[str] = Field(None, description="Event category label")
@@ -580,6 +581,8 @@ class CalendarEventBaseResponse(BaseModel):
 class CalendarEventResponse(CalendarEventBaseResponse):
     """Calendar event with recurrence metadata and the signed-in user's reminder state."""
     reminder_muted: Optional[Literal["series", "occurrence"]] = Field(None, description="Whether the signed-in user took themselves off the reminder for this event or occurrence: 'series' for the whole series (or the whole single event), 'occurrence' for this occurrence only, null when they get it. Only reminders are affected, not who takes part.")
+    series_starts_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="Start of the first occurrence stored on a local recurring series")
+    series_ends_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="End of the first occurrence stored on a local recurring series (not recurrence_end)")
 
 
 class DashboardEventResponse(CalendarEventBaseResponse):
@@ -655,11 +658,20 @@ class CalendarIcsSubscribe(BaseModel):
     )
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$"), AfterValidator(str.lower)]
+
+
 class CalendarSubscriptionCreate(BaseModel):
     """Create or refresh a managed external ICS subscription feed."""
     family_id: int = Field(..., description="Target family ID")
     source_url: str = Field(..., max_length=500, description="External http(s) URL of the ICS feed")
     source_name: Optional[str] = Field(None, max_length=200, description="Optional human-readable feed label")
+    color: Optional[HexColor] = Field(None, description="Optional feed color as hex string (e.g. '#71a4dc')")
+
+
+class CalendarSubscriptionUpdate(BaseModel):
+    """Update a managed external ICS subscription feed."""
+    color: Optional[HexColor] = Field(..., description="Feed color as hex string (e.g. '#71a4dc'), or null to reset")
 
 
 class CalendarSubscriptionSyncResponse(BaseModel):
@@ -687,6 +699,7 @@ class CalendarSubscriptionResponse(BaseModel):
     family_id: int
     name: str
     source_url: str
+    color: Optional[str] = None
     status: str
     last_synced_at: Optional[datetime] = None
     last_sync_status: Optional[str] = None
@@ -1554,6 +1567,7 @@ class NotificationPreferenceResponse(BaseModel):
 
     reminders_enabled: bool = Field(..., description="Whether event reminders are enabled")
     reminder_minutes: int = Field(..., description="Minutes before event to send reminder")
+    reminder_evening_before: bool = Field(False, description="Also remind me at 18:00 local time the day before timed events")
     quiet_start: Optional[str] = Field(None, description="Quiet hours start (HH:MM format)")
     quiet_end: Optional[str] = Field(None, description="Quiet hours end (HH:MM format)")
     push_enabled: bool = Field(False, description="Whether push notifications are enabled")
@@ -1569,6 +1583,7 @@ class NotificationPreferenceUpdate(BaseModel):
     """Update notification preferences (partial update)."""
     reminders_enabled: Optional[bool] = Field(None, description="Enable/disable event reminders")
     reminder_minutes: Optional[int] = Field(None, description="Minutes before event to send reminder")
+    reminder_evening_before: bool = Field(False, description="Also remind me at 18:00 local time the day before timed events")
     quiet_start: Optional[str] = Field(None, description="Quiet hours start (HH:MM)")
     quiet_end: Optional[str] = Field(None, description="Quiet hours end (HH:MM)")
     push_enabled: Optional[bool] = Field(None, description="Enable/disable push notifications")
@@ -1940,6 +1955,7 @@ class TokenTransactionResponse(BaseModel):
     status: str
     note: Optional[str]
     source_task_id: Optional[int]
+    source_task_title: Optional[str] = None
     source_reward_id: Optional[int]
     source_rule_id: Optional[int]
     confirmed_by_user_id: Optional[int]
@@ -2195,22 +2211,21 @@ class MealPlanIngredientsResponse(BaseModel):
     items: list[str]
 
 
-class MealPlanWeekAddToShoppingRequest(BaseModel):
-    family_id: int = Field(..., description="Family ID")
-    week_start: date = Field(..., description="First day of the week to push")
-    shopping_list_id: int = Field(..., description="Target shopping list ID")
-
-
 class MealPlanAddToShoppingRequest(BaseModel):
     shopping_list_id: int = Field(..., description="Target shopping list ID")
     ingredient_names: Optional[list[str]] = Field(
         None,
         description=(
-            "Subset of the meal's ingredient names to push. Each entry must "
-            "match the name (case-insensitive) of an ingredient already stored "
-            "on the meal. Defaults to all ingredients when omitted."
+            "Subset of planned ingredient names to push. Each entry must "
+            "match an existing ingredient name (case-insensitive). "
+            "Defaults to all ingredients when omitted."
         ),
     )
+
+
+class MealPlanWeekAddToShoppingRequest(MealPlanAddToShoppingRequest):
+    family_id: int = Field(..., description="Family ID")
+    week_start: date = Field(..., description="First day of the week to push")
 
 
 class MealPlanAddToShoppingResponse(BaseModel):
@@ -2323,6 +2338,7 @@ class RecipeAddToShoppingRequest(BaseModel):
             "on the recipe. Defaults to all ingredients when omitted."
         ),
     )
+    servings: Optional[int] = Field(None, strict=True, ge=1, le=999, description="Target servings for shopping")
 
 
 class RecipeAddToShoppingResponse(BaseModel):
@@ -2594,7 +2610,7 @@ class DisplayMeal(BaseModel):
 class DisplayShoppingList(BaseModel):
     name: str = Field(..., description="List name")
     open_count: int = Field(..., description="Unchecked items on the list")
-    items: list[str] = Field(default_factory=list, description="Names of the first unchecked items")
+    items: list[str] = Field(default_factory=list, description="First unchecked item labels (name and optional spec)")
 
 
 class DisplayShopping(BaseModel):

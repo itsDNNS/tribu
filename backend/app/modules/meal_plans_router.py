@@ -8,7 +8,7 @@ distinct previously-used ingredient names for frontend autocomplete.
 A push-to-shopping endpoint turns selected ingredients into shopping
 items, formatted as "{amount} {unit}" in the item's spec column.
 """
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import date
 from typing import Optional, TypeAlias, TypedDict
 
@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.deps import current_user, ensure_family_membership
+from app.core.deps import current_user, ensure_adult, ensure_family_membership
 from app.core.errors import (
     INVALID_MEAL_RANGE,
     INVALID_MEAL_SLOT,
@@ -71,6 +71,22 @@ class NormalizedIngredient(TypedDict):
 class WeekIngredient(NormalizedIngredient):
     # The meals it is for, e.g. "Lasagne, Pancakes" (Tribu 2.0, L5).
     source: str | None
+
+
+def _selected_ingredient_keys(names: list[str], available: Collection[str]) -> list[str]:
+    """Validate and deduplicate requested ingredient names (trimmed, lowercased)."""
+    keys: dict[str, None] = {}
+    for name in names:
+        key = name.strip().lower()
+        if not key or key in keys:
+            continue
+        if key not in available:
+            raise HTTPException(
+                status_code=400,
+                detail=error_detail(MEAL_INGREDIENT_NOT_IN_PLAN, name=name.strip()),
+            )
+        keys[key] = None
+    return list(keys)
 
 
 def _validate_slot(slot: Optional[str]) -> None:
@@ -501,9 +517,11 @@ def delete_meal_plan(
     response_model=MealPlanAddToShoppingResponse,
     summary="Push a week's meal ingredients onto a shopping list",
     description=(
-        "Collect all meal-plan ingredients for the selected family week and "
+        "Collect meal-plan ingredients for the selected family week and "
         "append them to the target shopping list. Compatible duplicates are "
-        "merged by ingredient name and unit. Scope: `meal_plans:write`."
+        "merged by ingredient name and unit. Optional ingredient_names "
+        "filters by planned ingredient name (trimmed, case-insensitive) and "
+        "rejects unknown names with 400. Adult only. Scope: `meal_plans:write`."
     ),
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -513,7 +531,7 @@ def add_week_ingredients_to_shopping(
     db: Session = Depends(get_db),
     _scope=require_scope("meal_plans:write"),
 ):
-    ensure_family_membership(db, user.id, payload.family_id)
+    ensure_adult(db, user.id, payload.family_id)
     shopping_list = db.query(ShoppingList).filter(ShoppingList.id == payload.shopping_list_id).first()
     if shopping_list is None or shopping_list.family_id != payload.family_id:
         raise HTTPException(status_code=404, detail=error_detail(SHOPPING_LIST_NOT_FOUND))
@@ -529,9 +547,18 @@ def add_week_ingredients_to_shopping(
         .order_by(MealPlan.plan_date, MealPlan.slot, MealPlan.id)
         .all()
     )
+    aggregated = _aggregate_week_ingredients(plans)
+    if payload.ingredient_names is not None:
+        selected_keys = set(
+            _selected_ingredient_keys(
+                payload.ingredient_names,
+                {entry["name"].strip().lower() for entry in aggregated},
+            )
+        )
+        aggregated = [entry for entry in aggregated if entry["name"].strip().lower() in selected_keys]
 
     transitions: list[ShoppingItemTransition] = []
-    for entry in _aggregate_week_ingredients(plans):
+    for entry in aggregated:
         transitions.append(add_or_merge_shopping_item(
             db,
             shopping_list=shopping_list,
@@ -578,7 +605,7 @@ def add_week_ingredients_to_shopping(
         "in ingredient_names must match existing ingredient names on the "
         "meal (case-insensitive); unknown names are rejected with 400 to "
         "prevent using this endpoint as a shortcut around the shopping:write "
-        "scope. Scope: `meal_plans:write`."
+        "scope. Adult only. Scope: `meal_plans:write`."
     ),
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -590,6 +617,7 @@ def add_ingredients_to_shopping(
     _scope=require_scope("meal_plans:write"),
 ):
     plan = _load_for_caller(db, user, plan_id)
+    ensure_adult(db, user.id, plan.family_id)
     shopping_list = db.query(ShoppingList).filter(ShoppingList.id == payload.shopping_list_id).first()
     if shopping_list is None or shopping_list.family_id != plan.family_id:
         raise HTTPException(status_code=404, detail=error_detail(SHOPPING_LIST_NOT_FOUND))
@@ -598,26 +626,11 @@ def add_ingredients_to_shopping(
     by_name: dict[str, NormalizedIngredient] = {
         entry["name"].strip().lower(): entry for entry in meal_ingredients
     }
-
-    if payload.ingredient_names is None:
-        selected = list(by_name.values())
-    else:
-        selected = []
-        seen_keys: set[str] = set()
-        for name in payload.ingredient_names:
-            if not isinstance(name, str):
-                continue
-            key = name.strip().lower()
-            if not key or key in seen_keys:
-                continue
-            seen_keys.add(key)
-            match = by_name.get(key)
-            if match is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=error_detail(MEAL_INGREDIENT_NOT_IN_PLAN, name=name.strip()),
-                )
-            selected.append(match)
+    selected = (
+        list(by_name.values())
+        if payload.ingredient_names is None
+        else [by_name[key] for key in _selected_ingredient_keys(payload.ingredient_names, by_name)]
+    )
 
     transitions = add_meal_ingredients(db, plan, shopping_list, user, selected)
     return MealPlanAddToShoppingResponse(

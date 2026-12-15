@@ -609,12 +609,31 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.stage-checklist li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.stage-checklist small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.78em;
+  line-height: 1.15;
+  color: var(--stage-muted);
+}
 .stage-checklist i {
   width: 1em;
   height: 1em;
   flex: none;
   border-radius: 0.3em;
   border: 2px solid color-mix(in srgb, var(--stage-muted) 60%, transparent);
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .stage-zone[data-card="shopping"] .stage-card-body { padding: 1em 0.8em 0.8em; }
+  .stage-checklist { margin-top: 0.35em; gap: 0.25em 0.45em; font-size: 0.88em; }
+  .stage-checklist i { display: none; }
 }
 .stage-more {
   color: var(--stage-muted);

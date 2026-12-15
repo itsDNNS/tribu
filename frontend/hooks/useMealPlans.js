@@ -4,7 +4,7 @@ import { useToast } from '../contexts/ToastContext';
 import { errorText } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import { createEmptyMealForm } from '../lib/meal-plans';
-import { startOfWeek, weekStartsOn } from '../lib/dates';
+import { startOfWeek, weekStartIndex } from '../lib/dates';
 import * as api from '../lib/api';
 
 export function formatIsoDate(d) {
@@ -35,14 +35,16 @@ function ingredientNamesFromMeals(items) {
 }
 
 export function useMealPlans({ initialDate = null } = {}) {
-  const { familyId, messages, lang, demoMode, mealPlans: demoMeals = [], setMealPlans } = useApp();
+  const { familyId, messages, demoMode, mealPlans: demoMeals = [], setMealPlans, weekStart: weekStartPref, loadShoppingLists } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
 
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(initialDate || new Date(), weekStartsOn(lang)));
+  const [anchor, setAnchor] = useState(() => initialDate || new Date());
   const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [ingredientHints, setIngredientHints] = useState([]);
 
+  const firstDay = weekStartIndex(weekStartPref);
+  const weekStart = useMemo(() => startOfWeek(anchor, firstDay), [anchor, firstDay]);
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
 
   const load = useCallback(async (fid = familyId) => {
@@ -83,16 +85,9 @@ export function useMealPlans({ initialDate = null } = {}) {
     loadIngredientHints();
   }, [loadIngredientHints]);
 
-  const goPrevWeek = useCallback(() => setWeekStart((w) => addDays(w, -7)), []);
-  const goNextWeek = useCallback(() => setWeekStart((w) => addDays(w, 7)), []);
-  const goToday = useCallback(() => setWeekStart(startOfWeek(new Date(), weekStartsOn(lang))), [lang]);
-
-  useEffect(() => {
-    setWeekStart((current) => {
-      const next = startOfWeek(addDays(current, 3), weekStartsOn(lang));
-      return formatIsoDate(next) === formatIsoDate(current) ? current : next;
-    });
-  }, [lang]);
+  const goPrevWeek = useCallback(() => setAnchor((d) => addDays(d, -7)), []);
+  const goNextWeek = useCallback(() => setAnchor((d) => addDays(d, 7)), []);
+  const goToday = useCallback(() => setAnchor(new Date()), []);
 
   const byCell = useMemo(() => {
     const map = new Map();
@@ -129,6 +124,17 @@ export function useMealPlans({ initialDate = null } = {}) {
     };
   }
 
+  async function saveMealResponse({ ok, data, status }, successKey) {
+    if (!ok) {
+      if (status === 409) toastError(t(messages, 'module.meal_plans.slot_taken'));
+      else toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
+      return { ok: false, status };
+    }
+    toastSuccess(t(messages, successKey));
+    await Promise.all([load(), loadIngredientHints()]);
+    return { ok: true, data };
+  }
+
   async function createMeal(form) {
     const payload = buildPayload(form);
     if (demoMode) {
@@ -149,15 +155,7 @@ export function useMealPlans({ initialDate = null } = {}) {
       toastSuccess(t(messages, 'module.meal_plans.created'));
       return { ok: true, data };
     }
-    const { ok, data, status } = await api.apiCreateMealPlan({ family_id: Number(familyId), ...payload });
-    if (!ok) {
-      if (status === 409) toastError(t(messages, 'module.meal_plans.slot_taken'));
-      else toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-      return { ok: false, status };
-    }
-    toastSuccess(t(messages, 'module.meal_plans.created'));
-    await Promise.all([load(), loadIngredientHints()]);
-    return { ok: true, data };
+    return saveMealResponse(await api.apiCreateMealPlan({ family_id: Number(familyId), ...payload }), 'module.meal_plans.created');
   }
 
   async function updateMeal(planId, form) {
@@ -174,15 +172,7 @@ export function useMealPlans({ initialDate = null } = {}) {
       toastSuccess(t(messages, 'module.meal_plans.updated'));
       return { ok: true, data: updated };
     }
-    const { ok, data, status } = await api.apiUpdateMealPlan(planId, payload);
-    if (!ok) {
-      if (status === 409) toastError(t(messages, 'module.meal_plans.slot_taken'));
-      else toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-      return { ok: false, status };
-    }
-    toastSuccess(t(messages, 'module.meal_plans.updated'));
-    await Promise.all([load(), loadIngredientHints()]);
-    return { ok: true, data };
+    return saveMealResponse(await api.apiUpdateMealPlan(planId, payload), 'module.meal_plans.updated');
   }
 
   async function deleteMeal(planId) {
@@ -228,9 +218,7 @@ export function useMealPlans({ initialDate = null } = {}) {
     return true;
   }
 
-  async function pushToShopping(planId, shoppingListId, ingredientNames = null) {
-    if (demoMode) return { ok: false };
-    const { ok, data } = await api.apiAddMealIngredientsToShopping(planId, shoppingListId, ingredientNames);
+  async function finishShoppingPush({ ok, data }, refreshLists = false) {
     if (!ok) {
       toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
       return { ok: false };
@@ -239,29 +227,22 @@ export function useMealPlans({ initialDate = null } = {}) {
     const template = added === 1
       ? t(messages, 'module.meal_plans.pushed_one')
       : t(messages, 'module.meal_plans.pushed_many');
-    const msg = template.replace('{count}', String(added));
-    toastSuccess(msg);
+    toastSuccess(template.replace('{count}', String(added)));
+    if (refreshLists) await loadShoppingLists?.();
     return { ok: true, added };
   }
 
-  async function pushWeekToShopping(shoppingListId) {
+  async function pushToShopping(planId, shoppingListId, ingredientNames = null) {
     if (demoMode) return { ok: false };
-    const { ok, data } = await api.apiAddWeekMealIngredientsToShopping(
-      Number(familyId),
-      formatIsoDate(weekStart),
-      shoppingListId,
+    return finishShoppingPush(await api.apiAddMealIngredientsToShopping(planId, shoppingListId, ingredientNames));
+  }
+
+  async function pushWeekToShopping(shoppingListId, ingredientNames) {
+    if (demoMode) return { ok: false };
+    return finishShoppingPush(
+      await api.apiAddWeekMealIngredientsToShopping(Number(familyId), formatIsoDate(weekStart), shoppingListId, ingredientNames),
+      true,
     );
-    if (!ok) {
-      toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-      return { ok: false };
-    }
-    const added = data?.added_count ?? 0;
-    const template = added === 1
-      ? t(messages, 'module.meal_plans.pushed_one')
-      : t(messages, 'module.meal_plans.pushed_many');
-    const msg = template.replace('{count}', String(added));
-    toastSuccess(msg);
-    return { ok: true, added };
   }
 
 

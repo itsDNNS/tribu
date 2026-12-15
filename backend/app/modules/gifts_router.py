@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.avatars import AvatarError, normalize_photo
 from app.core.clock import local_today
+from app.core.contact_birthdays import family_birthdays
 from app.core.deps import current_user, ensure_family_membership, next_birthday_date
 from app.core.errors import (
     ADULT_REQUIRED,
@@ -549,7 +550,7 @@ def list_occasions(
         return instances[key]
 
     # Birthdays from the family's list.
-    for birthday in db.query(FamilyBirthday).filter(FamilyBirthday.family_id == family_id).all():
+    for birthday in family_birthdays(db, family_id):
         on = next_birthday_date(birthday.month, birthday.day, today)
         if on > until:
             continue

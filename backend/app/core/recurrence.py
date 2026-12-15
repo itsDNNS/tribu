@@ -10,9 +10,9 @@ from datetime import date, datetime, timedelta
 from typing import Iterable, Mapping, Optional, Sequence
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models import CalendarEvent
+from app.models import CalendarEvent, CalendarSubscription
 
 # The weekday-based rules take their weekday and position from starts_at.
 # "monthly_weekday" repeats on the same weekday with the same position in
@@ -202,6 +202,23 @@ def _smart_start(
     return starts_at
 
 
+def with_subscription_color():
+    """Eager-load only the subscription color needed to resolve feed events."""
+    return joinedload(CalendarEvent.subscription).load_only(
+        CalendarSubscription.id, CalendarSubscription.color
+    )
+
+
+def resolved_event_color(event) -> Optional[str]:
+    """Own event color wins; otherwise fall back to the linked feed's color."""
+    if event.color:
+        return event.color
+    if not getattr(event, "subscription_id", None):
+        return None
+    subscription = getattr(event, "subscription", None)
+    return subscription.color if subscription is not None else None
+
+
 def _event_to_dict(event) -> dict:
     """Convert a CalendarEvent ORM object to a plain dict."""
     return {
@@ -217,7 +234,7 @@ def _event_to_dict(event) -> dict:
         "recurrence_end": event.recurrence_end,
         "recurrence_weekdays": getattr(event, "recurrence_weekdays", None),
         "assigned_to": event.assigned_to,
-        "color": event.color,
+        "color": resolved_event_color(event),
         "category": event.category,
         "icon": event.icon,
         "created_by_user_id": event.created_by_user_id,
@@ -295,6 +312,10 @@ def expand_event(
         base["occurrence_date"] = None
         return [base]
 
+    if event.source_type == "local":
+        base["series_starts_at"] = event.starts_at
+        base["series_ends_at"] = event.ends_at
+
     duration = timedelta(0)
     if event.ends_at and event.starts_at:
         duration = event.ends_at - event.starts_at
@@ -351,6 +372,18 @@ def expand_event(
     return occurrences
 
 
+def find_occurrence(db: Session, event: CalendarEvent, occurrence_start: datetime) -> Optional[dict]:
+    """Return the unchanged virtual occurrence of ``event`` at ``occurrence_start``, or None."""
+    if not event.recurrence:
+        return None
+    start = occurrence_start.replace(microsecond=0, tzinfo=None)
+    changes = load_series_changes(db, [event])
+    for occurrence in expand_event(event, start, start + timedelta(seconds=1), changes):
+        if occurrence["starts_at"].replace(microsecond=0, tzinfo=None) == start:
+            return occurrence
+    return None
+
+
 def family_occurrences(
     db: Session,
     family_id: int,
@@ -365,7 +398,7 @@ def family_occurrences(
     ``range_start`` and are still running. Returns the loaded event rows
     (one-off and series) and the sorted occurrences.
     """
-    one_off = db.query(CalendarEvent).filter(
+    one_off = db.query(CalendarEvent).options(with_subscription_color()).filter(
         CalendarEvent.family_id == family_id,
         CalendarEvent.recurrence.is_(None),
         CalendarEvent.starts_at < range_end,
@@ -380,6 +413,7 @@ def family_occurrences(
     one_off = one_off.all()
     series = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(CalendarEvent.family_id == family_id, CalendarEvent.recurrence.isnot(None))
         .all()
     )

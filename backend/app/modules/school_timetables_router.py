@@ -6,7 +6,7 @@ timetable so twins/multiples can share one class plan without duplicate
 lesson rows.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, with_loader_criteria
 
 from app.core.deps import current_user, ensure_family_membership
 from app.core.scopes import require_scope
@@ -245,8 +245,8 @@ def list_school_timetables(
     db: Session = Depends(get_db),
     _scope=require_scope("school_timetables:read"),
 ):
-    ensure_family_membership(db, user.id, family_id)
-    rows = (
+    membership = ensure_family_membership(db, user.id, family_id)
+    query = (
         db.query(SchoolTimetable)
         .options(
             selectinload(SchoolTimetable.periods),
@@ -254,9 +254,14 @@ def list_school_timetables(
             selectinload(SchoolTimetable.assignments).selectinload(SchoolTimetableAssignment.member),
         )
         .filter(SchoolTimetable.family_id == family_id)
-        .order_by(SchoolTimetable.name.asc())
-        .all()
     )
+    if not membership.is_adult:
+        query = query.filter(
+            SchoolTimetable.assignments.any(SchoolTimetableAssignment.member_user_id == user.id)
+        ).options(
+            with_loader_criteria(SchoolTimetableAssignment, SchoolTimetableAssignment.member_user_id == user.id)
+        )
+    rows = query.order_by(SchoolTimetable.name.asc()).all()
     return [_serialize(db, row) for row in rows]
 
 

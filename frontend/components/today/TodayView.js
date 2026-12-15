@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, CalendarDays, Check, ChevronDown, CloudOff, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
+import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
-import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans } from '../../lib/api';
+import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
 import { t, tc } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
-import { getMemberColor } from '../../lib/member-colors';
+import { calendarEventStyle } from '../../lib/calendar-colors';
 import { buildToday } from '../../lib/today/buildToday';
 import { clock, dayLabel, greeting, isoDate } from '../../lib/today/todayFormat';
 import { peekHandOff, takeHandOff } from '../../lib/handoff';
@@ -22,8 +23,13 @@ import { handOff } from '../../lib/viewHandoff';
 
 const DAYS = 7;
 
-function openShopping(setActiveView) {
-  try { sessionStorage.setItem('tribu_shopping_trip', '1'); } catch { /* private mode */ }
+function openShopping(setActiveView, listId = null) {
+  if (listId != null) {
+    try { sessionStorage.removeItem('tribu_shopping_trip'); } catch { /* private mode */ }
+    handOff('tribu_shopping_list', listId);
+  } else {
+    try { sessionStorage.setItem('tribu_shopping_trip', '1'); } catch { /* private mode */ }
+  }
   setActiveView('shopping');
 }
 
@@ -55,7 +61,6 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
   const title = item.kind === 'birthday'
     ? t(messages, 'module.today.birthday').replace('{name}', item.title)
     : item.title;
-  const firstPerson = members.find((member) => item.people.includes(Number(member.user_id)));
   const open = () => {
     if (item.kind === 'event') openEvent(item);
     else setActiveView({ task: 'tasks', meal: 'meal_plans', birthday: 'contacts' }[item.kind]);
@@ -86,7 +91,7 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
         </button>
       ) : (
         <span className={`today-row-mark today-row-mark-${item.kind}`} aria-hidden="true">
-          {item.kind === 'event' && <span className="today-row-dot" style={{ background: firstPerson ? getMemberColor(firstPerson, members.indexOf(firstPerson)) : 'var(--color-accent)' }} />}
+          {item.kind === 'event' && <span className="today-row-dot" style={calendarEventStyle({ color: item.color, assigned_to: item.people }, members)} />}
           {item.kind === 'meal' && <Utensils size={16} />}
           {item.kind === 'birthday' && <Cake size={16} />}
         </span>
@@ -197,7 +202,11 @@ export default function TodayView({ onOpenCapture } = {}) {
   const [setupOpen, setSetupOpen] = useState(false);
   const [range, setRange] = useState({ key: null, events: [] });
   const [meals, setMeals] = useState({ key: null, items: [] });
+  const [school, setSchool] = useState({ key: null, plans: [] });
   const rangeKey = `${familyId}:${today}`;
+  const schoolKey = isChild && !demoMode && familyId && me?.user_id != null && !hiddenAreas.includes('school_timetables')
+    ? `${familyId}:${me.user_id}`
+    : null;
 
   // The week's occurrences, reloaded when the family's events change.
   useEffect(() => {
@@ -221,8 +230,24 @@ export default function TodayView({ onOpenCapture } = {}) {
     return () => { cancelled = true; };
   }, [familyId, demoMode, today, rangeKey]);
 
+  useEffect(() => {
+    if (!schoolKey) return undefined;
+    let cancelled = false;
+    apiListSchoolTimetables(familyId).then((res) => {
+      if (cancelled || !res?.ok || !Array.isArray(res.data)) return;
+      const plans = res.data.filter((plan) => (
+        Number(plan.family_id) === Number(familyId)
+        && Array.isArray(plan.assigned_member_user_ids)
+        && plan.assigned_member_user_ids.map(Number).includes(Number(me.user_id))
+      ));
+      setSchool({ key: schoolKey, plans });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [schoolKey, familyId, me?.user_id]);
+
   const dayEvents = demoMode ? events : range.key === rangeKey ? range.events : events;
   const dayMeals = demoMode ? mealPlans : meals.key === rangeKey ? meals.items : [];
+  const schoolPlans = schoolKey && school.key === schoolKey ? school.plans : [];
 
   const day = useMemo(() => buildToday({
     now,
@@ -244,10 +269,21 @@ export default function TodayView({ onOpenCapture } = {}) {
   const shoppingCount = countOpenShopping(shoppingLists);
   const shoppingTime = now.getHours() >= 15 || now.getDay() === 6;
   // Someone else out shopping right now (Tribu 2.0, L4).
-  const shopper = (Array.isArray(shoppingLists) ? shoppingLists : [])
-    .map((list) => list?.shopper)
-    .find((entry) => entry && Number(entry.user_id) !== Number(me?.user_id));
-  const showShopping = Boolean(shopper) || (shoppingCount > 0 && shoppingTime);
+  const shopperList = (Array.isArray(shoppingLists) ? shoppingLists : [])
+    .find((list) => list?.shopper && Number(list.shopper.user_id) !== Number(me?.user_id));
+  const shopper = shopperList?.shopper || null;
+  const hasShopper = Boolean(shopper);
+  const refreshLists = !demoMode && !isChild && familyId ? loadShoppingLists : null;
+  useShoppingListRefresh(refreshLists);
+  const minute = Math.floor(now.getTime() / 60000);
+  const lastMinute = useRef(minute);
+  useEffect(() => {
+    if (lastMinute.current === minute) return;
+    lastMinute.current = minute;
+    if (hasShopper && refreshLists && document.visibilityState !== 'hidden') refreshLists()?.catch?.(() => {});
+  }, [minute, hasShopper, refreshLists]);
+
+  const showShopping = hasShopper || (shoppingCount > 0 && shoppingTime);
   const tasksById = new Map(tk.visibleTasks.map((task) => [task.id, task]));
   const canComplete = (task) => !isChild || (me?.user_id != null && String(task.assigned_to_user_id) === String(me.user_id));
   // Tribu 2.0 (K5): an event opens its details over Today.
@@ -296,6 +332,7 @@ export default function TodayView({ onOpenCapture } = {}) {
         timeFormat={timeFormat}
         messages={messages}
         showRewards={!hiddenAreas.includes('rewards')}
+        schoolPlans={schoolPlans}
         onOpenRewards={() => setActiveView('rewards')}
         onSuggest={onOpenCapture}
       />
@@ -337,10 +374,10 @@ export default function TodayView({ onOpenCapture } = {}) {
                   <span className="today-hint-icon" aria-hidden="true"><ShoppingCart size={18} /></span>
                   <span className="today-hint-text">
                     {shopper
-                      ? t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)
+                      ? `${t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)}\u00a0· ${shopperList.name}`
                       : tc(messages, 'module.today.shopping_hint', shoppingCount)}
                   </span>
-                  <button type="button" className="today-hint-action" onClick={() => (shopper ? setActiveView('shopping') : openShopping(setActiveView))}>
+                  <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, shopper ? shopperList.id : null)}>
                     {t(messages, shopper ? 'module.today.shopping_view' : 'module.today.shopping_start')}
                   </button>
                 </div>
@@ -466,7 +503,16 @@ export default function TodayView({ onOpenCapture } = {}) {
             </>
           )}
         >
-          <EventDetails event={eventSheet.event} members={members} messages={messages} locale={locale} timeFormat={timeFormat} />
+          <EventDetails
+            event={eventSheet.event}
+            members={members}
+            messages={messages}
+            locale={locale}
+            timeFormat={timeFormat}
+            onAssigned={!isChild ? (assigned_to) => setEventSheet((cur) => (
+              cur?.event === eventSheet.event ? { ...cur, event: { ...cur.event, assigned_to } } : cur
+            )) : undefined}
+          />
         </CalendarDialog>
       )}
     </div>

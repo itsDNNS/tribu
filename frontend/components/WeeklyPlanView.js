@@ -5,6 +5,7 @@ import {
   dateKey,
 } from './responsive/PlannerUI';
 import { eventOccursOn } from '../lib/calendar-dates';
+import { calendarEventStyle } from '../lib/calendar-colors';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -22,6 +23,7 @@ import { useApp } from '../contexts/AppContext';
 import MemberAvatar from './MemberAvatar';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../lib/api';
 import { handOff } from '../lib/viewHandoff';
+import { startOfWeek, weekStartIndex } from '../lib/dates';
 import { parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
 
@@ -48,21 +50,17 @@ function addDays(date, days) {
   return next;
 }
 
-export function getWeekRange(anchor = new Date()) {
-  const start = new Date(anchor);
-  start.setHours(0, 0, 0, 0);
-  const day = start.getDay() || 7;
-  start.setDate(start.getDate() - day + 1);
+export function getWeekRange(anchor = new Date(), weekStart) {
+  const start = startOfWeek(anchor, weekStartIndex(weekStart));
   const end = addDays(start, 6);
   end.setHours(23, 59, 59, 999);
   return { start, end, startIso: toIsoDate(start), endIso: toIsoDate(end) };
 }
 
-function isWithinWeek(value, weekStart) {
+function isWithinWeek(value, range) {
   const iso = normalizeDateOnly(value);
   if (!iso) return false;
-  const week = getWeekRange(weekStart);
-  return iso >= week.startIso && iso <= week.endIso;
+  return iso >= range.startIso && iso <= range.endIso;
 }
 
 function eventDate(event) {
@@ -77,8 +75,7 @@ function mealDate(meal) {
   return meal?.plan_date || meal?.date || meal?.planned_for || meal?.meal_date;
 }
 
-function birthdayDate(birthday, weekStart) {
-  const range = getWeekRange(weekStart);
+function birthdayDate(birthday, range) {
   const startYear = range.start.getFullYear();
   const endYear = range.end.getFullYear();
   const years = [...new Set([startYear, endYear])];
@@ -165,7 +162,7 @@ const SECTION_CONFIG = [
 ];
 
 export function buildWeeklyPlanSections({
-  weekStart,
+  range,
   events = [],
   tasks = [],
   meals = [],
@@ -186,7 +183,7 @@ export function buildWeeklyPlanSections({
     events: (Array.isArray(events) ? events : [])
       .filter(
         (event) =>
-          Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).some(
+          Array.from({ length: 7 }, (_, i) => addDays(range.start, i)).some(
             (date) => eventOccursOn(event, date),
           ) && assignedListMatches(event?.assigned_to, selectedMemberId),
       )
@@ -195,14 +192,14 @@ export function buildWeeklyPlanSections({
       .filter(
         (task) =>
           task?.status === 'open' &&
-          isWithinWeek(taskDate(task), weekStart) &&
+          isWithinWeek(taskDate(task), range) &&
           assignedUserMatches(task?.assigned_to_user_id, selectedMemberId),
       )
       .sort(compareByDate(taskDate)),
     meals: (Array.isArray(meals) ? meals : [])
       .filter(
         (meal) =>
-          isWithinWeek(mealDate(meal), weekStart) &&
+          isWithinWeek(mealDate(meal), range) &&
           assignedUserMatches(
             meal?.assigned_to_user_id || meal?.member_id || meal?.user_id,
             selectedMemberId,
@@ -211,10 +208,10 @@ export function buildWeeklyPlanSections({
       .sort(compareMeals),
     birthdays: (Array.isArray(birthdays) ? birthdays : [])
       .filter((birthday) => {
-        const next = birthdayDate(birthday, weekStart);
+        const next = birthdayDate(birthday, range);
         return (
           next &&
-          isWithinWeek(next, weekStart) &&
+          isWithinWeek(next, range) &&
           assignedUserMatches(
             birthday?.user_id || birthday?.member_id,
             selectedMemberId,
@@ -222,8 +219,8 @@ export function buildWeeklyPlanSections({
         );
       })
       .sort((a, b) =>
-        String(birthdayDate(a, weekStart)).localeCompare(
-          String(birthdayDate(b, weekStart)),
+        String(birthdayDate(a, range)).localeCompare(
+          String(birthdayDate(b, range)),
         ),
       ),
     shopping: openShopping,
@@ -278,9 +275,9 @@ function Section({
 }
 
 // Each entry opens where it comes from (discussion #511).
-function WeeklyPlanItem({ meta, title, accent = 'neutral', onOpen, extra = null }) {
+function WeeklyPlanItem({ meta, title, accent = 'neutral', style, onOpen, extra = null }) {
   return (
-    <li className={`weekly-plan-item weekly-plan-item-${accent}`}>
+    <li className={`weekly-plan-item weekly-plan-item-${accent}`} style={style}>
       {onOpen ? (
         <button type="button" className="weekly-plan-item-open" onClick={onOpen}>
           <span>{meta}</span>
@@ -329,6 +326,7 @@ export default function WeeklyPlanView({
     familyId,
     messages,
     lang,
+    weekStart,
     timeFormat,
     setActiveView,
     isChild,
@@ -346,7 +344,7 @@ export default function WeeklyPlanView({
   const [visibleSections, setVisibleSections] = useState(
     () => new Set(SECTION_CONFIG.map((section) => section.key)),
   );
-  const range = useMemo(() => getWeekRange(anchor), [anchor]);
+  const range = useMemo(() => getWeekRange(anchor, weekStart), [anchor, weekStart]);
 
   useEffect(() => {
     if (initialEvents !== null) return;
@@ -446,7 +444,7 @@ export default function WeeklyPlanView({
   const sections = useMemo(
     () =>
       buildWeeklyPlanSections({
-        weekStart: range.start,
+        range,
         events: weeklyEvents,
         tasks,
         meals,
@@ -455,7 +453,7 @@ export default function WeeklyPlanView({
         memberId: selectedMemberId,
       }),
     [
-      range.start,
+      range,
       weeklyEvents,
       tasks,
       meals,
@@ -488,7 +486,7 @@ export default function WeeklyPlanView({
     const items = [];
     if (visibleSections.has('birthdays')) {
       for (const birthday of sections.birthdays) {
-        if (birthdayDate(birthday, range.start) !== key) continue;
+        if (birthdayDate(birthday, range) !== key) continue;
         items.push({
           kind: 'birthdays',
           id: `birthday-${birthday.id || birthday.person_name}`,
@@ -509,6 +507,7 @@ export default function WeeklyPlanView({
           title: event.title,
           meta: event.all_day ? '' : parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || '',
           onOpen: () => openEvent(event),
+          style: calendarEventStyle(event, members),
         });
       }
     }
@@ -600,7 +599,7 @@ export default function WeeklyPlanView({
             {items.map((item) => {
               const Icon = SECTION_CONFIG.find((section) => section.key === item.kind).icon;
               return (
-                <li key={item.id} className={`week-entry week-entry-${item.kind}`}>
+                <li key={item.id} className={`week-entry week-entry-${item.kind}`} style={item.style}>
                   <button type="button" className="week-entry-open" onClick={item.onOpen}>
                     <Icon size={14} aria-hidden="true" />
                     <span className="week-entry-text">
@@ -745,6 +744,7 @@ export default function WeeklyPlanView({
                 key={`event-${event.id || event.title}`}
                 onOpen={() => openEvent(event)}
                 accent="events"
+                style={calendarEventStyle(event, members)}
                 meta={`${formatDate(eventDate(event), locale)} ${parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || ''}`}
                 title={event.title}
               />
@@ -803,7 +803,7 @@ export default function WeeklyPlanView({
                 key={`birthday-${birthday.id || birthday.person_name || birthday.name}`}
                 onOpen={() => go('contacts', 'tribu_contacts_tab', 'birthdays')}
                 accent="birthdays"
-                meta={formatDate(birthdayDate(birthday, range.start), locale)}
+                meta={formatDate(birthdayDate(birthday, range), locale)}
                 title={birthday.person_name || birthday.name}
               />
             )}

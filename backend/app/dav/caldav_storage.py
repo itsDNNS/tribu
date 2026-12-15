@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core import cache
 from app.core.contact_birthdays import delete_synced_birthday_for_contact, sync_contact_birthday
-from app.core.ics_utils import events_to_ics, ics_to_event_dicts
+from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, events_to_ics, ics_to_event_dicts
 from app.core.vcard_utils import contact_to_vcard, contacts_to_vcards, vcard_to_contact_dict
 from app.database import SessionLocal
 from app.models import CalendarEvent, Contact, Family, Membership, User
@@ -312,6 +312,8 @@ class CalendarCollection(BaseCollection):
             existing = existing_by_href
             replaced_item: Optional["radicale_item.Item"] = None
             if existing is not None:
+                if existing.source_type in EXTERNAL_EVENT_SOURCES:
+                    raise ValueError("External calendar events cannot be modified over CalDAV")
                 previous_uid = existing.ical_uid
                 replaced_item = self._resource_to_item(self._resource_rows_scoped(db, existing), member_names)
                 _apply_event_fields(existing, fields)
@@ -971,13 +973,7 @@ def _families_for(user: User) -> list[tuple[int, str]]:
 _MUTABLE_EVENT_FIELDS = (
     "title",
     "description",
-    "location",
-    "starts_at",
-    "ends_at",
-    "all_day",
-    "recurrence",
-    "recurrence_end",
-    "recurrence_weekdays",
+    *EVENT_SCHEDULE_FIELDS,
     "excluded_dates",
     "raw_vevent",
 )

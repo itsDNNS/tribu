@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { CalendarDays, MapPin, Users } from "lucide-react";
+import { useApp } from "../../contexts/AppContext";
+import { apiUpdateEvent } from "../../lib/api";
 import { t } from "../../lib/i18n";
-import { parseDate } from "../../lib/helpers";
+import { errorText, parseDate } from "../../lib/helpers";
 import MemberAvatar from "../MemberAvatar";
-import { mapsLinksForLocation } from "./CalendarHelpers";
+import { AssignChips, eventSourceMeta, isExternalEvent, mapsLinksForLocation } from "./CalendarHelpers";
 import EventReminderControl from "./EventReminderControl";
 import { showsReminderControl } from "../../lib/reminderMute";
 
@@ -10,10 +13,55 @@ export const calendarDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export const isReadonlyEvent = (event) =>
-  event._isBirthday || ["import", "subscription"].includes(event.source_type);
+  event._isBirthday || isExternalEvent(event);
 
 const dateKey = calendarDateKey;
-const readonly = isReadonlyEvent;
+
+const toSelection = (value) =>
+  value === "all" ? ["all"] : Array.isArray(value) ? value.map(Number) : [];
+
+function FeedAssignEditor({ event, members, messages, onAssigned }) {
+  const { demoMode, setEvents, loadDashboard } = useApp();
+  const saved = toSelection(event.assigned_to);
+  const [draft, setDraft] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dirty = draft.length !== saved.length || draft.some((v) => !saved.includes(v));
+  const save = async () => {
+    if (busy || !dirty) return;
+    const next = draft.includes("all") ? "all" : draft;
+    setBusy(true);
+    setError("");
+    try {
+      if (!demoMode) {
+        const { ok, data } = await apiUpdateEvent(event.id, { assigned_to: next });
+        if (!ok) {
+          setError(errorText(data?.detail, t(messages, "toast.error"), messages));
+          return;
+        }
+      }
+      setEvents?.((prev) => prev.map((ev) => (ev.id === event.id ? { ...ev, assigned_to: next } : ev)));
+      onAssigned(next);
+      if (!demoMode) Promise.resolve(loadDashboard?.()).catch(() => {});
+    } catch {
+      setError(t(messages, "toast.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="tc-assign-editor">
+      <div role="group" aria-label={t(messages, "module.calendar.assign_to")}>
+        <AssignChips members={members} assignedTo={draft} setAssignedTo={setDraft} messages={messages} disabled={busy} />
+      </div>
+      {event.is_recurring && <p className="tc-remind-hint">{t(messages, "module.calendar.edit_recurring_warning")}</p>}
+      <button type="button" className="tc-btn primary small" disabled={!dirty || busy} onClick={save}>
+        {t(messages, "save")}
+      </button>
+      {error && <p role="alert" className="tc-error">{error}</p>}
+    </div>
+  );
+}
 
 // "A family moment": date and time, people, place, my reminder and notes.
 // The calendar adds edit and delete; Today shows it with a way into the
@@ -26,6 +74,7 @@ export default function EventDetails({
   timeFormat,
   me,
   onReminderChange,
+  onAssigned,
   reminderRef,
 }) {
   const time = (value) => {
@@ -51,6 +100,7 @@ export default function EventDetails({
       ? new Date(new Date(event.ends_at).getTime() - 1)
       : null;
   const mapLinks = mapsLinksForLocation(event.location);
+  const source = eventSourceMeta(event, messages);
   return (
     <>
       <h3 className="tc-detail-title">{event.title}</h3>
@@ -79,16 +129,26 @@ export default function EventDetails({
       </div>
       <div className="tc-detail-line">
         <Users size={20} />
-        <div className="tc-people">
-          {participants(event).length
-            ? participants(event).map((member) => (
-                <span key={member.user_id}>
-                  <MemberAvatar member={member} size={24} />
-                  {member.display_name}
-                </span>
-              ))
-            : t(messages, "module.tasks.unassigned")}
-        </div>
+        {onAssigned && source ? (
+          <FeedAssignEditor
+            key={event.id}
+            event={event}
+            members={members}
+            messages={messages}
+            onAssigned={onAssigned}
+          />
+        ) : (
+          <div className="tc-people">
+            {participants(event).length
+              ? participants(event).map((member) => (
+                  <span key={member.user_id}>
+                    <MemberAvatar member={member} size={24} />
+                    {member.display_name}
+                  </span>
+                ))
+              : t(messages, "module.tasks.unassigned")}
+          </div>
+        )}
       </div>
       {event.location && (
         <div className="tc-detail-line">
@@ -124,10 +184,14 @@ export default function EventDetails({
       {event.description && (
         <p className="tc-detail-description">{event.description}</p>
       )}
-      {readonly(event) && !event._isBirthday && (
-        <p className="tc-form-hint">
-          {t(messages, "module.calendar.source_readonly_hint")}
-        </p>
+      {source && (
+        <div className="tc-detail-line">
+          <source.Icon size={20} aria-hidden="true" />
+          <div>
+            <strong className="tc-detail-source">{source.label}</strong>
+            <p>{t(messages, "module.calendar.source_readonly_hint")}</p>
+          </div>
+        </div>
       )}
     </>
   );

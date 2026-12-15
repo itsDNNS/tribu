@@ -8,7 +8,9 @@ const mockPostponeTask = jest.fn();
 const mockOpenEdit = jest.fn();
 const mockOpenCreate = jest.fn();
 const mockSetAssigneeFilter = jest.fn();
+const mockSetHighPriorityOnly = jest.fn();
 let mockIsChild = false;
+let mockTaskOverrides = {};
 
 jest.mock('../../contexts/AppContext', () => ({
   useApp: () => ({
@@ -30,6 +32,10 @@ jest.mock('../../contexts/AppContext', () => ({
       'module.tasks.edit': 'Bearbeiten',
       'module.tasks.delete_task': 'Aufgabe löschen',
       'module.tasks.filter_assignee': 'Nach Person filtern',
+      'module.tasks.filter_high_priority': 'Nur hohe Priorität',
+      'module.tasks.no_high_priority': 'Keine offenen Aufgaben mit hoher Priorität',
+      'module.tasks.all_done': 'Alles erledigt.',
+      'module.tasks.add_first': 'Erste Aufgabe erstellen',
       'aria.mark_task': 'Aufgabe abhaken: {title}',
       'aria.edit_task': 'Aufgabe bearbeiten: {title}',
     },
@@ -43,6 +49,8 @@ jest.mock('../../hooks/useTasks', () => ({
   useTasks: () => ({
     assigneeFilter: '',
     setAssigneeFilter: mockSetAssigneeFilter,
+    highPriorityOnly: false,
+    setHighPriorityOnly: mockSetHighPriorityOnly,
     visibleTasks: [
       { id: 1, title: 'Buy milk', status: 'open', priority: 'normal', description: 'From the store' },
       { id: 2, title: 'Clean house', status: 'done', priority: 'high', recurrence: 'weekly', assigned_to_user_id: 10 },
@@ -61,6 +69,7 @@ jest.mock('../../hooks/useTasks', () => ({
     closeEdit: jest.fn(),
     createTask: jest.fn(),
     updateTask: jest.fn(),
+    ...mockTaskOverrides,
   }),
 }));
 
@@ -74,6 +83,7 @@ describe('TasksView', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsChild = false;
+    mockTaskOverrides = {};
   });
 
   it('groups open tasks by due date and folds the done ones away', () => {
@@ -122,6 +132,10 @@ describe('TasksView', () => {
     render(<TasksView />);
     fireEvent.click(screen.getByRole('button', { name: /Anna/ }));
     expect(mockSetAssigneeFilter).toHaveBeenCalledWith('11');
+    const highToggle = screen.getByRole('button', { name: 'Nur hohe Priorität' });
+    expect(highToggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(highToggle);
+    expect(mockSetHighPriorityOnly).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: /Neue Aufgabe/ }));
     expect(mockOpenCreate).toHaveBeenCalled();
     expect(document.querySelector('.quick-add-input')).toBeNull();
@@ -131,9 +145,25 @@ describe('TasksView', () => {
     mockIsChild = true;
     render(<TasksView />);
     expect(screen.getByRole('checkbox', { name: 'Aufgabe abhaken: Buy milk' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nur hohe Priorität' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('button', { name: 'Aufgabe bearbeiten: Buy milk' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Aktionen für Buy milk' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Neue Aufgabe/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['no matching tasks', []],
+    ['only done high-priority tasks', [{ id: 2, title: 'Clean house', status: 'done', priority: 'high' }]],
+  ])('shows priority empty state for %s and lets users turn the filter off', (_, visibleTasks) => {
+    mockTaskOverrides = { highPriorityOnly: true, visibleTasks };
+    render(<TasksView />);
+    expect(screen.getByText('Keine offenen Aufgaben mit hoher Priorität')).toBeInTheDocument();
+    expect(screen.queryByText('Alles erledigt.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Erste Aufgabe erstellen' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Nur hohe Priorität' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(mockSetHighPriorityOnly).toHaveBeenCalledWith(false);
   });
 
   it('opens the task dialog when "New task" comes from the + sheet', () => {

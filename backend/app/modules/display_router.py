@@ -27,9 +27,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.clock import local_today, local_wall_now, to_local_wall_naive, utcnow
+from app.core.contact_birthdays import family_birthdays
 from app.core.deps import current_display_device, current_user, ensure_family_admin, next_birthday_date
 from app.core.errors import DISPLAY_DEVICE_NOT_FOUND, WEATHER_SEARCH_UNAVAILABLE, error_detail
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.core.scopes import require_scope
 from app.core.display_layouts import ARRANGEMENT_TIMETABLE, normalize_config
 from app.core import weather as weather_service
@@ -38,7 +39,6 @@ from app.models import (
     CalendarEvent,
     DisplayDevice,
     Family,
-    FamilyBirthday,
     MealPlan,
     Membership,
     Reward,
@@ -446,6 +446,7 @@ def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: 
     """Expanded event occurrences that overlap [start, end), sorted by start."""
     candidates = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(CalendarEvent.family_id == family_id)
         .filter(
             CalendarEvent.recurrence.isnot(None)
@@ -616,7 +617,7 @@ def _school_week(timetable: SchoolTimetable, membership_by_user_id: dict) -> Dis
 
 def _upcoming_birthdays(db: Session, family_id: int, today: date) -> list[DisplayDashboardBirthday]:
     upcoming: list[DisplayDashboardBirthday] = []
-    for birthday in db.query(FamilyBirthday).filter(FamilyBirthday.family_id == family_id).all():
+    for birthday in family_birthdays(db, family_id):
         occurs_on = next_birthday_date(birthday.month, birthday.day, today)
         days_until = (occurs_on - today).days
         if days_until <= 28:
@@ -639,6 +640,11 @@ def _meals(db: Session, family_id: int, today: date) -> list[DisplayMeal]:
     return [DisplayMeal(plan_date=meal.plan_date, slot=meal.slot, meal_name=meal.meal_name) for meal in rows]
 
 
+def _shopping_item_label(item: ShoppingItem) -> str:
+    spec = (item.spec or "").strip()
+    return f"{item.name} · {spec}" if spec else item.name
+
+
 def _shopping(db: Session, family_id: int) -> DisplayShopping:
     lists: list[DisplayShoppingList] = []
     total = 0
@@ -655,7 +661,7 @@ def _shopping(db: Session, family_id: int) -> DisplayShopping:
         lists.append(DisplayShoppingList(
             name=shopping_list.name,
             open_count=len(open_items),
-            items=[item.name for item in open_items[:MAX_SHOPPING_ITEMS]],
+            items=[_shopping_item_label(item) for item in open_items[:MAX_SHOPPING_ITEMS]],
         ))
     lists.sort(key=lambda item: -item.open_count)
     return DisplayShopping(open_count=total, lists=lists[:MAX_SHOPPING_LISTS])

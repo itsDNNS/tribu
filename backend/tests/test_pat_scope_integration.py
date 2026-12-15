@@ -100,9 +100,24 @@ class TestAdminSettingsIntegration:
         resp = client.get("/admin/settings/time-format", headers=auth(token))
         assert resp.status_code == 403
 
-    def test_non_admin_with_admin_scope_returns_403(self):
-        """Non-admin user with admin:read PAT must be rejected (membership check)."""
+    def test_user_without_family_returns_403(self):
+        """User without a family membership must be rejected despite admin:read PAT."""
         token = _seed_user_with_pat("admin:read")
         resp = client.get("/admin/settings/time-format", headers=auth(token))
         assert resp.status_code == 403
-        assert "ADMIN_REQUIRED" in str(resp.json())
+        assert "NO_FAMILY_ACCESS" in str(resp.json())
+
+    @pytest.mark.parametrize("is_adult", [True, False], ids=["adult", "child"])
+    def test_member_reads_saved_time_format_but_cannot_update(self, is_adult):
+        path = "/admin/settings/time-format"
+        admin = seed_member()
+        member = seed_member(family_id=admin.family_id, role="member", is_adult=is_adult)
+        assert client.put(path, json={"time_format": "12h"}, headers=admin.headers).status_code == 200
+
+        put_resp = client.put(path, json={"time_format": "24h"}, headers=member.headers)
+        assert put_resp.status_code == 403
+        assert "ADMIN_REQUIRED" in str(put_resp.json())
+
+        get_resp = client.get(path, headers=member.headers)
+        assert get_resp.status_code == 200
+        assert get_resp.json() == {"time_format": "12h"}

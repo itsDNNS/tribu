@@ -128,6 +128,16 @@ def test_clear_optional_event_dates_without_changing_omitted_fields():
     assert renamed.status_code == 200, renamed.text
     assert renamed.json()['ends_at'] == '2026-09-17T15:00:00'
     assert renamed.json()['recurrence_end'] == '2026-12-31T00:00:00'
+    ranged = client.get(
+        f'/calendar/events?family_id={family_id}&range_start=2026-09-14T00:00:00&range_end=2026-09-29T00:00:00',
+        headers=headers,
+    )
+    assert ranged.status_code == 200, ranged.text
+    second = ranged.json()['items'][1]
+    assert second['starts_at'] == '2026-09-22T14:00:00'
+    assert second['ends_at'] == '2026-09-24T15:00:00'
+    assert second['series_starts_at'] == '2026-09-15T14:00:00'
+    assert second['series_ends_at'] == '2026-09-17T15:00:00'
     cleared = client.patch(f'/calendar/events/{event_id}', headers=headers, json={'ends_at': None, 'recurrence_end': None})
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()['ends_at'] is None

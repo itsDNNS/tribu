@@ -668,3 +668,33 @@ def test_snooze_of_a_recurring_event_without_its_occurrence_ends_a_day_after_sno
         # Snoozed an hour before it ran out, so it lasts until a day after that.
         assert [row.expires_at for row in db.query(Notification)] == [now - timedelta(minutes=1, hours=1) + timedelta(days=1)]
         assert all(snooze.delivered_at == now for snooze in db.query(ReminderSnooze))
+
+
+def test_list_notifications_resolves_legacy_event_links_within_family_boundaries():
+    with TestSession() as db:
+        family, other = _family(db, "Mine"), _family(db, "Other")
+        anna = _user(db, "anna@example.com", family)
+        dentist = CalendarEvent(family_id=family.id, title="Zahnarzt Mia", starts_at=datetime(2027, 3, 16, 9, 0), all_day=False)
+        series = CalendarEvent(family_id=family.id, title="Schwimmen", starts_at=datetime(2027, 3, 10, 15, 0), all_day=False, recurrence="weekly")
+        foreign = CalendarEvent(family_id=other.id, title="Geheim", starts_at=datetime(2027, 4, 1, 10, 0), all_day=False)
+        db.add_all([dentist, series, foreign])
+        db.flush()
+        for title, fam, kind, link in [
+            ("Assigned", family, "event_assigned", f"/calendar?event={dentist.id}"),
+            ("Single reminder", family, "event_reminder", f"/calendar?event={dentist.id}"),
+            ("Series reminder", family, "event_reminder", f"/calendar?event={series.id}"),
+            ("Deleted", family, "event_assigned", "/calendar?event=999999"),
+            ("Other family", other, "event_assigned", f"/calendar?event={foreign.id}"),
+            ("Task", family, "task_due", "/tasks?id=3"),
+        ]:
+            _notify(db, anna, fam, title, type=kind, link=link)
+        db.commit()
+        resolved = f"/calendar?event={dentist.id}&family={family.id}&at=2027-03-16T09:00:00"
+        expected = {
+            "Assigned": resolved, "Single reminder": resolved,
+            "Series reminder": f"/calendar?event={series.id}", "Deleted": "/calendar?event=999999",
+            "Other family": f"/calendar?event={foreign.id}", "Task": "/tasks?id=3",
+        }
+        headers = _headers(anna)
+
+    assert {item["title"]: item["link"] for item in client.get("/notifications", headers=headers).json()} == expected

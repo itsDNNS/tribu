@@ -780,3 +780,36 @@ def test_event_reminder_mutes_migration_creates_the_table_and_downgrades(tmp_pat
     assert not {"occurrence_start", "event_created_at"} & snooze_columns
     assert "ix_reminder_snoozes_due" in snooze_indexes
     command.upgrade(config, "head")
+
+
+def test_subscription_color_migration_adds_nullable_column_and_downgrades(tmp_path, monkeypatch) -> None:
+    db_path = tmp_path / "subscription-color.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    monkeypatch.syspath_prepend(str(BACKEND_DIR))
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    command.upgrade(config, "0084_event_reminder_mutes")
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("INSERT INTO families (id, name) VALUES (1, 'F')")
+        conn.execute(
+            "INSERT INTO calendar_subscriptions (id, family_id, name, source_url) "
+            "VALUES (1, 1, 'School', 'https://feed.example.com/school.ics')"
+        )
+        conn.commit()
+
+    command.upgrade(config, "0085_subscription_color")
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO calendar_subscriptions (id, family_id, name, source_url, color) "
+            "VALUES (2, 1, 'Club', 'https://feed.example.com/club.ics', '#71a4dc')"
+        )
+        rows = conn.execute("SELECT id, name, color FROM calendar_subscriptions ORDER BY id").fetchall()
+        conn.commit()
+    assert rows == [(1, "School", None), (2, "Club", "#71a4dc")]
+
+    command.downgrade(config, "0084_event_reminder_mutes")
+    with sqlite3.connect(db_path) as conn:
+        names = [row[0] for row in conn.execute("SELECT name FROM calendar_subscriptions ORDER BY id")]
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(calendar_subscriptions)")}
+    assert names == ["School", "Club"]
+    assert "color" not in columns

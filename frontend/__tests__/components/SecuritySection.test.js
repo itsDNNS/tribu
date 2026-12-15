@@ -1,12 +1,20 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SecuritySection from '../../components/settings/SecuritySection';
+import ForcePasswordChange from '../../components/ForcePasswordChange';
 
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
+const mockLogout = jest.fn();
+const mockSetMe = jest.fn();
 
 jest.mock('../../contexts/AppContext', () => ({
-  useApp: () => ({ messages: {} }),
+  useApp: () => ({
+    messages: {},
+    me: { must_change_password: true, has_completed_onboarding: false },
+    setMe: mockSetMe,
+    logout: mockLogout,
+  }),
 }));
 
 jest.mock('../../contexts/ToastContext', () => ({
@@ -26,10 +34,16 @@ jest.mock('../../lib/helpers', () => ({
   errorText: (_detail, fallback) => fallback,
 }));
 
+const PASSWORD_FORMS = [
+  { name: 'SecuritySection', Component: SecuritySection, toastsOnError: true },
+  { name: 'ForcePasswordChange', Component: ForcePasswordChange, toastsOnError: false },
+];
+
 function fillForm({ oldPw = 'old1', newPw = 'Newpass1', confirm = 'Newpass1' } = {}) {
   fireEvent.change(screen.getByLabelText('old_password'), { target: { value: oldPw } });
   fireEvent.change(screen.getByLabelText('new_password'), { target: { value: newPw } });
-  fireEvent.change(screen.getByLabelText('confirm_password'), { target: { value: confirm } });
+  const confirmInput = screen.queryByLabelText('confirm_password');
+  if (confirmInput) fireEvent.change(confirmInput, { target: { value: confirm } });
 }
 
 describe('SecuritySection', () => {
@@ -55,40 +69,43 @@ describe('SecuritySection', () => {
     expect(api.apiChangePassword).not.toHaveBeenCalled();
   });
 
-  it('calls apiChangePassword with old and new password on valid submit', async () => {
+  it.each(PASSWORD_FORMS)('$name calls apiChangePassword and resets the ended session on valid submit', async ({ Component }) => {
     const api = require('../../lib/api');
     api.apiChangePassword.mockResolvedValueOnce({ ok: true, data: {} });
 
-    render(<SecuritySection />);
+    render(<Component />);
     fillForm({ oldPw: 'currentpw', newPw: 'fresh and long', confirm: 'fresh and long' });
 
     fireEvent.click(screen.getByRole('button', { name: 'change_password' }));
 
     await waitFor(() => {
       expect(api.apiChangePassword).toHaveBeenCalledWith('currentpw', 'fresh and long');
+      expect(mockLogout).toHaveBeenCalledWith({ sessionEnded: true });
     });
     expect(mockToastSuccess).toHaveBeenCalledWith('password_changed');
+    expect(mockSetMe).not.toHaveBeenCalled();
   });
 
-  it('shows a field error and toasts on backend failure (wrong old password)', async () => {
+  it.each(PASSWORD_FORMS)('$name shows a field error and keeps the session on backend failure (wrong old password)', async ({ Component, toastsOnError }) => {
     const api = require('../../lib/api');
     api.apiChangePassword.mockResolvedValueOnce({
       ok: false,
       data: { detail: { code: 'OLD_PASSWORD_INCORRECT' } },
     });
 
-    render(<SecuritySection />);
+    render(<Component />);
     fillForm({ oldPw: 'wrongpw', newPw: 'fresh and long', confirm: 'fresh and long' });
 
     fireEvent.click(screen.getByRole('button', { name: 'change_password' }));
 
     expect(await screen.findByText('toast.password_change_failed')).toBeInTheDocument();
-    expect(mockToastError).toHaveBeenCalledWith('toast.password_change_failed');
+    if (toastsOnError) expect(mockToastError).toHaveBeenCalledWith('toast.password_change_failed');
     const oldField = screen.getByLabelText('old_password');
     expect(oldField).toHaveAttribute('aria-invalid', 'true');
     expect(oldField).toHaveAccessibleDescription('toast.password_change_failed');
     expect(oldField).toHaveFocus();
     expect(screen.getByLabelText('new_password')).toHaveAttribute('aria-invalid', 'false');
+    expect(mockLogout).not.toHaveBeenCalled();
   });
 
   it('checks the length rule before sending the request', async () => {
@@ -123,22 +140,6 @@ describe('SecuritySection', () => {
     expect(mockToastError).toHaveBeenCalledWith('toast.password_change_failed');
     // Button re-enables so the user can retry without reloading.
     expect(screen.getByRole('button', { name: 'change_password' })).not.toBeDisabled();
-  });
-
-  it('clears all three password fields after a successful change', async () => {
-    const api = require('../../lib/api');
-    api.apiChangePassword.mockResolvedValueOnce({ ok: true, data: {} });
-
-    render(<SecuritySection />);
-    const inputs = document.querySelectorAll('input[type="password"]');
-    fillForm({ oldPw: 'a', newPw: 'twelve chars', confirm: 'twelve chars' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'change_password' }));
-
-    await waitFor(() => {
-      expect(inputs[0].value).toBe('');
-      expect(inputs[1].value).toBe('');
-      expect(inputs[2].value).toBe('');
-    });
+    expect(mockLogout).not.toHaveBeenCalled();
   });
 });

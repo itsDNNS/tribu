@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import current_user, ensure_family_membership
 from app.core.errors import error_detail, INSUFFICIENT_SCOPE
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.core.notification_housekeeping import still_shown
 from app.core.clock import local_today, utcnow
 from app.database import get_db
@@ -131,6 +131,7 @@ def _recurring_expansion_start(event: CalendarEvent, start: datetime) -> datetim
 def _agenda_for_day(db: Session, family_id: int, start: datetime, end: datetime) -> list[MobileDailyAgendaEvent]:
     non_recurring = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(
             CalendarEvent.family_id == family_id,
             CalendarEvent.recurrence.is_(None),
@@ -141,6 +142,7 @@ def _agenda_for_day(db: Session, family_id: int, start: datetime, end: datetime)
     )
     recurring = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(
             CalendarEvent.family_id == family_id,
             CalendarEvent.recurrence.isnot(None),

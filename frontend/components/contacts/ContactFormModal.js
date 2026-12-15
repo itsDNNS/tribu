@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import { monthName } from './contactUtils';
+import { daysInMonth, hasBirthday, monthName } from './contactUtils';
 import ModalDialog from '../ModalDialog';
 import { inBody } from '../inBody';
 
@@ -29,7 +29,8 @@ export function draftPayload(draft) {
   if (!name) return { error: 'module.contacts.name_required' };
   const year = draft.birthday_year.trim();
   if (year && !/^\d{4}$/.test(year)) return { error: 'module.birthdays.year_invalid' };
-  const hasDate = draft.birthday_month && draft.birthday_day;
+  const hasDate = draft.birthday_month || draft.birthday_day;
+  if (hasDate && !hasBirthday(draft)) return { error: 'error.INVALID_BIRTHDAY' };
   return {
     payload: {
       full_name: name,
@@ -64,6 +65,8 @@ function DeleteButton({ onDelete, label, messages }) {
 export default function ContactFormModal({ editing, draft, setDraft, onSubmit, onDelete, onClose, messages, locale }) {
   const firstInputRef = useRef(null);
   const change = (key) => (event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }));
+  const validYear = /^\d{4}$/.test(draft.birthday_year.trim()) ? Number(draft.birthday_year.trim()) : null;
+  const maxDay = daysInMonth(draft.birthday_month, validYear);
 
   return inBody(
     <ModalDialog className="ui-modal contact-modal-panel" aria-labelledby="contact-form-title" onClose={onClose} initialFocusRef={firstInputRef}>
@@ -92,7 +95,7 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, o
             <div className="contact-birthday-row" role="group" aria-labelledby="contact-birthday-label">
               <select className="form-input" value={draft.birthday_day} onChange={change('birthday_day')} aria-label={t(messages, 'module.contacts.form.day')}>
                 <option value="">{t(messages, 'module.contacts.form.day')}</option>
-                {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+                {DAYS.map((d) => <option key={d} value={d} disabled={d > maxDay}>{d}</option>)}
               </select>
               <select className="form-input" value={draft.birthday_month} onChange={change('birthday_month')} aria-label={t(messages, 'module.contacts.form.month')}>
                 <option value="">{t(messages, 'module.contacts.form.month')}</option>

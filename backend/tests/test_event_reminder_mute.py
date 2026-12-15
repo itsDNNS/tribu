@@ -354,6 +354,29 @@ def test_a_snooze_stays_muted_after_its_occurrence_moved_again(family, snooze_by
     assert not comes_back(NOW + timedelta(minutes=61))
 
 
+def test_local_override_at_same_start_does_not_repeat_reminder_while_moved_one_does(family, destinations):
+    family_id, users = family
+    uid = "tribu-event-local@tribu.local"
+    series_id = add_event(family_id, title="Training", recurrence="weekly", starts_at=SOON, ical_uid=uid)
+    run_scheduler()
+    assert reminded(series_id) == sorted(users)
+    series_key = (series_id, f"event:{series_id}:{SOON.isoformat()}")
+    assert (destinations[-1]["source_id"], destinations[-1]["trigger_key"]) == series_key
+
+    override_id = add_event(family_id, title="Training", location="Hall 2", starts_at=SOON, ical_uid=uid, recurrence_id=SOON)
+    run_scheduler()
+    assert reminded(override_id) == []
+    assert (destinations[-1]["source_id"], destinations[-1]["trigger_key"], destinations[-1]["link"]) == (*series_key, f"/calendar?event={override_id}")
+
+    moved_start = SOON + timedelta(minutes=5)
+    with TestSession() as db:
+        db.get(CalendarEvent, override_id).starts_at = moved_start
+        db.commit()
+    run_scheduler()
+    assert reminded(override_id) == sorted(users)
+    assert (destinations[-1]["source_id"], destinations[-1]["trigger_key"]) == (override_id, f"event:{override_id}:{moved_start.isoformat()}")
+
+
 def test_a_snooze_of_an_occurrence_in_the_spring_forward_gap_stays_muted(family, snooze_by_push, monkeypatch):
     """02:30 on the night Berlin skips to 03:00 does not survive a round trip
     through UTC (it comes back as 03:30); the snooze keeps 02:30 itself."""

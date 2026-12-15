@@ -925,7 +925,7 @@ export function useShopping() {
     itemInputRef,
     createList, renameList, deleteList,
     addProduct: draft => addItem({preventDefault() {}}, draft),
-    updateListDetails, completeTrip, restoreItem, addRecipeIngredients, reloadItems,
+    updateListDetails, completeTrip, restoreItem, addRecipeIngredients, reloadItems, loadShoppingLists,
     addItem, toggleItem, editItem, moveItem, deleteItem, clearChecked,
     createTemplate, updateTemplate, deleteTemplate, applyTemplate, loadTemplates,
     wsConnected,

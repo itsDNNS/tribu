@@ -5,9 +5,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { EventCard, RECURRENCE_OPTIONS, mapsLinksForLocation } from '../../components/calendar/CalendarHelpers';
+import { CALENDAR_EVENT_ICON_OPTIONS } from '../../lib/calendar-icons';
+import de from '../../i18n/de.json';
 
 jest.mock('../../lib/i18n', () => ({
-  t: (_messages, key) => ({
+  t: (messages, key) => messages?.[key] || ({
     'module.calendar.open_google_maps': 'Open in Google Maps',
     'module.calendar.open_openstreetmap': 'Open in OpenStreetMap',
     'aria.delete_event': 'Delete event: {title}',
@@ -108,6 +110,11 @@ describe('calendar event duplication action', () => {
     expect(onDuplicate).toHaveBeenCalledWith(baseEvent);
     expect(onEdit).not.toHaveBeenCalled();
   });
+
+  it('localizes the icon aria-label on event cards', () => {
+    renderCard({ ...baseEvent, icon: 'swimming' }, { messages: de, lang: 'de' });
+    expect(screen.getByLabelText('Schwimmen')).toHaveTextContent('🏊');
+  });
 });
 
 describe('calendar recurrence options', () => {
@@ -117,16 +124,20 @@ describe('calendar recurrence options', () => {
     );
   });
 
-  it('has a label for every option in every locale bundle', () => {
+  it('has a label for every recurrence and icon option in every locale bundle', () => {
     const localeDir = path.join(process.cwd(), 'i18n');
     const localeFiles = fs.readdirSync(localeDir).filter((file) => file.endsWith('.json'));
+    const keys = [
+      ...RECURRENCE_OPTIONS.map((option) => option.key),
+      ...CALENDAR_EVENT_ICON_OPTIONS.map((option) => `module.calendar.icon_${option.key}`),
+    ];
     expect(localeFiles.length).toBeGreaterThan(0);
 
     for (const file of localeFiles) {
       const messages = JSON.parse(fs.readFileSync(path.join(localeDir, file), 'utf8'));
-      for (const option of RECURRENCE_OPTIONS) {
-        expect(typeof messages[option.key]).toBe('string');
-        expect(messages[option.key].trim()).not.toBe('');
+      for (const key of keys) {
+        expect(typeof messages[key]).toBe('string');
+        expect(messages[key].trim()).not.toBe('');
       }
     }
   });

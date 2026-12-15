@@ -37,7 +37,7 @@ test.describe('Recipes', () => {
     await page.getByPlaceholder('quick, vegetarian, weekday').fill('breakfast, test');
     await page.getByRole('button', { name: 'Add ingredient' }).click();
     await page.locator('.recipe-ingredient-name').first().fill('Flour');
-    await page.locator('.recipe-ingredient-amount').first().fill('200');
+    await page.locator('.recipe-ingredient-amount').first().fill('200.1');
     await page.locator('.recipe-ingredient-unit').first().fill('g');
     await page.getByRole('button', { name: 'Add ingredient' }).click();
     await page.locator('.recipe-ingredient-name').nth(1).fill('Milk');
@@ -55,9 +55,9 @@ test.describe('Recipes', () => {
     await page.getByRole('button', { name: 'Playwright Pancakes', exact: true }).click();
     const detail = page.locator('.recipe-detail');
     await expect(detail.getByRole('heading', { name: 'Playwright Pancakes' })).toBeVisible();
-    for (let i = 0; i < 4; i += 1) await detail.getByRole('button', { name: 'More servings' }).click();
-    await expect(detail.getByText('400 g')).toBeVisible();
-    await expect(detail.getByText('600 ml')).toBeVisible();
+    await detail.getByRole('button', { name: 'More servings' }).click();
+    const scaledIngredients = [['Flour', '250.13 g'], ['Milk', '375 ml']];
+    for (const [, qty] of scaledIngredients) await expect(detail.getByText(qty)).toBeVisible();
     await detail.locator('.recipe-detail-push select').selectOption({ label: 'Recipe Shopping List' });
     await detail.getByRole('button', { name: 'To shopping list (2)' }).click();
     await expect(page.getByLabel('Notifications').getByText('2 ingredients pushed to the shopping list')).toBeVisible({ timeout: 10000 });
@@ -67,6 +67,9 @@ test.describe('Recipes', () => {
     await selectShoppingList(page, 'Recipe Shopping List');
     await expect(page.getByRole('checkbox', { name: 'Flour' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
+    for (const [name, qty] of scaledIngredients) {
+      await expect(page.locator('.shop-tile').filter({ hasText: name }).locator('.shop-product-qty')).toHaveText(qty);
+    }
     // Each ingredient says which recipe it is for (Tribu 2.0, L5).
     await expect(page.locator('.shop-tile').filter({ hasText: 'Flour' })).toContainText('for Playwright Pancakes');
 
@@ -92,7 +95,7 @@ test.describe('Recipes', () => {
     const mealDialog = page.getByRole('dialog', { name: 'Edit meal' });
     await expect(mealDialog.locator('.meal-ingredient-name')).toHaveCount(2);
     await expect(mealDialog.locator('.meal-ingredient-name').nth(0)).toHaveValue('Flour');
-    await expect(mealDialog.locator('.meal-ingredient-amount').nth(0)).toHaveValue('200');
+    await expect(mealDialog.locator('.meal-ingredient-amount').nth(0)).toHaveValue('200.1');
     await expect(mealDialog.locator('.meal-ingredient-unit').nth(0)).toHaveValue('g');
     await expect(mealDialog.locator('.meal-ingredient-name').nth(1)).toHaveValue('Milk');
     await expect(mealDialog.locator('.meal-ingredient-amount').nth(1)).toHaveValue('300');

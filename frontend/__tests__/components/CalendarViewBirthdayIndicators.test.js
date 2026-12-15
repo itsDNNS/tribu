@@ -3,13 +3,16 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import '@testing-library/jest-dom';
 import CalendarView from '../../components/calendar';
 import en from '../../i18n/en.json';
+import { buildMessages } from '../../lib/i18n';
 import { useApp } from '../../contexts/AppContext';
 import * as api from '../../lib/api';
-import { handOff } from '../../lib/viewHandoff';
+import { CALENDAR_FOCUS_HANDOFF } from '../../lib/reminderMute';
+import { handOff, peekHandoff } from '../../lib/viewHandoff';
 
 jest.mock('../../contexts/AppContext', () => ({ useApp: jest.fn() }));
 const mockToastSuccess = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: mockToastSuccess, error: jest.fn() }) }));
+const mockToastError = jest.fn();
+jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: mockToastSuccess, error: mockToastError }) }));
 jest.mock('../../lib/api', () => ({
   apiCreateEvent: jest.fn(), apiUpdateEvent: jest.fn(), apiDeleteEvent: jest.fn(), apiGetEvents: jest.fn(),
   apiMuteEventReminder: jest.fn((id, scope) => Promise.resolve({ ok: true, data: { reminder_muted: scope } })),
@@ -21,7 +24,7 @@ const event = { id: 1, title: 'Piano lesson', starts_at: '2026-05-04T14:00:00', 
 function Harness({ initialEvents = [event], createRequest = null, ...overrides }) {
   const [events, setEvents] = useState(initialEvents);
   const [summary, setSummary] = useState({ next_events: [] });
-  useApp.mockReturnValue({ familyId: 1, me: member, members: [member, { user_id: 2, display_name: 'Sam' }], messages: en, lang: 'en', weekStart: 'monday', timeFormat: '24h', isChild: false, demoMode: true, birthdays: [], loadDashboard: jest.fn(), events, setEvents, summary, setSummary, ...overrides });
+  useApp.mockReturnValue({ familyId: 1, me: member, members: [member, { user_id: 2, display_name: 'Sam' }], messages: en, lang: 'en', weekStart: 'monday', timeFormat: '24h', isChild: false, demoMode: true, birthdays: [], loadDashboard: jest.fn(), events, setEvents, setRangeEvents: setEvents, summary, setSummary, ...overrides });
   // New events come from the global "+" (createRequest), as in AppShell.
   return <CalendarView createRequest={createRequest} onCreateHandled={() => {}} />;
 }
@@ -55,6 +58,14 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getAllByRole('button', { name: /Twin/ })).toHaveLength(2);
     expect(container.querySelector('.tc-calendar-event svg')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Piano lesson/ })).toHaveTextContent('⚽');
+  });
+  it('localizes calendar event icon labels in month cells and editor options', () => {
+    render(<Harness lang="de" messages={buildMessages('de')} initialEvents={[{ ...event, icon: 'swimming' }]} />);
+    expect(screen.getByLabelText('Schwimmen')).toHaveTextContent('🏊');
+    openEvent();
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten', exact: true }));
+    expect(screen.getByRole('option', { name: '🏊 Schwimmen' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Swimming/ })).not.toBeInTheDocument();
   });
   it('filters the calendar by member and restores all events when toggled off', () => {
     render(<Harness initialEvents={[event,{...event,id:2,title:'Sam appointment',assigned_to:[2]}]} />);
@@ -126,11 +137,80 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByLabelText('Notes')).toHaveValue('Bring music');
     expect(screen.getByRole('button',{name:'Save',exact:true})).toBeVisible();
   });
+  it.each([
+    ['subscribed feed name', { source_type: 'subscription', source_name: 'School feed' }, 'School feed'],
+    ['subscribed fallback', { source_type: 'subscription', source_name: '  ' }, en['module.calendar.source_subscription']],
+    ['imported feed name', { source_type: 'import', source_name: 'Club.ics' }, 'Club.ics'],
+    ['imported fallback', { source_type: 'import', source_name: null }, en['module.calendar.source_import']],
+    ['local event', { source_type: 'local', source_name: 'Hidden' }, null],
+    ['birthday', { _isBirthday: true, source_type: 'subscription', source_name: 'Hidden' }, null],
+  ])('shows event source in agenda card and details dialog for %s', (_case, overrides, expected) => {
+    render(<Harness initialEvents={[{ ...event, ...overrides }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda', exact: true }));
+    if (expected) expect(screen.getByText(expected)).toBeVisible();
+    else expect(screen.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Piano lesson'));
+    const dialog = within(screen.getByRole('dialog'));
+    if (expected) {
+      expect(dialog.getByText(expected)).toBeVisible();
+      expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
+    } else {
+      expect(dialog.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
+      expect(dialog.queryByText(en['module.calendar.source_readonly_hint'])).not.toBeInTheDocument();
+    }
+  });
   it('does not expose mutations to children', () => {
     render(<Harness isChild />);openEvent();
     expect(screen.queryByRole('button',{name:'Create event'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Duplicate event',exact:true})).not.toBeInTheDocument();
+  });
+  it.each(['import', 'subscription'])('lets adults assign (including all), clear and retry %s feed events in details', async (sourceType) => {
+    const feedEvent = { ...event, source_type: sourceType, source_name: 'School feed' };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [feedEvent] });
+    render(<Harness demoMode={false} initialEvents={[feedEvent]} />);
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
+    openEvent();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('button', { name: 'Edit', exact: true })).not.toBeInTheDocument();
+    expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
+    const group = dialog.getByRole('group', { name: en['module.calendar.assign_to'] });
+    const save = dialog.getByRole('button', { name: 'Save', exact: true });
+    expect(save).toBeDisabled();
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Everyone', exact: true }));
+    expect(save).toBeEnabled();
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: 'all' });
+    expect(save).toBeDisabled();
+
+    // Removing everyone sends an empty list and clears assignment.
+    fireEvent.click(within(group).getByRole('button', { name: 'Everyone', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: [] });
+    expect(save).toBeDisabled();
+
+    // Failed save (network error for import, HTTP error for subscription) surfaces alert and allows retry.
+    if (sourceType === 'import') api.apiUpdateEvent.mockRejectedValueOnce(new Error('offline'));
+    else api.apiUpdateEvent.mockResolvedValueOnce({ ok: false, data: { detail: 'Update failed' } });
+    fireEvent.click(within(group).getByRole('button', { name: 'Sam', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(dialog.getByRole('alert')).toHaveTextContent(sourceType === 'import' ? en['toast.error'] : 'Update failed');
+    expect(within(group).getByRole('button', { name: 'Sam', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: [2] });
+    expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it.each([
+    ['children on feed events', { isChild: true }, { source_type: 'subscription', source_name: 'School feed' }],
+    ['adults on local events', { isChild: false }, { source_type: 'local' }],
+  ])('keeps assignment display read-only for %s', (_label, harnessProps, overrides) => {
+    render(<Harness {...harnessProps} initialEvents={[{ ...event, ...overrides }]} />);
+    openEvent();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('group', { name: en['module.calendar.assign_to'] })).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument();
+    expect(dialog.getByText('Alex')).toBeVisible();
   });
   it('does not submit twice while a save is pending', async () => {
     let resolve;
@@ -148,10 +228,59 @@ describe('Mockup calendar and event overlays', () => {
     api.apiDeleteEvent.mockResolvedValue({ok:true});
     api.apiGetEvents.mockResolvedValue({ok:true,data:[recurring]});
     render(<Harness demoMode={false} initialEvents={[recurring]} />);openEditor();
+    fireEvent.click(screen.getByRole('button',{name:en['module.calendar.delete_all'],exact:true}));
     fireEvent.click(screen.getByRole('button',{name:'Delete',exact:true}));
     fireEvent.click(screen.getByRole('button',{name:en['module.calendar.delete_this_only'],exact:true}));
     await waitFor(()=>expect(api.apiDeleteEvent).toHaveBeenCalledWith(1,'2026-05-04'));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('asks single vs all for recurring edits, keeps A1 for all, and skips scope for exceptions/splits', async () => {
+    const recurring = {
+      ...event, source_type: 'local', is_recurring: true, recurrence: 'weekly', location: 'Hall 1',
+      series_starts_at: '2026-04-27T14:00:00', series_ends_at: '2026-04-27T15:00:00',
+      created_by_user_id: 1, occurrence_date: '2026-05-04',
+    };
+    const exception = { ...event, id: 55, title: 'Moved lesson', source_type: 'local', is_recurring: false, recurrence: null, recurrence_id: '2026-05-04T14:00:00' };
+    const split = { ...recurring, id: 66, title: 'Split lesson', recurrence_id: '2026-05-04T14:00:00' };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [recurring, exception, split] });
+    render(<Harness demoMode={false} initialEvents={[recurring, exception, split]} />);
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
+
+    // Scope dialog has only Cancel / Only this event / All events.
+    openEditor();
+    const scopeDialog = screen.getByRole('dialog');
+    expect(within(scopeDialog).getAllByRole('button').map((b) => b.textContent).filter(Boolean)).toEqual([
+      en.cancel, en['module.calendar.delete_this_only'], en['module.calendar.delete_all'],
+    ]);
+
+    // Single occurrence: uses occurrence date, hides series warning, recurrence and remind_only_me.
+    fireEvent.click(within(scopeDialog).getByRole('button', { name: en['module.calendar.delete_this_only'], exact: true }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-05-04');
+    expect(screen.queryByText(en['module.calendar.edit_recurring_warning'])).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(en['module.calendar.recurring'])).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: en['module.calendar.remind_only_me'] })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Hall 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ occurrence_start: '2026-05-04T14:00:00', location: 'Hall 2' })));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // All events: keeps A1 series_starts_at, warning and recurrence.
+    openEditor();
+    fireEvent.click(screen.getByRole('button', { name: en['module.calendar.delete_all'], exact: true }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-04-27');
+    expect(screen.getByText(en['module.calendar.edit_recurring_warning'])).toBeVisible();
+    expect(screen.getByLabelText(en['module.calendar.recurring'])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
+
+    // Existing exception and THISANDFUTURE split skip scope dialog; exception hides recurrence.
+    for (const [label, hasRecurrence] of [['Moved lesson', false], ['Split lesson', true]]) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
+      fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+      expect(screen.getByLabelText('What is happening?')).toHaveValue(label);
+      expect(Boolean(screen.queryByLabelText(en['module.calendar.recurring']))).toBe(hasRecurrence);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
+    }
   });
 
   it('uses the same member color in month, week and day details and respects overrides', () => {
@@ -247,19 +376,58 @@ describe('My reminder in the calendar', () => {
     expect(openSwim().getByRole('radio', { name: 'Off for all repetitions' })).toBeChecked();
   });
 
+  const sendLink = (target, focusAt = null) => act(() => {
+    if (focusAt) handOff(CALENDAR_FOCUS_HANDOFF, focusAt);
+    handOff('tribu_calendar_event', JSON.stringify(target));
+    window.dispatchEvent(new Event('tribu:open-event'));
+  });
+
   it.each([
     ['when the calendar opens', true],
     ['when it arrives while the calendar is open', false],
   ])('opens a reminder link with the choice in focus %s', async (_, early) => {
+    const otherOccurrence = { ...swim, starts_at: '2026-05-11T14:00:00', ends_at: '2026-05-11T15:00:00' };
     if (early) handOff('tribu_calendar_event', JSON.stringify(link));
-    await loaded();
-    if (!early) {
-      act(() => {
-        handOff('tribu_calendar_event', JSON.stringify(link));
-        window.dispatchEvent(new Event('tribu:open-event'));
-      });
-    }
+    await loaded([otherOccurrence, swim]);
+    if (!early) sendLink(link, '2026-05-04T14:00:00');
     await choiceFocused();
+    expect(within(screen.getByRole('dialog')).getByText(/May 4, 2026/)).toBeInTheDocument();
+    expect(peekHandoff(CALENDAR_FOCUS_HANDOFF)).toBeNull();
+    if (early) expect(api.apiGetEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads an already-loaded day before reporting a deleted event and ignores range errors', async () => {
+    let resolveReload;
+    await loaded([swim]);
+    api.apiGetEvents.mockImplementationOnce(() => new Promise((resolve) => { resolveReload = resolve; }));
+
+    sendLink({ ...link, choose: false });
+    await waitFor(() => expect(resolveReload).toBeDefined());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockToastError).not.toHaveBeenCalled();
+
+    await act(async () => { resolveReload({ ok: true, data: [] }); });
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(en['error.EVENT_NOT_FOUND']));
+
+    mockToastError.mockClear();
+    api.apiGetEvents.mockResolvedValueOnce({ ok: false, data: null });
+    sendLink({ ...link, choose: false });
+    await screen.findByRole('alert');
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending event link if the user navigates away while loading', async () => {
+    let resolveTarget;
+    await loaded([swim]);
+    api.apiGetEvents.mockImplementationOnce(() => new Promise((resolve) => { resolveTarget = resolve; }));
+
+    sendLink({ ...link, at: '2027-03-16T14:00:00', choose: false });
+    await waitFor(() => expect(resolveTarget).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: en['aria.next_month'] }));
+    await act(async () => { resolveTarget({ ok: true, data: [] }); });
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('leaves a link of another family alone (opening it switches family first)', async () => {
