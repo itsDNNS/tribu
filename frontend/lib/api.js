@@ -361,8 +361,12 @@ export function apiGetCalendarSubscriptions(family_id) {
   return request(`/calendar/subscriptions?family_id=${family_id}`);
 }
 
-export function apiCreateCalendarSubscription(family_id, source_url, source_name = '') {
-  return post('/calendar/subscriptions', { family_id, source_url, source_name });
+export function apiCreateCalendarSubscription(family_id, source_url, source_name = '', color) {
+  return post('/calendar/subscriptions', { family_id, source_url, source_name, color });
+}
+
+export function apiUpdateCalendarSubscription(subscriptionId, payload) {
+  return patch(`/calendar/subscriptions/${subscriptionId}`, payload);
 }
 
 export function apiRefreshCalendarSubscription(subscriptionId) {

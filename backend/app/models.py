@@ -230,6 +230,7 @@ class CalendarSubscription(Base):
     family_id = Column(Integer, ForeignKey("families.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(200), nullable=False)
     source_url = Column(String(500), nullable=False)
+    color = Column(String(20), nullable=True)
     status = Column(String(20), nullable=False, default="active", server_default="active")
     last_synced_at = Column(DateTime, nullable=True)
     last_sync_status = Column(String(20), nullable=True)

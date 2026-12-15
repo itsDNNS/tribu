@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import DataTab from '../../components/settings/DataTab';
 import { buildMessages } from '../../lib/i18n';
@@ -28,6 +28,7 @@ jest.mock('../../lib/api', () => ({
   apiPreviewSubscribeCalendarIcs: jest.fn(),
   apiGetCalendarSubscriptions: jest.fn(),
   apiCreateCalendarSubscription: jest.fn(),
+  apiUpdateCalendarSubscription: jest.fn(),
   apiRefreshCalendarSubscription: jest.fn(),
   apiDeleteCalendarSubscription: jest.fn(),
   apiExportContactsCsv: jest.fn(),
@@ -40,8 +41,26 @@ function baseState(overrides = {}) {
     familyId: 42,
     loadContacts: jest.fn(),
     loadDashboard: jest.fn(async () => {}),
+    loadEvents: jest.fn(async () => {}),
     ...overrides,
   };
+}
+
+const MANAGED_SUB = {
+  id: 7,
+  name: 'School',
+  source_url: 'https://school.example.com/calendar.ics',
+  color: null,
+  last_sync_status: 'success',
+  last_created: 1,
+  last_updated: 0,
+  last_skipped: 0,
+  sync_history: [{ id: 1, status: 'success', created: 1, updated: 0, skipped: 0 }],
+};
+
+function fillSubscriptionForm() {
+  fireEvent.change(screen.getByPlaceholderText('https://example.com/calendar.ics'), { target: { value: MANAGED_SUB.source_url } });
+  fireEvent.change(screen.getByPlaceholderText('Feed name (optional)'), { target: { value: MANAGED_SUB.name } });
 }
 
 describe('DataTab calendar subscriptions', () => {
@@ -51,47 +70,30 @@ describe('DataTab calendar subscriptions', () => {
     api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [] });
   });
 
-  test('subscribes to an external ICS URL and renders the refresh summary', async () => {
+  test('subscribes to an external ICS URL with a chosen color and renders the refresh summary', async () => {
     api.apiCreateCalendarSubscription.mockResolvedValue({
       ok: true,
-      data: { id: 7, name: 'School', last_created: 1, last_updated: 2, last_skipped: 0, sync_history: [] },
+      data: { id: 7, name: 'School', color: '#759c5d', last_created: 1, last_updated: 2, last_skipped: 0, sync_history: [] },
     });
 
     render(<DataTab />);
 
-    fireEvent.change(screen.getByPlaceholderText('https://example.com/calendar.ics'), {
-      target: { value: 'https://school.example.com/calendar.ics' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('Feed name (optional)'), {
-      target: { value: 'School' },
-    });
+    fillSubscriptionForm();
+    const createColors = within(screen.getByRole('group', { name: 'Color' }));
+    fireEvent.click(createColors.getByRole('button', { name: 'Green' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save and refresh feed' }));
 
     await waitFor(() => {
-      expect(api.apiCreateCalendarSubscription).toHaveBeenCalledWith(
-        42,
-        'https://school.example.com/calendar.ics',
-        'School',
-      );
+      expect(api.apiCreateCalendarSubscription).toHaveBeenCalledWith(42, MANAGED_SUB.source_url, 'School', '#759c5d');
     });
     expect(await screen.findByText('Created 1, updated 2, skipped 0.')).toBeInTheDocument();
+    expect(createColors.getByRole('button', { name: 'Family colors' })).toHaveAttribute('aria-pressed', 'true');
+    expect(mockAppState.loadEvents).toHaveBeenCalled();
     expect(mockAppState.loadDashboard).toHaveBeenCalled();
   });
 
   test('renders managed feeds and refreshes one', async () => {
-    api.apiGetCalendarSubscriptions.mockResolvedValue({
-      ok: true,
-      data: [{
-        id: 7,
-        name: 'School',
-        source_url: 'https://school.example.com/calendar.ics',
-        last_sync_status: 'success',
-        last_created: 1,
-        last_updated: 0,
-        last_skipped: 0,
-        sync_history: [{ id: 1, status: 'success', created: 1, updated: 0, skipped: 0 }],
-      }],
-    });
+    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [MANAGED_SUB] });
     api.apiRefreshCalendarSubscription.mockResolvedValue({
       ok: true,
       data: { id: 7, name: 'School', last_created: 0, last_updated: 1, last_skipped: 0, sync_history: [] },
@@ -100,13 +102,70 @@ describe('DataTab calendar subscriptions', () => {
     render(<DataTab />);
 
     expect(await screen.findByText('School')).toBeInTheDocument();
-    expect(screen.getByText('https://school.example.com/calendar.ics')).toBeInTheDocument();
+    expect(screen.getByText(MANAGED_SUB.source_url)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
 
     await waitFor(() => {
       expect(api.apiRefreshCalendarSubscription).toHaveBeenCalledWith(7);
     });
     expect(await screen.findByText('Created 0, updated 1, skipped 0.')).toBeInTheDocument();
+    expect(mockAppState.loadEvents).toHaveBeenCalled();
+  });
+
+  test('changes and resets a saved feed color without refreshing, and reloads on delete', async () => {
+    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [MANAGED_SUB] });
+    api.apiUpdateCalendarSubscription
+      .mockResolvedValueOnce({ ok: true, data: { ...MANAGED_SUB, color: '#759c5d' } })
+      .mockResolvedValueOnce({ ok: true, data: { ...MANAGED_SUB, color: null } })
+      .mockResolvedValueOnce({ ok: false, data: { detail: 'Invalid color' } });
+    api.apiDeleteCalendarSubscription.mockResolvedValue({ ok: true, data: {} });
+
+    render(<DataTab />);
+
+    const feedColors = within(await screen.findByRole('group', { name: 'School Color' }));
+    expect(feedColors.getByRole('button', { name: 'Family colors' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(feedColors.getByRole('button', { name: 'Green' }));
+    await waitFor(() => expect(feedColors.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(feedColors.getByRole('button', { name: 'Family colors' })).toBeEnabled());
+    expect(api.apiUpdateCalendarSubscription).toHaveBeenCalledWith(7, { color: '#759c5d' });
+    expect(api.apiRefreshCalendarSubscription).not.toHaveBeenCalled();
+    expect(mockAppState.loadEvents).toHaveBeenCalledTimes(1);
+    expect(mockAppState.loadDashboard).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(feedColors.getByRole('button', { name: 'Family colors' }));
+    await waitFor(() => expect(feedColors.getByRole('button', { name: 'Family colors' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(feedColors.getByRole('button', { name: 'Blue' })).toBeEnabled());
+    expect(api.apiUpdateCalendarSubscription).toHaveBeenLastCalledWith(7, { color: null });
+
+    fireEvent.click(feedColors.getByRole('button', { name: 'Blue' }));
+    expect(await screen.findByText('Subscription failed: Invalid color')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Delete/ })).toBeEnabled());
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }));
+    await waitFor(() => expect(mockAppState.loadEvents).toHaveBeenCalledTimes(3));
+    expect(api.apiDeleteCalendarSubscription).toHaveBeenCalledWith(7);
+    expect(mockAppState.loadDashboard).toHaveBeenCalledTimes(3);
+  });
+
+  test('omits color on automatic create and locks subscription controls while busy', async () => {
+    let resolveCreate;
+    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [MANAGED_SUB] });
+    api.apiCreateCalendarSubscription.mockReturnValue(new Promise((resolve) => { resolveCreate = resolve; }));
+
+    render(<DataTab />);
+    const feedColors = within(await screen.findByRole('group', { name: 'School Color' }));
+
+    fillSubscriptionForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and refresh feed' }));
+
+    expect(api.apiCreateCalendarSubscription).toHaveBeenCalledWith(42, MANAGED_SUB.source_url, 'School', undefined);
+    expect(screen.getByRole('button', { name: 'Save and refresh feed' })).toBeDisabled();
+    expect(feedColors.getByRole('button', { name: 'Green' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Delete/ })).toBeDisabled();
+
+    resolveCreate({ ok: true, data: { id: 8, name: 'School', last_created: 1, last_updated: 0, last_skipped: 0, sync_history: [] } });
+    await waitFor(() => expect(feedColors.getByRole('button', { name: 'Green' })).toBeEnabled());
   });
 });
 
@@ -148,12 +207,7 @@ describe('DataTab calendar import previews', () => {
     });
 
     render(<DataTab />);
-    fireEvent.change(screen.getByPlaceholderText('https://example.com/calendar.ics'), {
-      target: { value: 'https://school.example.com/calendar.ics' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('Feed name (optional)'), {
-      target: { value: 'School' },
-    });
+    fillSubscriptionForm();
     fireEvent.click(screen.getByRole('button', { name: 'Preview feed' }));
 
     await waitFor(() => {

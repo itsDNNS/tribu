@@ -319,4 +319,20 @@ describe('TodayView', () => {
     expect(mockApp.setActiveView).toHaveBeenCalledWith('calendar');
     expect(new Date(peekHandoff('tribu_calendar_focus')).getHours()).toBe(15);
   });
+
+  it('colors event dots with explicit color first, then member color, then default', async () => {
+    apiGetEvents.mockImplementation(() => Promise.resolve({
+      ok: true,
+      data: [
+        { ...events[0], color: '#759c5d' },
+        events[1],
+        { id: 4, title: 'Holiday', starts_at: '2026-09-30T12:00:00', ends_at: '2026-09-30T13:00:00', all_day: false, assigned_to: [] },
+      ],
+    }));
+    await renderToday();
+    const dotFor = (name) => screen.getByRole('button', { name }).closest('.today-row').querySelector('.today-row-dot');
+    expect(dotFor(/^Dentist/).style.getPropertyValue('--event-color')).toBe('#759c5d');
+    expect(dotFor(/^Football/).style.getPropertyValue('--event-color')).toBe('var(--member-3)');
+    expect(dotFor(/^Holiday/).style.getPropertyValue('--event-color')).toBe('#79529e');
+  });
 });

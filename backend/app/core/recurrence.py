@@ -10,9 +10,9 @@ from datetime import date, datetime, timedelta
 from typing import Iterable, Mapping, Optional, Sequence
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models import CalendarEvent
+from app.models import CalendarEvent, CalendarSubscription
 
 # The weekday-based rules take their weekday and position from starts_at.
 # "monthly_weekday" repeats on the same weekday with the same position in
@@ -202,6 +202,23 @@ def _smart_start(
     return starts_at
 
 
+def with_subscription_color():
+    """Eager-load only the subscription color needed to resolve feed events."""
+    return joinedload(CalendarEvent.subscription).load_only(
+        CalendarSubscription.id, CalendarSubscription.color
+    )
+
+
+def resolved_event_color(event) -> Optional[str]:
+    """Own event color wins; otherwise fall back to the linked feed's color."""
+    if event.color:
+        return event.color
+    if not getattr(event, "subscription_id", None):
+        return None
+    subscription = getattr(event, "subscription", None)
+    return subscription.color if subscription is not None else None
+
+
 def _event_to_dict(event) -> dict:
     """Convert a CalendarEvent ORM object to a plain dict."""
     return {
@@ -217,7 +234,7 @@ def _event_to_dict(event) -> dict:
         "recurrence_end": event.recurrence_end,
         "recurrence_weekdays": getattr(event, "recurrence_weekdays", None),
         "assigned_to": event.assigned_to,
-        "color": event.color,
+        "color": resolved_event_color(event),
         "category": event.category,
         "icon": event.icon,
         "created_by_user_id": event.created_by_user_id,
@@ -365,7 +382,7 @@ def family_occurrences(
     ``range_start`` and are still running. Returns the loaded event rows
     (one-off and series) and the sorted occurrences.
     """
-    one_off = db.query(CalendarEvent).filter(
+    one_off = db.query(CalendarEvent).options(with_subscription_color()).filter(
         CalendarEvent.family_id == family_id,
         CalendarEvent.recurrence.is_(None),
         CalendarEvent.starts_at < range_end,
@@ -380,6 +397,7 @@ def family_occurrences(
     one_off = one_off.all()
     series = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(CalendarEvent.family_id == family_id, CalendarEvent.recurrence.isnot(None))
         .all()
     )

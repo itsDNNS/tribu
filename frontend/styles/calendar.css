@@ -349,11 +349,15 @@
   margin-top: 19px;
 }
 .tc-page,
-.tribu-calendar-dialog {
+.tribu-calendar-dialog,
+.tc-colors {
   --tc-line: rgba(88, 65, 80, 0.085);
   --tc-purple: var(--color-accent-fill);
-  --tc-purple-bg: var(--color-accent-soft);
   --tc-surface: var(--surface-paper);
+}
+.tc-page,
+.tribu-calendar-dialog {
+  --tc-purple-bg: var(--color-accent-soft);
   --tc-soft: var(--surface-raised);
   --tc-ink: var(--text-primary);
   --tc-muted: var(--text-muted);
@@ -664,6 +668,11 @@
   background: var(--swatch);
   box-shadow: 0 0 0 1px var(--tc-line);
   padding: 0;
+  cursor: pointer;
+}
+.tc-colors button:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 .tc-colors button[aria-pressed='true'] {
   outline: 2px solid var(--tc-purple);
@@ -811,6 +820,7 @@
 }
 .tc-page button:focus-visible,
 .tribu-calendar-dialog button:focus-visible,
+.tc-colors button:focus-visible,
 .tc-advanced summary:focus-visible {
   outline: 2px solid var(--tc-purple);
   outline-offset: 3px;
@@ -820,7 +830,7 @@
   cursor: wait;
   transform: none;
 }
-[data-scheme]:not([data-scheme='light']) :is(.tc-page, .tribu-calendar-dialog) {
+[data-scheme]:not([data-scheme='light']) :is(.tc-page, .tribu-calendar-dialog, .tc-colors) {
   --tc-line: color-mix(in srgb, var(--color-accent) 13%, transparent);
 }
 @media (max-width: 768px) {

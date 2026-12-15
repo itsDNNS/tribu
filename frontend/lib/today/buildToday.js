@@ -70,6 +70,7 @@ function eventItems(events, members, firstDay, lastWantedDay) {
         slot: null,
         people: eventPeople(event, members),
         done: false,
+        ...(event.color ? { color: event.color } : {}),
       };
       if (!byDay.has(day)) byDay.set(day, []);
       byDay.get(day).push(item);

@@ -272,6 +272,34 @@ describe('Week at a glance', () => {
     render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
     expect(document.querySelector('.week-day-add')).toBeNull();
   });
+
+  it('applies event colors consistently in the week board and print view', () => {
+    const coloredEvents = [
+      { id: 1, title: 'School holiday', starts_at: '2026-05-08T10:00:00', assigned_to: [10], color: '#759c5d' },
+      { id: 2, title: 'Mia training', starts_at: '2026-05-08T17:00:00', assigned_to: [10] },
+      { id: 3, title: 'Family dinner', starts_at: '2026-05-08T19:00:00' },
+    ];
+    mockAppState = baseApp({
+      messages: glanceMessages,
+      members: [{ user_id: 10, display_name: 'Mia', color: '#06b6d4' }],
+      events: coloredEvents,
+    });
+
+    const { container } = render(
+      <WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={coloredEvents} initialMeals={[]} />,
+    );
+
+    const friday = day(/Friday, May 8/);
+    const printed = within(container.querySelector('.weekly-plan-grid'));
+    for (const [title, expected] of [
+      ['School holiday', '#759c5d'],
+      ['Mia training', '#06b6d4'],
+      ['Family dinner', '#79529e'],
+    ]) {
+      expect(friday.getByRole('button', { name: new RegExp(title) }).closest('.week-entry-events').style.getPropertyValue('--event-color')).toBe(expected);
+      expect(printed.getByRole('button', { name: new RegExp(title) }).closest('.weekly-plan-item-events').style.getPropertyValue('--event-color')).toBe(expected);
+    }
+  });
 });
 
 describe('weekly plan theme CSS contract', () => {

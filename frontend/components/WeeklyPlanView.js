@@ -5,6 +5,7 @@ import {
   dateKey,
 } from './responsive/PlannerUI';
 import { eventOccursOn } from '../lib/calendar-dates';
+import { calendarEventStyle } from '../lib/calendar-colors';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -278,9 +279,9 @@ function Section({
 }
 
 // Each entry opens where it comes from (discussion #511).
-function WeeklyPlanItem({ meta, title, accent = 'neutral', onOpen, extra = null }) {
+function WeeklyPlanItem({ meta, title, accent = 'neutral', style, onOpen, extra = null }) {
   return (
-    <li className={`weekly-plan-item weekly-plan-item-${accent}`}>
+    <li className={`weekly-plan-item weekly-plan-item-${accent}`} style={style}>
       {onOpen ? (
         <button type="button" className="weekly-plan-item-open" onClick={onOpen}>
           <span>{meta}</span>
@@ -509,6 +510,7 @@ export default function WeeklyPlanView({
           title: event.title,
           meta: event.all_day ? '' : parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || '',
           onOpen: () => openEvent(event),
+          style: calendarEventStyle(event, members),
         });
       }
     }
@@ -600,7 +602,7 @@ export default function WeeklyPlanView({
             {items.map((item) => {
               const Icon = SECTION_CONFIG.find((section) => section.key === item.kind).icon;
               return (
-                <li key={item.id} className={`week-entry week-entry-${item.kind}`}>
+                <li key={item.id} className={`week-entry week-entry-${item.kind}`} style={item.style}>
                   <button type="button" className="week-entry-open" onClick={item.onOpen}>
                     <Icon size={14} aria-hidden="true" />
                     <span className="week-entry-text">
@@ -745,6 +747,7 @@ export default function WeeklyPlanView({
                 key={`event-${event.id || event.title}`}
                 onOpen={() => openEvent(event)}
                 accent="events"
+                style={calendarEventStyle(event, members)}
                 meta={`${formatDate(eventDate(event), locale)} ${parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || ''}`}
                 title={event.title}
               />

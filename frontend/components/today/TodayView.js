@@ -7,7 +7,7 @@ import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans } from '../../lib/api';
 import { t, tc } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
-import { getMemberColor } from '../../lib/member-colors';
+import { calendarEventStyle } from '../../lib/calendar-colors';
 import { buildToday } from '../../lib/today/buildToday';
 import { clock, dayLabel, greeting, isoDate } from '../../lib/today/todayFormat';
 import { peekHandOff, takeHandOff } from '../../lib/handoff';
@@ -55,7 +55,6 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
   const title = item.kind === 'birthday'
     ? t(messages, 'module.today.birthday').replace('{name}', item.title)
     : item.title;
-  const firstPerson = members.find((member) => item.people.includes(Number(member.user_id)));
   const open = () => {
     if (item.kind === 'event') openEvent(item);
     else setActiveView({ task: 'tasks', meal: 'meal_plans', birthday: 'contacts' }[item.kind]);
@@ -86,7 +85,7 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
         </button>
       ) : (
         <span className={`today-row-mark today-row-mark-${item.kind}`} aria-hidden="true">
-          {item.kind === 'event' && <span className="today-row-dot" style={{ background: firstPerson ? getMemberColor(firstPerson, members.indexOf(firstPerson)) : 'var(--color-accent)' }} />}
+          {item.kind === 'event' && <span className="today-row-dot" style={calendarEventStyle({ color: item.color, assigned_to: item.people }, members)} />}
           {item.kind === 'meal' && <Utensils size={16} />}
           {item.kind === 'birthday' && <Cake size={16} />}
         </span>
