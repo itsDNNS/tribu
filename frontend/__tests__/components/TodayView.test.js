@@ -4,7 +4,7 @@ import messages from '../../i18n/en.json';
 import TodayView from '../../components/today/TodayView';
 import { handOff, peekHandOff } from '../../lib/handoff';
 import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiUpdateEvent } from '../../lib/api';
-import { peekHandoff } from '../../lib/viewHandoff';
+import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
 
 let mockApp = {};
 let mockNow = new Date(2026, 8, 30, 10, 0);
@@ -96,6 +96,8 @@ describe('TodayView', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    sessionStorage.clear();
+    takeHandoff('tribu_shopping_list');
     mockNow = new Date(2026, 8, 30, 10, 0);
     mockTasks = [
       { id: 11, title: 'Sign the letter', status: 'open', due_date: '2026-09-30T00:00:00', due_is_date: true, assigned_to_user_id: 1 },
@@ -296,11 +298,52 @@ describe('TodayView', () => {
 
   it('tells who else is out shopping, at any hour', async () => {
     mockNow = new Date(2026, 8, 30, 9, 0);
-    await renderToday({ shoppingLists: [{ id: 5, item_count: 3, checked_count: 0, shopper: { user_id: 2, display_name: 'Anna', since: '2026-09-30T08:50:00' } }] });
+    await renderToday({
+      shoppingLists: [
+        { id: 1, name: 'Wochenmarkt', item_count: 1, checked_count: 0 },
+        { id: 5, name: 'Supermarkt', item_count: 3, checked_count: 0, shopper: { user_id: 2, display_name: 'Anna', since: '2026-09-30T08:50:00' } },
+      ],
+    });
     const hint = screen.getByRole('region', { name: messages['module.shopping.name'] });
-    expect(hint).toHaveTextContent('Anna is shopping right now');
+    expect(hint).toHaveTextContent('Anna is shopping right now · Supermarkt');
     fireEvent.click(within(hint).getByRole('button', { name: 'See the list' }));
+    expect(peekHandoff('tribu_shopping_list')).toBe('5');
+    expect(sessionStorage.getItem('tribu_shopping_trip')).toBeNull();
     expect(mockApp.setActiveView).toHaveBeenCalledWith('shopping');
+  });
+
+  it('refreshes shopping lists on open, tab return and active-shopper minute ticks', async () => {
+    mockNow = new Date(2026, 8, 30, 9, 0);
+    const loadShoppingLists = jest.fn();
+    const { rerender } = await renderToday({ loadShoppingLists, shoppingLists: [{ id: 1, name: 'Wochenmarkt' }] });
+    expect(loadShoppingLists).toHaveBeenCalledTimes(1);
+
+    mockNow = new Date(2026, 8, 30, 9, 1);
+    rerender(<TodayView />);
+    expect(loadShoppingLists).toHaveBeenCalledTimes(1);
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      mockApp = { ...mockApp, shoppingLists: [{ id: 5, name: 'Supermarkt', shopper: { user_id: 2, display_name: 'Anna' } }] };
+      mockNow = new Date(2026, 8, 30, 9, 2);
+      rerender(<TodayView />);
+      expect(loadShoppingLists).toHaveBeenCalledTimes(1);
+
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      expect(loadShoppingLists).toHaveBeenCalledTimes(2);
+
+      mockNow = new Date(2026, 8, 30, 9, 3);
+      rerender(<TodayView />);
+      expect(loadShoppingLists).toHaveBeenCalledTimes(3);
+    } finally {
+      delete document.visibilityState;
+    }
+
+    mockApp = baseApp({ demoMode: true, loadShoppingLists: jest.fn() });
+    render(<TodayView />);
+    expect(mockApp.loadShoppingLists).not.toHaveBeenCalled();
   });
 
   it('greets once and gives the date', async () => {

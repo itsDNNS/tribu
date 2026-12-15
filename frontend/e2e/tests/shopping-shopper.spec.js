@@ -6,6 +6,7 @@ const { navigateTo } = require('../helpers/navigation');
 // device shows on everyone else's Today and shopping list.
 test('the family sees who is out shopping', async ({ authedPage: page, apiCtx, browser }) => {
   const familyId = await getFamilyId(apiCtx);
+  const firstList = await seedShoppingList(apiCtx, familyId, 'Shopper other list');
   const list = await seedShoppingList(apiCtx, familyId, 'Shopper groceries');
   await seedShoppingItem(apiCtx, list.id, 'Shopper bread');
   const context = await browser.newContext({ baseURL: process.env.BASE_URL, serviceWorkers: 'block' });
@@ -27,9 +28,10 @@ test('the family sees who is out shopping', async ({ authedPage: page, apiCtx, b
 
     await page.goto('/');
     const hint = page.getByRole('region', { name: 'Shopping' });
-    await expect(hint).toContainText('Annika is shopping right now', { timeout: 15000 });
+    await expect(hint).toContainText('Annika is shopping right now · Shopper groceries', { timeout: 15000 });
     await hint.getByRole('button', { name: 'See the list' }).click();
-    await page.getByRole('button', { name: /Shopper groceries/ }).first().click();
+    await expect(page.getByRole('button', { name: /Shopper groceries/ }).first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.shop-trip-banner')).toHaveCount(0);
     await expect(page.locator('.shop-shopper')).toHaveText('Annika is shopping right now');
 
     // Done shopping: the note goes away without reloading.
@@ -38,6 +40,7 @@ test('the family sees who is out shopping', async ({ authedPage: page, apiCtx, b
   } finally {
     await context.close();
     await apiCtx.delete(`/api/shopping/lists/${list.id}`);
+    await apiCtx.delete(`/api/shopping/lists/${firstList.id}`);
     if (memberId) await apiCtx.delete(`/api/families/${familyId}/members/${memberId}`);
     if (invite) await apiCtx.delete(`/api/families/${familyId}/invitations/${invite.id}`);
   }
