@@ -1,10 +1,12 @@
 // Taking oneself off an event's reminder (only reminders: who takes part
 // stays as it is).
 import * as api from './api';
+import { parseDate } from './helpers';
 import { handOff } from './viewHandoff';
 
 // An event the calendar should open, with the reminder choice when asked
 // (the "Don't remind me" push button of a series).
+export const CALENDAR_FOCUS_HANDOFF = 'tribu_calendar_focus';
 export const EVENT_LINK_HANDOFF = 'tribu_calendar_event';
 export const EVENT_LINK_EVENT = 'tribu:open-event';
 
@@ -23,6 +25,10 @@ export async function openEventLink(target, { setActiveView, switchFamily, famil
     if (linked && linked !== String(familyId)) {
       if (!families.some((family) => String(family.family_id) === linked)) return;
       await switchFamily(linked);
+    }
+    const focusDate = parseDate(target.at);
+    if (focusDate && !Number.isNaN(focusDate.getTime())) {
+      handOff(CALENDAR_FOCUS_HANDOFF, focusDate.toISOString());
     }
     handOff(EVENT_LINK_HANDOFF, JSON.stringify(target));
     window.dispatchEvent(new Event(EVENT_LINK_EVENT));

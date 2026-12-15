@@ -296,24 +296,22 @@ test.describe('Calendar persisted journeys', () => {
       source = await save(page, 'POST');
       expect(source.recurrence_end).toContain(date(28));
       await expect(eventInGrid(page, 'Weekly music')).toHaveCount(3);
+      const deleteRecurring = async (scope) => {
+        await page.getByRole('button', { name: 'All events', exact: true }).click();
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.getByRole('button', { name: scope, exact: true }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      };
       await dayCell(page, 15)
         .locator('.tc-calendar-event')
         .filter({ hasText: 'Weekly music' })
         .click();
       await page.getByRole('button', { name: 'Edit', exact: true }).click();
-      await page.getByRole('button', { name: 'Delete', exact: true }).click();
-      await page
-        .getByRole('button', { name: 'Only this event', exact: true })
-        .click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await deleteRecurring('Only this event');
       await expect(eventInGrid(page, 'Weekly music')).toHaveCount(2);
       await expect(dayCell(page, 15)).not.toContainText('Weekly music');
       await edit(page, 'Weekly music');
-      await page.getByRole('button', { name: 'Delete', exact: true }).click();
-      await page
-        .getByRole('button', { name: 'All events', exact: true })
-        .click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await deleteRecurring('All events');
       await page.reload();
       await open(page);
       await expect(eventInGrid(page, 'Weekly music')).toHaveCount(0);

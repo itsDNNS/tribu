@@ -3,10 +3,6 @@ export function localeForLang(lang) {
   return lang || 'en-US';
 }
 
-export function weekStartsOn(lang) {
-  return lang === 'en' ? 0 : 1;
-}
-
 export function weekStartIndex(weekStart) {
   return weekStart === 'sunday' ? 0 : 1;
 }

@@ -114,14 +114,25 @@ class TestRecipeCrud:
 
 
 class TestRecipeShopping:
-    def test_adds_selected_ingredients_to_shopping(self):
-        token, family_id = seed_recipe_member("*", "shopping-a")
+    @pytest.mark.parametrize(
+        ("servings", "expected_first", "expected_merged"),
+        [
+            (None, "250 g", "500 g"),
+            (3, "187.5 g", "375 g"),
+            (6, "375 g", "750 g"),
+        ],
+    )
+    def test_adds_selected_ingredients_to_shopping(self, servings, expected_first, expected_merged):
+        token, family_id = seed_recipe_member("*", f"shopping-a-{servings}")
         recipe = create_recipe(client, token, family_id)
         list_id = seed_shopping_list(family_id)
+        payload = {"shopping_list_id": list_id, "ingredient_names": ["Flour", "Salt"]}
+        if servings is not None:
+            payload["servings"] = servings
 
         resp = client.post(
             f"/recipes/{recipe['id']}/add-to-shopping",
-            json={"shopping_list_id": list_id, "ingredient_names": ["Flour", "Salt"]},
+            json=payload,
             headers=auth(token),
         )
         assert resp.status_code == 200, resp.json()
@@ -131,13 +142,13 @@ class TestRecipeShopping:
         assert items.status_code == 200
         data = items.json()
         assert [item["name"] for item in data] == ["Flour", "Salt"]
-        assert data[0]["spec"] == "250 g"
+        assert data[0]["spec"] == expected_first
         assert data[1]["spec"] is None
         assert [item["source"] for item in data] == ["Pancakes", "Pancakes"]
 
         pushed_again = client.post(
             f"/recipes/{recipe['id']}/add-to-shopping",
-            json={"shopping_list_id": list_id, "ingredient_names": ["Flour", "Salt"]},
+            json=payload,
             headers=auth(token),
         )
         assert pushed_again.status_code == 200, pushed_again.json()
@@ -146,9 +157,34 @@ class TestRecipeShopping:
         assert pushed_again.json()["merged_count"] == 2
         merged = client.get(f"/shopping/lists/{list_id}/items", headers=auth(token)).json()
         assert [(item["name"], item["spec"]) for item in merged] == [
-            ("Flour", "500 g"),
+            ("Flour", expected_merged),
             ("Salt", None),
         ]
+
+    @pytest.mark.parametrize(
+        ("amount", "factor", "expected"),
+        [
+            (0.5, 0.25, "0.13 tsp"),
+            (2.675, 1.0, "2.67 tsp"),
+            (12345.67, 1.0, "12345.67 tsp"),
+        ],
+    )
+    def test_format_spec_matches_js_tofixed_rounding(self, amount, factor, expected):
+        from app.modules.recipes_router import _format_spec
+
+        assert _format_spec(amount, "tsp", factor) == expected
+
+    def test_rejects_invalid_servings(self):
+        token, family_id = seed_recipe_member("*", "shopping-bad-servings")
+        recipe = create_recipe(client, token, family_id)
+        list_id = seed_shopping_list(family_id)
+        for bad_servings in (0, -1, 1000, 1.5, 2.0, True, "3"):
+            resp = client.post(
+                f"/recipes/{recipe['id']}/add-to-shopping",
+                json={"shopping_list_id": list_id, "servings": bad_servings},
+                headers=auth(token),
+            )
+            assert resp.status_code == 422, bad_servings
 
     def test_recipe_push_inherits_category_after_manual_item_is_cleared(self):
         token, family_id = seed_recipe_member("*", "shopping-category-memory")

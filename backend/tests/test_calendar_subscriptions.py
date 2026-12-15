@@ -6,14 +6,18 @@ the same rows (matched by VEVENT UID); rows owned by another source
 are never overwritten.
 """
 
+from datetime import timedelta
 import socket
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event as sa_event
 
 from app.core.calendar_subscriptions import IcsSubscriptionError, fetch_ics_text
+from app.core.clock import local_wall_now, utcnow
 from app.main import app
-from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync
+from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync, Notification
+from app.modules import calendar_router
 from tests.calendar_feed_support import (
     events_with_uid,
     ics_event,
@@ -22,7 +26,7 @@ from tests.calendar_feed_support import (
     seed_calendar_admin,
     seed_calendar_event,
 )
-from tests.support import TestSession, auth
+from tests.support import TestSession, add_member, auth, engine, seed_member
 
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -445,6 +449,166 @@ class TestManagedSubscriptions:
         assert body["sync_history"][0]["status"] == "failed"
 
 
+class TestSubscriptionColors:
+    @pytest.fixture
+    def managed_subscription(self, monkeypatch):
+        token, family_id = seed_calendar_admin()
+        patch_ics_fetch(monkeypatch, lambda u, **kw: ics_event("sub-color@feed.example.com"))
+        resp = client.post(
+            "/calendar/subscriptions",
+            json={"family_id": family_id, "source_url": "https://feed.example.com/sub.ics", "source_name": "Team"},
+            headers=auth(token),
+        )
+        return token, family_id, resp.json()["id"]
+
+    def test_create_upsert_patch_reset_and_cache_invalidation(self, monkeypatch):
+        token, family_id = seed_calendar_admin()
+        url = "https://feed.example.com/team.ics"
+        patch_ics_fetch(monkeypatch, lambda u, **kw: ics_event("color-1@feed.example.com", summary="Practice"))
+        invalidated: list[str] = []
+        monkeypatch.setattr(calendar_router.cache, "invalidate_pattern", invalidated.append)
+        dash_key = f"tribu:dashboard:{family_id}:*"
+
+        def post_sub(**extra):
+            return client.post(
+                "/calendar/subscriptions",
+                json={"family_id": family_id, "source_url": url, **extra},
+                headers=auth(token),
+            )
+
+        created = post_sub(source_name="Team", color="#71A4DC")
+        assert created.status_code == 200, created.text
+        sub_id = created.json()["id"]
+        assert created.json()["color"] == "#71a4dc"
+        assert client.get(f"/calendar/subscriptions?family_id={family_id}", headers=auth(token)).json()[0]["color"] == "#71a4dc"
+
+        # Upsert without color keeps it; changed color invalidates once (even with updated events or fetch failure).
+        assert post_sub(source_name="Team").json()["color"] == "#71a4dc"
+        patch_ics_fetch(monkeypatch, lambda u, **kw: ics_event("color-1@feed.example.com", summary="Practice 2"))
+        invalidated.clear()
+        assert post_sub(color="#759C5D").json()["color"] == "#759c5d"
+        assert invalidated == [dash_key]
+
+        patch_ics_fetch(monkeypatch, lambda u, **kw: (_ for _ in ()).throw(IcsSubscriptionError("offline")))
+        invalidated.clear()
+        assert post_sub(color=None).json()["color"] is None
+        assert invalidated == [dash_key]
+
+        # PATCH updates and resets without refetching, and rejects empty payload.
+        called = refuse_fetch(monkeypatch)
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={}, headers=auth(token)).status_code == 422
+        for sent, expected in (("#D67E70", "#d67e70"), (None, None)):
+            invalidated.clear()
+            resp = client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": sent}, headers=auth(token))
+            assert resp.status_code == 200 and resp.json()["color"] == expected
+            assert invalidated == [dash_key]
+        assert called["hit"] is False
+
+        invalidated.clear()
+        assert client.delete(f"/calendar/subscriptions/{sub_id}", headers=auth(token)).status_code == 200
+        assert invalidated == [dash_key]
+
+    @pytest.mark.parametrize("bad_color", ["", "   ", " #71a4dc ", "red", "#123", "#1234567", "#gggggg", "url(https://evil.example)"])
+    def test_rejects_invalid_color_format(self, monkeypatch, managed_subscription, bad_color):
+        token, family_id, sub_id = managed_subscription
+        refuse_fetch(monkeypatch)
+        assert client.post(
+            "/calendar/subscriptions",
+            json={"family_id": family_id, "source_url": "https://feed.example.com/other.ics", "color": bad_color},
+            headers=auth(token),
+        ).status_code == 422
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": bad_color}, headers=auth(token)).status_code == 422
+
+    @pytest.mark.parametrize("actor", ["child", "outsider", "read_only"])
+    def test_patch_enforces_family_adult_and_scope(self, managed_subscription, actor):
+        _, family_id, sub_id = managed_subscription
+        opts = {
+            "child": {"family_id": family_id, "is_adult": False, "scopes": "calendar:read,calendar:write"},
+            "outsider": {"scopes": "calendar:read,calendar:write"},
+            "read_only": {"family_id": family_id, "is_adult": True, "scopes": "calendar:read"},
+        }[actor]
+        other = seed_member(**opts)
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#71a4dc"}, headers=other.headers).status_code == 403
+
+    def test_patch_unknown_subscription_returns_404(self):
+        token, _ = seed_calendar_admin()
+        assert client.patch("/calendar/subscriptions/999999", json={"color": "#71a4dc"}, headers=auth(token)).status_code == 404
+
+    def test_resolves_feed_color_with_priority_and_without_n_plus_one(self, monkeypatch):
+        token, family_id = seed_calendar_admin()
+        uids = ("single@feed.example.com", "series@feed.example.com", "own@feed.example.com")
+        patch_ics_fetch(monkeypatch, lambda u, **kw: ics_event(*uids))
+        sub_id = client.post(
+            "/calendar/subscriptions",
+            json={
+                "family_id": family_id,
+                "source_url": "https://feed.example.com/club.ics",
+                "source_name": "Sports Club",
+                "color": "#71a4dc",
+            },
+            headers=auth(token),
+        ).json()["id"]
+
+        start = (local_wall_now(utcnow()) + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+        # Feed color is never copied into calendar_events; configure upcoming single, series, and own-colored events.
+        with TestSession() as db:
+            by_uid = {row.ical_uid: row for row in db.query(CalendarEvent).filter(CalendarEvent.subscription_id == sub_id)}
+            assert set(by_uid) == set(uids) and all(row.color is None for row in by_uid.values())
+            for offset, (uid, title) in enumerate(zip(uids, ("Single Feed", "Weekly Feed", "Own Color Feed"))):
+                by_uid[uid].title = title
+                by_uid[uid].starts_at = start + timedelta(days=offset)
+                by_uid[uid].ends_at = by_uid[uid].starts_at + timedelta(hours=1)
+            by_uid["series@feed.example.com"].recurrence = "weekly"
+            by_uid["own@feed.example.com"].color = "#d67e70"
+            db.commit()
+
+        range_qs = (
+            f"family_id={family_id}"
+            f"&range_start={(start - timedelta(hours=1)).isoformat()}"
+            f"&range_end={(start + timedelta(days=12)).isoformat()}"
+        )
+
+        def check_views(expected_feed_color: str | None) -> list[dict]:
+            sub_selects: list[str] = []
+
+            def _track(conn, cursor, statement, parameters, context, executemany):
+                low = statement.lower()
+                if "from calendar_subscriptions" in low and "join" not in low:
+                    sub_selects.append(statement)
+
+            sa_event.listen(engine, "before_cursor_execute", _track)
+            try:
+                plain = client.get(f"/calendar/events?family_id={family_id}", headers=auth(token)).json()["items"]
+                ranged = client.get(f"/calendar/events?{range_qs}", headers=auth(token)).json()["items"]
+                dash = client.get(f"/dashboard/summary?family_id={family_id}", headers=auth(token)).json()["next_events"]
+            finally:
+                sa_event.remove(engine, "before_cursor_execute", _track)
+
+            assert sub_selects == []
+            for items in (plain, ranged, dash):
+                assert {e["title"] for e in items} == {"Single Feed", "Weekly Feed", "Own Color Feed"}
+                assert {e["color"] for e in items if e["title"] != "Own Color Feed"} == {expected_feed_color}
+                assert {e["color"] for e in items if e["title"] == "Own Color Feed"} == {"#d67e70"}
+                assert all(e["source_name"] == "Sports Club" for e in items)
+            return ranged
+
+        ranged = check_views("#71a4dc")
+        assert len([e for e in ranged if e["title"] == "Weekly Feed"]) >= 2
+
+        refuse_fetch(monkeypatch)
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#759c5d"}, headers=auth(token)).status_code == 200
+        check_views("#759c5d")
+        with TestSession() as db:
+            assert all(row.color is None for row in db.query(CalendarEvent).filter(CalendarEvent.ical_uid != "own@feed.example.com"))
+
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": None}, headers=auth(token)).status_code == 200
+        check_views(None)
+
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#759c5d"}, headers=auth(token)).status_code == 200
+        assert client.delete(f"/calendar/subscriptions/{sub_id}", headers=auth(token)).status_code == 200
+        check_views(None)
+
+
 # --- Size limits set by the instance admin (#662) ----------------------------
 
 
@@ -495,3 +659,94 @@ def test_fetch_refuses_a_feed_above_the_byte_limit(monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --- Feed event assignment & write restrictions (#677 PR 3) -----------------
+
+
+class TestFeedEventAssignment:
+    @pytest.mark.parametrize("source_type", ["import", "subscription"])
+    @pytest.mark.parametrize("patch_body", [
+        {"title": "Renamed"},
+        {"starts_at": "2026-03-11T09:00:00"},
+        {"ends_at": None},
+        {"description": "Changed"},
+        {"location": "Gym"},
+        {"all_day": True},
+        {"recurrence": "weekly"},
+        {"recurrence_end": None},
+        {"recurrence_weekdays": [0]},
+        {"color": "#759c5d"},
+        {"category": "School"},
+        {"icon": "soccer"},
+        {"assigned_to": "all", "title": "Mixed"},
+        {"remind_only_creator": True, "color": "#759c5d"},
+    ])
+    def test_rejects_core_and_mixed_patches(self, source_type, patch_body):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        uid = f"ro-{source_type}@example.com"
+        seed_calendar_event(adult.family_id, "School trip", uid, source_type=source_type)
+        [row] = events_with_uid(adult.family_id, uid)
+
+        resp = client.patch(f"/calendar/events/{row.id}", json=patch_body, headers=adult.headers)
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["detail"]["code"] == "EVENT_EXTERNAL_READONLY"
+        [after] = events_with_uid(adult.family_id, uid)
+        assert (after.title, after.assigned_to, after.remind_only_creator, after.color) == ("School trip", None, False, None)
+        with TestSession() as db:
+            assert db.query(Notification).count() == 0
+
+    @pytest.mark.parametrize("source_type", ["import", "subscription"])
+    def test_permissions_validation_notification_clear_and_sync_preserve(self, monkeypatch, source_type):
+        with TestSession() as db:
+            adult = add_member(db, scopes="calendar:read,calendar:write", display_name="Anna")
+            partner = add_member(db, family_id=adult.family_id, scopes="calendar:read,calendar:write", display_name="Ben")
+            child = add_member(db, family_id=adult.family_id, scopes="calendar:read,calendar:write", is_adult=False, display_name="Lena")
+            outsider = add_member(db, scopes="calendar:read,calendar:write", display_name="Other")
+            db.commit()
+        uid = f"assign-{source_type}@example.com"
+        if source_type == "subscription":
+            patch_ics_fetch(monkeypatch, lambda url, **kw: ics_event(uid, summary="School trip"))
+            sub_id = client.post(
+                "/calendar/subscriptions",
+                json={"family_id": adult.family_id, "source_url": "https://feed.example.com/assign.ics", "source_name": "School"},
+                headers=adult.headers,
+            ).json()["id"]
+        else:
+            assert client.post(
+                "/calendar/events/import-ics",
+                json={"family_id": adult.family_id, "ics_text": ics_event(uid, summary="School trip"), "source_name": "School"},
+                headers=adult.headers,
+            ).status_code == 200
+            sub_id = None
+        [row] = events_with_uid(adult.family_id, uid)
+
+        # Child forbidden; non-family assignee rejected without mutating or notifying.
+        assert client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [child.user_id]}, headers=child.headers).json()["detail"]["code"] == "ADULT_REQUIRED"
+        bad = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [outsider.user_id]}, headers=adult.headers)
+        assert bad.status_code == 400 and bad.json()["detail"]["code"] == "ASSIGNEE_NOT_FAMILY_MEMBER"
+        assert events_with_uid(adult.family_id, uid)[0].assigned_to is None
+
+        # Adult assigns; partner gets notification (not actor); sync/reimport preserves assignment.
+        ok = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [adult.user_id, partner.user_id]}, headers=adult.headers)
+        assert ok.status_code == 200 and ok.json()["assigned_to"] == [adult.user_id, partner.user_id]
+        with TestSession() as db:
+            assert [n.user_id for n in db.query(Notification).filter(Notification.type == "event_assigned").all()] == [partner.user_id]
+
+        if source_type == "subscription":
+            patch_ics_fetch(monkeypatch, lambda url, **kw: ics_event(uid, summary="School trip (updated)"))
+            assert client.post(f"/calendar/subscriptions/{sub_id}/refresh", headers=adult.headers).status_code == 200
+        else:
+            assert client.post(
+                "/calendar/events/import-ics",
+                json={"family_id": adult.family_id, "ics_text": ics_event(uid, summary="School trip (updated)"), "source_name": "School"},
+                headers=adult.headers,
+            ).status_code == 200
+        [synced] = events_with_uid(adult.family_id, uid)
+        assert (synced.title, synced.assigned_to) == ("School trip (updated)", [adult.user_id, partner.user_id])
+
+        # Clearing via [] works without extra notifications.
+        cleared = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": []}, headers=adult.headers)
+        assert cleared.status_code == 200 and cleared.json()["assigned_to"] == []
+        with TestSession() as db:
+            assert db.query(Notification).filter(Notification.type == "event_assigned").count() == 1

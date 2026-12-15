@@ -27,8 +27,22 @@ export function mapsLinksForLocation(location) {
   };
 }
 
-export function AssignChips({ members, assignedTo, setAssignedTo, messages }) {
+export const isExternalEvent = (ev) =>
+  !ev._isBirthday && (ev.source_type === 'import' || ev.source_type === 'subscription');
+
+export function eventSourceMeta(ev, messages) {
+  if (!isExternalEvent(ev)) return null;
+  const subscription = ev.source_type === 'subscription';
+  const label = (ev.source_name || '').trim() || t(
+    messages,
+    subscription ? 'module.calendar.source_subscription' : 'module.calendar.source_import',
+  );
+  return { sourceType: ev.source_type, label, Icon: subscription ? Rss : Download };
+}
+
+export function AssignChips({ members, assignedTo, setAssignedTo, messages, disabled = false }) {
   const toggle = (id) => {
+    if (disabled) return;
     if (id === 'all') {
       setAssignedTo((prev) => prev.includes('all') ? [] : ['all']);
       return;
@@ -44,19 +58,24 @@ export function AssignChips({ members, assignedTo, setAssignedTo, messages }) {
       <button
         type="button"
         className={`assign-chip${assignedTo.includes('all') ? ' assign-chip-active' : ''}`}
+        aria-pressed={assignedTo.includes('all')}
+        disabled={disabled}
         onClick={() => toggle('all')}
       >
         {t(messages, 'module.calendar.assign_all')}
       </button>
       {members.map((m, i) => {
-        const selected = assignedTo.includes('all') || assignedTo.includes(m.user_id);
+        const memberId = Number(m.user_id);
+        const selected = assignedTo.includes('all') || assignedTo.includes(memberId);
         const color = getMemberColor(m, i);
         return (
           <button
             key={m.user_id}
             type="button"
             className={`assign-chip${selected ? ' assign-chip-active' : ''}`}
-            onClick={() => toggle(m.user_id)}
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={() => toggle(memberId)}
             style={{ borderColor: color, ...(selected && { background: color }) }}
           >
             {m.display_name}
@@ -68,12 +87,11 @@ export function AssignChips({ members, assignedTo, setAssignedTo, messages }) {
 }
 
 export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onEdit, onDuplicate, members }) {
-  const sourceType = ev.source_type || 'local';
-  const isImported = sourceType === 'import' || sourceType === 'subscription';
-  const editable = !!onEdit && !ev._isBirthday && !isImported;
+  const source = eventSourceMeta(ev, messages);
+  const editable = !!onEdit && !ev._isBirthday && !source;
   const cardClickable = editable;
   const mapsLinks = mapsLinksForLocation(ev.location);
-  const eventIcon = !ev._isBirthday ? getCalendarEventIcon(ev.icon) : null;
+  const eventIcon = !ev._isBirthday ? getCalendarEventIcon(ev.icon, messages) : null;
 
   return (
     <div className="day-event-card" style={{ borderColor: ev.color || getMemberColor(null, index), cursor: cardClickable ? 'pointer' : undefined }} onClick={() => cardClickable && onEdit(ev)}>
@@ -83,18 +101,14 @@ export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onE
           {eventIcon && <span className="event-card-icon" aria-label={eventIcon.label}>{eventIcon.emoji}</span>}
           {ev.title}
           {ev.is_recurring && <Repeat size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />}
-          {isImported && (
+          {source && (
             <span
               className="event-card-source-badge"
-              data-source-type={sourceType}
-              title={ev.source_name || t(messages, sourceType === 'subscription' ? 'module.calendar.source_subscription' : 'module.calendar.source_import')}
+              data-source-type={source.sourceType}
+              title={source.label}
             >
-              {sourceType === 'subscription'
-                ? <Rss size={11} aria-hidden="true" />
-                : <Download size={11} aria-hidden="true" />}
-              <span className="event-card-source-label">
-                {ev.source_name || t(messages, sourceType === 'subscription' ? 'module.calendar.source_subscription' : 'module.calendar.source_import')}
-              </span>
+              <source.Icon size={11} aria-hidden="true" />
+              <span className="event-card-source-label">{source.label}</span>
             </span>
           )}
         </div>
@@ -115,7 +129,7 @@ export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onE
             )}
           </div>
         )}
-        {isImported && (
+        {source && (
           <div className="event-card-source-hint">{t(messages, 'module.calendar.source_readonly_hint')}</div>
         )}
         {members && <AssignedBadges assignedTo={ev.assigned_to} members={members} />}

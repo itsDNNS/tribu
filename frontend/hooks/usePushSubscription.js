@@ -11,12 +11,12 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 // Logout ends this device's subscription, so a shared device stops showing the previous user's reminders.
-export async function dropDevicePushSubscription() {
+export async function dropDevicePushSubscription({ notifyServer = true } = {}) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager?.getSubscription();
     if (!sub) return;
-    await api.apiPushUnsubscribe(sub.endpoint).catch(() => {});
+    if (notifyServer) await api.apiPushUnsubscribe(sub.endpoint).catch(() => {});
     await sub.unsubscribe();
   } catch {}
 }

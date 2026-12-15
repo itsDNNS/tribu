@@ -1165,6 +1165,9 @@ button.ui-date-label:hover {
     border-radius: 20px 20px 0 0;
     overflow: hidden;
   }
+  .tribu-calendar-dialog.tc-edit-scope[open] {
+    height: auto;
+  }
   .tribu-calendar-dialog .tc-modal-header {
     flex: none;
   }

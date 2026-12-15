@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import StageDisplay from '../../../components/display/StageDisplay';
+import { StageImage } from '../../../components/display/StageImage';
 import { buildStagePayload, t } from '../../test-utils/stageFixture';
 
 function renderAt(isoLocal, payload = buildStagePayload()) {
@@ -189,4 +190,29 @@ describe('arrangements', () => {
     expect(screen.queryByTestId('display-zone-b')).not.toBeInTheDocument();
     expect(screen.getByTestId('display-zone-a')).toBeInTheDocument();
   });
+});
+
+test('shopping card distinguishes same-named items across lists in StageCards and StageImage', () => {
+  const payload = buildStagePayload({
+    shopping: {
+      open_count: 9,
+      lists: [
+        { name: 'Supermarkt', open_count: 5, items: ['Milch · 2 l', 'Brot', 'Käse', 'Butter', 'Äpfel'] },
+        { name: 'Drogerie', open_count: 4, items: ['Milch · 1 l', 'Seife', 'Shampoo', 'Zahnpasta'] },
+      ],
+    },
+    config: { display_mode: 'tablet', refresh_interval_seconds: 60, layout_preset: 'stage', layout_config: { version: 2, zones: { a: { cards: ['shopping'] } } } },
+  });
+  renderAt('2026-09-29T07:12:00', payload);
+  const rows = within(screen.getByTestId('display-zone-a')).getAllByRole('listitem');
+  expect(rows).toHaveLength(9);
+  expect(rows[0]).toHaveTextContent('Milch · 2 lSupermarkt');
+  expect(rows[5]).toHaveTextContent('Milch · 1 lDrogerie');
+  expect(rows[8]).toHaveTextContent('display.stage.more');
+
+  const { container } = render(<StageImage dashboard={payload} t={t} locale="en-GB" now={new Date('2026-09-29T07:12:00')} epochMs={0} format="compact" />);
+  expect(container).toHaveTextContent('Milch · 2 lSupermarkt');
+  expect(container).toHaveTextContent('Milch · 1 lDrogerie');
+  expect(container).not.toHaveTextContent('Seife');
+  expect(container).toHaveTextContent('display.stage.more');
 });

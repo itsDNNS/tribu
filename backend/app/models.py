@@ -2,7 +2,7 @@
 from app.core.clock import utcnow, utcnow_aware
 
 from sqlalchemy import BigInteger, CheckConstraint, Column, Date, Float, Index, Integer, String, ForeignKey, UniqueConstraint, DateTime, Boolean, func, Text, JSON, false, text, Time
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import query_expression, relationship
 
 from .database import Base
 
@@ -230,6 +230,7 @@ class CalendarSubscription(Base):
     family_id = Column(Integer, ForeignKey("families.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(200), nullable=False)
     source_url = Column(String(500), nullable=False)
+    color = Column(String(20), nullable=True)
     status = Column(String(20), nullable=False, default="active", server_default="active")
     last_synced_at = Column(DateTime, nullable=True)
     last_sync_status = Column(String(20), nullable=True)
@@ -855,6 +856,7 @@ class NotificationPreference(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     reminders_enabled = Column(Boolean, nullable=False, default=True)
     reminder_minutes = Column(Integer, nullable=False, default=30)
+    reminder_evening_before = Column(Boolean, nullable=False, default=False, server_default=false())
     quiet_start = Column(String, nullable=True)
     quiet_end = Column(String, nullable=True)
     push_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
@@ -1239,6 +1241,7 @@ class TokenTransaction(Base):
     confirmed_by = relationship("User", foreign_keys=[confirmed_by_user_id])
     source_task = relationship("Task", foreign_keys=[source_task_id])
     source_reward = relationship("Reward", foreign_keys=[source_reward_id])
+    source_task_title = query_expression()
 
 
 class Praise(Base):

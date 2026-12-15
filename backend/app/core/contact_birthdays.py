@@ -14,19 +14,61 @@ birthday, so the person shows once.
 """
 from __future__ import annotations
 
+from datetime import date
+
+from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from app.core.clock import utcnow
+from app.core.errors import INVALID_BIRTHDAY, INVALID_DAY, INVALID_MONTH, INVALID_YEAR, error_detail
 from app.models import Contact, FamilyBirthday, Membership, User
 
 MIN_BIRTH_YEAR = 1900
+LEAP_REFERENCE_YEAR = 2000
 
 
 def valid_birth_year(year: int | None) -> bool:
     """A year of birth Tribu accepts: from 1900 up to next year."""
     return year is None or MIN_BIRTH_YEAR <= year <= utcnow().year + 1
+
+
+def is_valid_birthday(month: int | None, day: int | None, year: int | None = None) -> bool:
+    """Whether month/day(/year) is a real calendar date (leap year when year is unknown)."""
+    if month is None or day is None or not valid_birth_year(year):
+        return False
+    try:
+        date(year if year is not None else LEAP_REFERENCE_YEAR, month, day)
+        return True
+    except (ValueError, OverflowError):
+        return False
+
+
+def validate_birthday_fields(month: int | None, day: int | None, year: int | None) -> None:
+    """Validate optional or complete birthday fields; raise 400 on invalid combinations."""
+    if is_valid_birthday(month, day, year):
+        return
+    if not valid_birth_year(year):
+        raise HTTPException(status_code=400, detail=error_detail(INVALID_YEAR))
+    if month is None and day is None:
+        return
+    if month is not None and not (1 <= month <= 12):
+        raise HTTPException(status_code=400, detail=error_detail(INVALID_MONTH))
+    if day is not None and not (1 <= day <= 31):
+        raise HTTPException(status_code=400, detail=error_detail(INVALID_DAY))
+    raise HTTPException(status_code=400, detail=error_detail(INVALID_BIRTHDAY))
+
+
+def family_birthdays(db: Session, family_id: int) -> list[FamilyBirthday]:
+    """All valid birthdays for a family, filtering out impossible legacy dates."""
+    rows = (
+        db.query(FamilyBirthday)
+        .filter(FamilyBirthday.family_id == family_id)
+        .order_by(FamilyBirthday.month, FamilyBirthday.day)
+        .all()
+    )
+    return [b for b in rows if is_valid_birthday(b.month, b.day, b.year)]
 
 
 def sync_contact_birthday(

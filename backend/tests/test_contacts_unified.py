@@ -1,11 +1,13 @@
 """Contacts carry birthdays, and the same person is not kept twice."""
+from datetime import date
+
 import pytest
 import vobject
 from fastapi.testclient import TestClient
 
 from app.core.contact_duplicates import normalize_name, normalize_phone
 from app.main import app
-from app.models import Contact, Family
+from app.models import Contact, Family, FamilyBirthday
 from tests.support import TestSession, post_contact, seed_member
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -14,7 +16,8 @@ pytestmark = pytest.mark.usefixtures("app_db")
 @pytest.fixture
 def api():
     member = seed_member(
-        scopes="contacts:read,contacts:write,birthdays:read,birthdays:write", family_name="Contacts Family", display_name="C",
+        scopes="contacts:read,contacts:write,birthdays:read,birthdays:write,calendar:read",
+        family_name="Contacts Family", display_name="C",
     )
     client = TestClient(app)
     client.headers.update(member.headers)
@@ -117,3 +120,96 @@ def test_csv_import_completes_known_people(api):
     assert contacts["Sophie Weber"]["email"] == "sophie@example.com"
     assert contacts["Sophie Weber"]["birthday_year"] == 1990
     assert len(contacts) == 2
+
+
+def _csv_rows(count: int) -> str:
+    return "full_name\n" + "Same Person\n" * count
+
+
+@pytest.mark.parametrize(("month", "day", "year"), [(4, 31, None), (2, 30, None), (2, 29, 2025), (2, 29, 1900)])
+def test_create_rejects_impossible_birthday(api, month, day, year):
+    client, family_id = api
+    for path, body in (
+        ("/contacts", {"family_id": family_id, "full_name": "Lea", "birthday_month": month, "birthday_day": day, "birthday_year": year}),
+        ("/birthdays", {"family_id": family_id, "person_name": "Lea", "month": month, "day": day, "year": year}),
+    ):
+        resp = client.post(path, json=body)
+        assert resp.status_code == 400 and resp.json()["detail"]["code"] == "INVALID_BIRTHDAY"
+
+
+@pytest.mark.parametrize(
+    ("initial", "patch"),
+    [
+        ({"birthday_month": 3, "birthday_day": 31}, {"birthday_month": 4}),
+        ({"birthday_month": 2, "birthday_day": 29}, {"birthday_year": 1900}),
+        ({"birthday_month": 2, "birthday_day": 15, "birthday_year": 2025}, {"birthday_day": 29}),
+    ],
+)
+def test_patch_rejects_resulting_impossible_birthday(api, initial, patch):
+    client, family_id = api
+    contact = post_contact(client, family_id, full_name="Lea", **initial)
+    assert client.patch(f"/contacts/{contact['id']}", json=patch).status_code == 400
+    [stored] = client.get("/contacts", params={"family_id": family_id}).json()
+    for key, value in initial.items():
+        assert stored[key] == value
+
+
+def test_leap_day_allowed_and_legacy_impossible_birthdays_filtered(api, monkeypatch):
+    client, family_id = api
+    no_year = post_contact(client, family_id, full_name="Leap Unknown", birthday_month=2, birthday_day=29)
+    assert client.patch(f"/contacts/{no_year['id']}", json={"birthday_year": 2020}).status_code == 200
+    post_contact(client, family_id, full_name="Leap Year", birthday_month=2, birthday_day=29, birthday_year=2024)
+    [bday] = [b for b in client.get("/birthdays", params={"family_id": family_id}).json() if b["contact_id"] == no_year["id"]]
+    assert client.patch(f"/birthdays/{bday['id']}", json={"year": 1900}).status_code == 400
+
+    with TestSession() as db:
+        legacy = Contact(family_id=family_id, full_name="Legacy Bad", birthday_month=4, birthday_day=31)
+        db.add(legacy)
+        db.flush()
+        db.add(FamilyBirthday(family_id=family_id, contact_id=legacy.id, person_name="Legacy Bad", month=4, day=31))
+        db.commit()
+
+    monkeypatch.setattr("app.modules.dashboard_router.local_today", lambda: date(2026, 4, 29))
+    assert "Legacy Bad" not in {b["person_name"] for b in client.get("/birthdays", params={"family_id": family_id}).json()}
+    summary = client.get("/dashboard/summary", params={"family_id": family_id}).json()
+    assert "Legacy Bad" not in {b["person_name"] for b in summary["upcoming_birthdays"]}
+    by_name = {c["full_name"]: c for c in client.get("/contacts", params={"family_id": family_id}).json()}
+    assert (by_name["Legacy Bad"]["birthday_month"], by_name["Legacy Bad"]["birthday_day"]) == (4, 31)
+
+
+def test_csv_import_birthday_errors(api):
+    client, family_id = api
+    post_contact(client, family_id, full_name="Merge Ok", birthday_month=5, birthday_day=10, birthday_year=1985)
+    csv_text = (
+        "full_name,email,phone,birthday_month,birthday_day,birthday_year\n"
+        "\n"
+        "April Fool,,,4,31,1990\n"
+        "Merge Ok,,,2,29,1900\n"
+        "Big Day,,,2,4398046511104,1996\n"
+        "Leap Ok,,,2,29,2024\n"
+    )
+    res = client.post("/contacts/import-csv", json={"family_id": family_id, "csv_text": csv_text}).json()
+    assert (res["created"], res["merged"]) == (3, 1)
+    assert res["row_errors"] == [
+        {"row": 3, "name": "April Fool", "errors": ["INVALID_BIRTHDAY"]},
+        {"row": 4, "name": "Merge Ok", "errors": ["INVALID_BIRTHDAY"]},
+        {"row": 5, "name": "Big Day", "errors": ["INVALID_BIRTHDAY"]},
+    ]
+    contacts = {c["full_name"]: c for c in client.get("/contacts", params={"family_id": family_id}).json()}
+    for name, expected in (
+        ("April Fool", (None, None, None)),
+        ("Merge Ok", (5, 10, 1985)),
+        ("Big Day", (None, None, None)),
+        ("Leap Ok", (2, 29, 2024)),
+    ):
+        assert tuple(contacts[name][f"birthday_{k}"] for k in ("month", "day", "year")) == expected
+
+
+def test_csv_import_500_row_limit(api):
+    client, family_id = api
+    too_many = client.post("/contacts/import-csv", json={"family_id": family_id, "csv_text": _csv_rows(501)})
+    assert too_many.status_code == 400 and too_many.json()["detail"]["code"] == "CSV_TOO_MANY_ROWS"
+    assert client.get("/contacts", params={"family_id": family_id}).json() == []
+
+    ok_500 = client.post("/contacts/import-csv", json={"family_id": family_id, "csv_text": _csv_rows(500)})
+    assert ok_500.status_code == 200 and (ok_500.json()["created"], ok_500.json()["merged"]) == (1, 499)

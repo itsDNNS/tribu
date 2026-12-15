@@ -349,11 +349,15 @@
   margin-top: 19px;
 }
 .tc-page,
-.tribu-calendar-dialog {
+.tribu-calendar-dialog,
+.tc-colors {
   --tc-line: rgba(88, 65, 80, 0.085);
   --tc-purple: var(--color-accent-fill);
-  --tc-purple-bg: var(--color-accent-soft);
   --tc-surface: var(--surface-paper);
+}
+.tc-page,
+.tribu-calendar-dialog {
+  --tc-purple-bg: var(--color-accent-soft);
   --tc-soft: var(--surface-raised);
   --tc-ink: var(--text-primary);
   --tc-muted: var(--text-muted);
@@ -664,6 +668,11 @@
   background: var(--swatch);
   box-shadow: 0 0 0 1px var(--tc-line);
   padding: 0;
+  cursor: pointer;
+}
+.tc-colors button:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 .tc-colors button[aria-pressed='true'] {
   outline: 2px solid var(--tc-purple);
@@ -750,6 +759,16 @@
 .tc-detail-line strong {
   font-weight: 600;
 }
+.tc-detail-source {
+  overflow-wrap: anywhere;
+}
+.tc-assign-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 1;
+}
 .tc-detail-line p {
   margin: 4px 0 0;
   font-size: 11px;
@@ -808,6 +827,7 @@
 }
 .tc-page button:focus-visible,
 .tribu-calendar-dialog button:focus-visible,
+.tc-colors button:focus-visible,
 .tc-advanced summary:focus-visible {
   outline: 2px solid var(--tc-purple);
   outline-offset: 3px;
@@ -817,7 +837,7 @@
   cursor: wait;
   transform: none;
 }
-[data-scheme]:not([data-scheme='light']) :is(.tc-page, .tribu-calendar-dialog) {
+[data-scheme]:not([data-scheme='light']) :is(.tc-page, .tribu-calendar-dialog, .tc-colors) {
   --tc-line: color-mix(in srgb, var(--color-accent) 13%, transparent);
 }
 @media (max-width: 768px) {
@@ -1101,7 +1121,26 @@
 .meal-week-shopping-action:hover { background: var(--color-accent-soft); }
 .meal-ingredients-sheet .ui-bottom-sheet-body { display: grid; gap: var(--space-4); }
 .meal-ingredients-preview { list-style: none; margin: 0; padding: 0; display: grid; }
-.meal-ingredients-preview li { display: grid; gap: 2px; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.meal-ingredients-preview li { border-bottom: 1px solid var(--color-line); }
+.meal-ingredients-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+.meal-ingredients-option input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent-fill);
+  cursor: inherit;
+}
+.meal-ingredients-option:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.meal-ingredients-copy { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.meal-ingredients-option input:not(:checked) + .meal-ingredients-copy > span { color: var(--color-text-muted); text-decoration: line-through; }
 .meal-ingredients-preview small { color: var(--color-text-muted); font-size: var(--type-body-small-size); }
 .meal-ingredients-list { display: grid; gap: var(--space-1); font-size: var(--type-body-small-size); color: var(--color-text-muted); }
 .meal-ingredients-sheet .meal-ingredients-add {

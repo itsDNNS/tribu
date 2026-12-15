@@ -4,8 +4,8 @@ import { useTasks, UNDO_WINDOW_MS } from '../../hooks/useTasks';
 const mockLoadTasks = jest.fn();
 const mockContext = {
   tasks: [
-    { id: 1, title: 'Task A', status: 'open', priority: 'normal' },
-    { id: 2, title: 'Task B', status: 'done', priority: 'high' },
+    { id: 1, title: 'Task A', status: 'open', priority: 'high' },
+    { id: 2, title: 'Task B', status: 'done', priority: 'high', assigned_to_user_id: 7 },
     { id: 3, title: 'Task C', status: 'open', priority: 'low', assigned_to_user_id: 7 },
   ],
   familyId: '1',
@@ -35,11 +35,22 @@ jest.mock('../../lib/api', () => ({
 describe('useTasks', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('filters tasks by assignee', () => {
+  it('filters tasks by assignee and high priority independently', () => {
     const { result } = renderHook(() => useTasks());
-    expect(result.current.visibleTasks).toHaveLength(3);
+    const titles = () => result.current.visibleTasks.map((task) => task.title);
+    expect(titles()).toEqual(['Task A', 'Task B', 'Task C']);
+
     act(() => result.current.setAssigneeFilter('7'));
-    expect(result.current.visibleTasks.map((task) => task.title)).toEqual(['Task C']);
+    expect(titles()).toEqual(['Task B', 'Task C']);
+
+    act(() => result.current.setHighPriorityOnly(true));
+    expect(titles()).toEqual(['Task B']);
+
+    act(() => result.current.setAssigneeFilter(''));
+    expect(titles()).toEqual(['Task A', 'Task B']);
+
+    act(() => result.current.setHighPriorityOnly(false));
+    expect(titles()).toEqual(['Task A', 'Task B', 'Task C']);
   });
 
   it('creates a task from the dialog form and closes it', async () => {

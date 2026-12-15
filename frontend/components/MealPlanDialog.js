@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, History, Star, X, Plus, Trash2, ShoppingCart } from 'lucide-react';
+import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
-import { createEmptyMealIngredient, MEAL_SLOTS } from '../lib/meal-plans';
+import { createEmptyMealIngredient, MEAL_SLOTS, toFormIngredients } from '../lib/meal-plans';
+import { scaleRecipeIngredients } from '../lib/recipes';
 import { inBody } from './inBody';
 import ModalDialog from './ModalDialog';
+import ServingsStepper from './recipes/ServingsStepper';
+import { SuggestIngredients } from './responsive/SuggestSheet';
 
 function slotLabel(messages, slot) {
   return t(messages, `module.meal_plans.slot.${slot}`);
@@ -24,15 +28,20 @@ export default function MealPlanDialog({
   recipes = [],
   suggestions = [],
 }) {
+  const isChild = useApp()?.isChild;
   const firstFieldRef = useRef(null);
   const [submitting, setSubmitting] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [selectedListId, setSelectedListId] = useState('');
+  const [scaling, setScaling] = useState(null);
   const datalistId = useId();
   const titleId = 'meal-dialog-title';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setScaling(null);
+      return;
+    }
     if (shoppingLists.length > 0 && !selectedListId) {
       setSelectedListId(String(shoppingLists[0].id));
     }
@@ -40,7 +49,10 @@ export default function MealPlanDialog({
 
   if (!open) return null;
 
+  const mealIngredients = (form.ingredients || []).filter((i) => (i.name || '').trim());
+
   function updateIngredient(index, patch) {
+    setScaling(null);
     setForm((prev) => {
       const next = prev.ingredients.slice();
       next[index] = { ...next[index], ...patch };
@@ -49,6 +61,7 @@ export default function MealPlanDialog({
   }
 
   function addIngredient() {
+    setScaling(null);
     setForm((prev) => ({
       ...prev,
       ingredients: [...prev.ingredients, createEmptyMealIngredient()],
@@ -56,24 +69,29 @@ export default function MealPlanDialog({
   }
 
   function removeIngredient(index) {
+    setScaling(null);
     setForm((prev) => ({
       ...prev,
       ingredients: prev.ingredients.filter((_, i) => i !== index),
     }));
   }
 
-  function applyRecipe(recipeId) {
-    const recipe = recipes.find((item) => String(item.id) === String(recipeId));
-    if (!recipe) return;
+  function applyScaled(recipe, servings, replaceTitle = false) {
+    const canScale = !isChild && Boolean(recipe.servings);
+    const source = recipe.ingredients || [];
+    setScaling(canScale ? { recipe, servings } : null);
     setForm((prev) => ({
       ...prev,
-      meal_name: recipe.title || prev.meal_name,
-      ingredients: (recipe.ingredients || []).map((ingredient) => ({
-        name: ingredient.name || '',
-        amount: ingredient.amount == null ? '' : String(ingredient.amount),
-        unit: ingredient.unit || '',
-      })),
+      ...(replaceTitle && recipe.title ? { meal_name: recipe.title } : {}),
+      ingredients: toFormIngredients(
+        canScale ? scaleRecipeIngredients(source, recipe.servings, servings) : source,
+      ),
     }));
+  }
+
+  function applyRecipe(recipeId) {
+    const recipe = recipes.find((item) => String(item.id) === String(recipeId));
+    if (recipe) applyScaled(recipe, recipe.servings, true);
   }
 
   // A suggestion fills in the meal (Tribu 2.0, M4).
@@ -82,6 +100,7 @@ export default function MealPlanDialog({
       applyRecipe(suggestion.recipeId);
       return;
     }
+    setScaling(null);
     setForm((prev) => ({ ...prev, meal_name: suggestion.title, ingredients: suggestion.ingredients }));
   }
 
@@ -195,6 +214,13 @@ export default function MealPlanDialog({
             <span className="meal-ingredients-title">
               {t(messages, 'module.meal_plans.ingredients')}
             </span>
+            {!isChild && scaling && (
+              <ServingsStepper
+                servings={scaling.servings}
+                onChange={(next) => applyScaled(scaling.recipe, next)}
+                messages={messages}
+              />
+            )}
             <button
               type="button"
               className="btn-ghost btn-sm meal-ingredient-add"
@@ -268,7 +294,9 @@ export default function MealPlanDialog({
           onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
         />
 
-        {isEditing && onPushToShopping && (form.ingredients || []).some((i) => (i.name || '').trim()) && shoppingLists.length > 0 && (
+        {isEditing && onPushToShopping && mealIngredients.length > 0 && (isChild ? (
+          <SuggestIngredients ingredients={mealIngredients} className="btn btn-secondary meal-push-btn" />
+        ) : shoppingLists.length > 0 && (
           <div className="meal-push">
             <div className="meal-push-label">
               <ShoppingCart size={14} aria-hidden="true" />
@@ -307,7 +335,7 @@ export default function MealPlanDialog({
               </button>
             </div>
           </div>
-        )}
+        ))}
 
         </div><div className="meal-form-actions">
           {isEditing && onDelete && (

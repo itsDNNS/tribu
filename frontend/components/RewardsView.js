@@ -22,6 +22,16 @@ function firstName(member) {
   return (member?.display_name || '').split(' ')[0] || '';
 }
 
+const TXN_FALLBACK = {
+  earn: 'module.rewards.txn_earn',
+  redeem: 'module.rewards.txn_redeem',
+  give: 'module.rewards.txn_give',
+};
+
+function transactionLabel(txn, messages) {
+  return (txn.kind === 'earn' && txn.source_task_title) || txn.note || t(messages, TXN_FALLBACK[txn.kind]);
+}
+
 /**
  * Rewards around goals: everyone collects stars (grown-ups too), saves for
  * a wish of their own and puts stars into goals the family reaches
@@ -338,7 +348,7 @@ function Waiting({ rw, messages, waiting, memberById, indexOf, stars }) {
         ))}
         {waiting.earnings.map((txn) => row(
           txn,
-          `${firstName(who(txn.user_id))}: ${txn.note || t(messages, 'module.rewards.txn_earn')}`,
+          `${firstName(who(txn.user_id))}: ${transactionLabel(txn, messages)}`,
           decide(txn),
           null,
         ))}
@@ -664,13 +674,12 @@ function History({ rw, messages, memberById, indexOf, locale, stars }) {
             {day.items.map((txn) => {
               const member = memberById.get(txn.user_id) || { display_name: '' };
               const pill = status(txn);
-              const fallback = { earn: 'module.rewards.txn_earn', redeem: 'module.rewards.txn_redeem', give: 'module.rewards.txn_give' }[txn.kind];
               return (
                 <li key={txn.id} className={`rewards-history-row kind-${txn.kind}`}>
                   <span className="rewards-history-icon" aria-hidden="true">{kindIcon[txn.kind] || <Star size={15} />}</span>
                   <MemberAvatar member={member} index={indexOf(member)} size={24} />
                   <span className="rewards-history-text">
-                    <strong>{txn.note || t(messages, fallback)}</strong>
+                    <strong>{transactionLabel(txn, messages)}</strong>
                     <small>{member.display_name}{txn.kind === 'give' ? ` · ${t(messages, 'module.rewards.txn_give')}` : ''}</small>
                   </span>
                   {pill && <span className={`rewards-pill ${pill[0]}`}>{pill[1]}</span>}

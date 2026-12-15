@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { Cake, Check, ChevronRight, Lightbulb } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Cake, Check, ChevronRight, GraduationCap, Lightbulb } from 'lucide-react';
 import { useRewards } from '../../hooks/useRewards';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { CurrencyIcon } from '../../lib/currency-icons';
 import { currencyName, goalFor } from '../../lib/rewards';
+import { nextSchoolDay } from '../../lib/schoolTimetable';
 import { t } from '../../lib/i18n';
 import { clock, dayLabel } from '../../lib/today/todayFormat';
+import { SchoolLessonList } from '../display/StageCards';
 import SwipeReveal, { swipeStyle } from '../SwipeReveal';
 
 const CHEER_MS = 4000;
@@ -117,7 +119,7 @@ function KidsRow({ item, task, timeLabel, ctx, onDone }) {
 // stars and a way to suggest something. Ticking off cheers them on.
 export default function KidsToday({
   day, tasksById, toggleTask, canComplete, name, now, locale, timeFormat, messages,
-  showRewards, onOpenRewards, onSuggest,
+  showRewards, schoolPlans = [], onOpenRewards, onSuggest,
 }) {
   const [cheer, setCheer] = useState(null);
   const timer = useRef(null);
@@ -140,6 +142,12 @@ export default function KidsToday({
   };
   const ctx = { messages, locale, timeFormat, canComplete, currencyName: starsName, currencyIcon: rw.currency?.icon };
   const today = day.today.filter((item) => item.kind !== 'meal');
+  const schoolDay = useMemo(() => nextSchoolDay(schoolPlans, now), [schoolPlans, now]);
+  const schoolLabel = schoolDay && t(
+    messages,
+    ['display.stage.school_today', 'display.stage.school_tomorrow'][schoolDay.offset] || 'module.school_timetables.grid_label',
+  );
+  const schoolDate = schoolDay?.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const earned = cheer?.reward > 0
     ? t(messages, cheer.pending ? 'module.kids.earned_pending' : 'module.kids.earned')
       .replace('{amount}', cheer.reward)
@@ -167,7 +175,7 @@ export default function KidsToday({
           )}
         </div>
 
-        <section className="kids-day" aria-labelledby="kids-day-title">
+        <section className="kids-day" aria-labelledby="kids-day-title" hidden={today.length === 0 && schoolDay?.offset === 0}>
           <h2 id="kids-day-title" className="today-section-title">{t(messages, 'module.kids.your_day')}</h2>
           {today.length > 0 ? (
             <ol className="kids-list">
@@ -185,6 +193,22 @@ export default function KidsToday({
             <p className="kids-empty">{t(messages, 'module.kids.empty')}</p>
           )}
         </section>
+
+        {schoolDay && (
+          <section className="kids-day kids-school" aria-labelledby="kids-school-title">
+            <h2 id="kids-school-title" className="today-section-title">
+              <GraduationCap size={16} aria-hidden="true" />
+              <span>{`${schoolLabel} · ${schoolDate}`}</span>
+            </h2>
+            <SchoolLessonList
+              lessons={schoolDay.lessons}
+              locale={locale}
+              timeFormat={timeFormat}
+              now={schoolDay.offset === 0 ? now : null}
+              className="kids-list kids-school-lessons"
+            />
+          </section>
+        )}
 
         {day.overdue.length > 0 && (
           <section className="kids-day" aria-labelledby="kids-overdue-title">

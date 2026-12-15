@@ -361,8 +361,12 @@ export function apiGetCalendarSubscriptions(family_id) {
   return request(`/calendar/subscriptions?family_id=${family_id}`);
 }
 
-export function apiCreateCalendarSubscription(family_id, source_url, source_name = '') {
-  return post('/calendar/subscriptions', { family_id, source_url, source_name });
+export function apiCreateCalendarSubscription(family_id, source_url, source_name = '', color) {
+  return post('/calendar/subscriptions', { family_id, source_url, source_name, color });
+}
+
+export function apiUpdateCalendarSubscription(subscriptionId, payload) {
+  return patch(`/calendar/subscriptions/${subscriptionId}`, payload);
 }
 
 export function apiRefreshCalendarSubscription(subscriptionId) {
@@ -945,11 +949,12 @@ export function apiAddMealIngredientsToShopping(planId, shoppingListId, ingredie
   return post(`/meal-plans/${planId}/add-to-shopping`, body);
 }
 
-export function apiAddWeekMealIngredientsToShopping(familyId, weekStart, shoppingListId) {
+export function apiAddWeekMealIngredientsToShopping(familyId, weekStart, shoppingListId, ingredientNames) {
   return post('/meal-plans/week/add-to-shopping', {
     family_id: Number(familyId),
     week_start: weekStart,
     shopping_list_id: shoppingListId,
+    ingredient_names: ingredientNames,
   });
 }
 
@@ -981,9 +986,10 @@ export function apiDeleteRecipe(recipeId) {
   return del(`/recipes/${recipeId}`);
 }
 
-export function apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames = null) {
+export function apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames = null, servings = null) {
   const body = { shopping_list_id: shoppingListId };
   if (ingredientNames) body.ingredient_names = ingredientNames;
+  if (servings != null) body.servings = servings;
   return post(`/recipes/${recipeId}/add-to-shopping`, body);
 }
 

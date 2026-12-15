@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import MealPlansView from '../../components/MealPlansView';
 import { buildDemoMealPlans } from '../../lib/demo-data';
@@ -36,7 +36,8 @@ const messages = {
   'toast.error': 'Fehler',
   'module.meal_plans.add': 'Mahlzeit planen',
   'module.meal_plans.week_ingredients': 'Zutaten dieser Woche',
-  'module.meal_plans.week_ingredients_count': '{count} Zutaten aus {meals} Mahlzeiten',
+  'module.meal_plans.week_ingredients_count': '{ingredients} aus {count} Mahlzeiten',
+  'module.meal_plans.week_ingredients_count_one': '{ingredients} aus {count} Mahlzeit',
   'module.meal_plans.week_ingredients_review': 'Ansehen und hinzufügen',
   'module.meal_plans.week_ingredients_add': 'Auf die Liste setzen',
   'module.meal_plans.add_title': 'Mahlzeit planen',
@@ -96,8 +97,10 @@ function baseState(overrides) {
     families: [{ family_id: 1, family_name: 'Test' }],
     messages,
     lang: 'de',
+    weekStart: 'monday',
     demoMode: false,
     mealPlans: [],
+    loadShoppingLists: jest.fn(),
     setMealPlans: (updater) => {
       const current = mockAppState.mealPlans || [];
       const next = typeof updater === 'function' ? updater(current) : updater;
@@ -111,15 +114,17 @@ function baseState(overrides) {
   return state;
 }
 
+const freezeDate = (iso) => jest.useFakeTimers({ now: new Date(iso) });
+
+const DEC_MEALS = [
+  { id: 1, plan_date: '2026-12-13', slot: 'noon', meal_name: 'Sunday roast', ingredients: [{ name: 'Beef', amount: 800, unit: 'g' }] },
+  { id: 2, plan_date: '2026-12-16', slot: 'noon', meal_name: 'Pancakes', ingredients: [{ name: 'Flour', amount: 500, unit: 'g' }] },
+  { id: 3, plan_date: '2026-12-20', slot: 'evening', meal_name: 'Pumpkin soup', ingredients: [{ name: 'Pumpkin', amount: 1, unit: 'kg' }] },
+];
+
 // New meals start from an empty slot (or the global "+").
 const openAdd = () =>
   fireEvent.click(screen.getAllByRole('button', { name: /^Slot .* am / })[0]);
-
-// The preview sheet is a <dialog>, which jsdom does not implement.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
-  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
-});
 
 describe('MealPlansView', () => {
   beforeEach(() => {
@@ -136,6 +141,8 @@ describe('MealPlansView', () => {
     apiDeleteMealPlan.mockResolvedValue({ ok: true, data: {} });
     apiAddWeekMealIngredientsToShopping.mockResolvedValue({ ok: true, data: { added_count: 2 } });
   });
+
+  afterEach(() => jest.useRealTimers());
 
   test('renders a plain title, fetches the week, and the grid has 7 day headers + 3 slots', async () => {
     mockAppState = baseState();
@@ -154,62 +161,41 @@ describe('MealPlansView', () => {
     expect(cells.length).toBe(21);
   });
 
-  test('uses Sunday-start US date formatting for English meal-plan weeks', async () => {
+  test.each([
+    ['en', 'sunday', '2025-12-28', '2026-01-03', 'Sunday', '12/28', /12\/28\/2025\s*–\s*1\/3\/2026/],
+    ['de', 'monday', '2025-12-29', '2026-01-04', 'Mo', '29.12.', /29\.12\.2025\s*–\s*0?4\.0?1\.2026/],
+  ])('formats %s New Year week headers and range for %s weekStart', async (lang, weekStart, start, end, dayName, dayDate, rangeRe) => {
+    freezeDate('2026-01-01T12:00:00');
     mockAppState = baseState({
-      lang: 'en',
-      messages: buildMessages('en'),
+      lang,
+      weekStart,
+      messages: lang === 'en' ? buildMessages('en') : messages,
       families: [],
     });
-    const realDate = global.Date;
-    global.Date = class extends realDate {
-      constructor(...args) {
-        if (args.length === 0) {
-          super('2026-01-01T12:00:00');
-        } else {
-          super(...args);
-        }
-      }
-      static now() { return new realDate('2026-01-01T12:00:00').getTime(); }
-    };
+    const { container } = render(<MealPlansView />);
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', start, end));
 
-    try {
-      const { container } = render(<MealPlansView />);
-      await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', '2025-12-28', '2026-01-03'));
-
-      const firstHeader = container.querySelector('.meal-grid-day-header');
-      expect(firstHeader.querySelector('.meal-grid-day-name')).toHaveTextContent('Sunday');
-      expect(firstHeader.querySelector('.meal-grid-day-date')).toHaveTextContent('12/28');
-      expect(container.querySelector('.meal-week-nav-label')).toHaveTextContent(/12\/28\/2025\s*–\s*1\/3\/2026/);
-    } finally {
-      global.Date = realDate;
-    }
+    const firstHeader = container.querySelector('.meal-grid-day-header');
+    expect(firstHeader.querySelector('.meal-grid-day-name')).toHaveTextContent(dayName);
+    expect(firstHeader.querySelector('.meal-grid-day-date')).toHaveTextContent(dayDate);
+    expect(container.querySelector('.meal-week-nav-label')).toHaveTextContent(rangeRe);
   });
 
-  test('keeps Monday-start German date formatting and shows both years at New Year', async () => {
-    mockAppState = baseState({ families: [] });
-    const realDate = global.Date;
-    global.Date = class extends realDate {
-      constructor(...args) {
-        if (args.length === 0) {
-          super('2026-01-01T12:00:00');
-        } else {
-          super(...args);
-        }
-      }
-      static now() { return new realDate('2026-01-01T12:00:00').getTime(); }
-    };
+  test('updates the meal-plan week when weekStart changes and keeps it on Today', async () => {
+    freezeDate('2026-12-15T12:00:00');
+    mockAppState = baseState({ lang: 'de', weekStart: 'monday' });
+    const { rerender } = render(<MealPlansView />);
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', '2026-12-14', '2026-12-20'));
 
-    try {
-      const { container } = render(<MealPlansView />);
-      await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', '2025-12-29', '2026-01-04'));
+    mockAppState = baseState({ lang: 'de', weekStart: 'sunday' });
+    rerender(<MealPlansView />);
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', '2026-12-13', '2026-12-19'));
 
-      const firstHeader = container.querySelector('.meal-grid-day-header');
-      expect(firstHeader.querySelector('.meal-grid-day-name')).toHaveTextContent('Mo');
-      expect(firstHeader.querySelector('.meal-grid-day-date')).toHaveTextContent('29.12.');
-      expect(container.querySelector('.meal-week-nav-label')).toHaveTextContent(/29\.12\.2025\s*–\s*0?4\.0?1\.2026/);
-    } finally {
-      global.Date = realDate;
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Nächste Woche' }));
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', '2026-12-20', '2026-12-26'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Diese Woche' }));
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenLastCalledWith('1', '2026-12-13', '2026-12-19'));
   });
 
   test('opens the dialog from an empty slot and shows the meal name field', async () => {
@@ -283,54 +269,94 @@ describe('MealPlansView', () => {
     });
   });
 
-  test('pushes the visible week ingredients to the selected shopping list', async () => {
-    mockAppState = baseState({ shoppingLists: [{ id: 55, name: 'Groceries' }] });
-    apiListMealPlans.mockResolvedValueOnce({
+  test.each([
+    ['en', 'monday', true, ['Monday', 'Sunday']],
+    ['de', 'sunday', true, ['Sonntag', 'Samstag']],
+    ['de', 'monday', true, ['Montag', 'Sonntag']],
+    ['de', 'monday', false, ['Montag', 'Sonntag']],
+  ])('uses %s/%s weekStart for preview and shopping push (ok=%s)', async (lang, weekStart, ok, edges) => {
+    freezeDate('2026-12-15T12:00:00');
+    const [start, end, seen, hidden] = weekStart === 'sunday'
+      ? ['2026-12-13', '2026-12-19', 'Beef', 'Pumpkin']
+      : ['2026-12-14', '2026-12-20', 'Pumpkin', 'Beef'];
+    const weekMessages = buildMessages(lang);
+    mockAppState = baseState({ lang, weekStart, messages: weekMessages, shoppingLists: [{ id: 55, name: 'Groceries' }] });
+    apiListMealPlans.mockImplementation(async (_fid, from, to) => ({
       ok: true,
-      data: [
-        {
-          id: 11,
-          family_id: 1,
-          plan_date: '2099-01-05',
-          slot: 'noon',
-          meal_name: 'Weekly Pasta',
-          ingredients: [{ name: 'Flour', amount: 500, unit: 'g' }],
-          notes: null,
-          created_by_user_id: null,
-          created_at: '2099-01-05T00:00:00',
-          updated_at: '2099-01-05T00:00:00',
-        },
-      ],
-    });
+      data: DEC_MEALS.filter((meal) => meal.plan_date >= from && meal.plan_date <= to),
+    }));
+    if (!ok) apiAddWeekMealIngredientsToShopping.mockResolvedValueOnce({ ok: false, data: { detail: 'Failed' } });
 
-    const realDate = global.Date;
-    global.Date = class extends realDate {
-      constructor(...args) {
-        if (args.length === 0) {
-          super('2099-01-05T12:00:00Z');
-        } else {
-          super(...args);
-        }
-      }
-      static now() { return new realDate('2099-01-05T12:00:00Z').getTime(); }
+    const { container } = render(<MealPlansView />);
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', start, end));
+    const dayNames = [...container.querySelectorAll('.meal-grid-day-name')].map((el) => el.textContent);
+    expect([dayNames[0], dayNames[6]]).toEqual(edges);
+    expect(await screen.findByText(lang === 'de' ? '2 Zutaten aus 2 Mahlzeiten' : '2 ingredients from 2 meals')).toBeInTheDocument();
+
+    const reviewButton = screen.getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] });
+    const openSheet = () => {
+      fireEvent.click(reviewButton);
+      const dialog = screen.getByRole('dialog');
+      const boxes = ['Flour', seen].map((name) => within(dialog).getByRole('checkbox', { name: new RegExp(name) }));
+      boxes.forEach((box) => expect(box).toBeChecked());
+      return { dialog, boxes, addButton: within(dialog).getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_add'] }) };
     };
 
-    try {
-      render(<MealPlansView />);
-      await waitFor(() => expect(screen.getByText('Weekly Pasta')).toBeInTheDocument());
+    const first = openSheet();
+    expect(first.dialog).toHaveTextContent('500 g');
+    expect(first.dialog).not.toHaveTextContent(hidden);
+    first.boxes.forEach((box) => fireEvent.click(box));
+    expect(first.addButton).toBeDisabled();
 
-      // M3: the week's ingredients, previewed before they go to the list.
-      expect(screen.getByText('1 Zutaten aus 1 Mahlzeiten')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Ansehen und hinzufügen' }));
-      const sheet = screen.getByRole('dialog');
-      expect(sheet).toHaveTextContent('Flour');
-      expect(sheet).toHaveTextContent('500 g');
-      fireEvent.click(screen.getByRole('button', { name: 'Auf die Liste setzen' }));
-
-      await waitFor(() => expect(apiAddWeekMealIngredientsToShopping).toHaveBeenCalledWith(1, '2099-01-05', 55));
-    } finally {
-      global.Date = realDate;
+    fireEvent.click(within(first.dialog).getByRole('button', { name: weekMessages.close }));
+    const reopened = openSheet();
+    fireEvent.click(reopened.boxes[0]);
+    expect(reopened.addButton).not.toBeDisabled();
+    fireEvent.click(reopened.addButton);
+    await waitFor(() => expect(apiAddWeekMealIngredientsToShopping).toHaveBeenCalledWith(1, start, 55, [seen]));
+    if (ok) {
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(mockAppState.loadShoppingLists).toHaveBeenCalledTimes(1));
+    } else {
+      await waitFor(() => expect(reopened.addButton).not.toBeDisabled());
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(reopened.boxes[0]).not.toBeChecked();
+      expect(reopened.boxes[1]).toBeChecked();
+      expect(mockAppState.loadShoppingLists).not.toHaveBeenCalled();
     }
+  });
+
+  test('hides the adult week preview push for children', async () => {
+    freezeDate('2026-12-15T12:00:00');
+    const weekMessages = buildMessages('de');
+    mockAppState = baseState({ lang: 'de', isChild: true, messages: weekMessages, shoppingLists: [{ id: 55, name: 'Groceries' }] });
+    apiListMealPlans.mockResolvedValueOnce({ ok: true, data: DEC_MEALS.slice(1) });
+
+    render(<MealPlansView />);
+    expect(await screen.findByRole('button', { name: weekMessages['module.capture.suggest_title'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ['de', 1, 1, '1 Zutat aus 1 Mahlzeit'],
+    ['de', 3, 1, '3 Zutaten aus 1 Mahlzeit'],
+    ['de', 1, 2, '1 Zutat aus 2 Mahlzeiten'],
+    ['en', 1, 1, '1 ingredient from 1 meal'],
+    ['en', 3, 1, '3 ingredients from 1 meal'],
+    ['en', 1, 2, '1 ingredient from 2 meals'],
+  ])('pluralizes %s week ingredients independently (%i ingredients, %i meals)', async (lang, ingCount, mealCount, expected) => {
+    freezeDate('2026-12-15T12:00:00');
+    const meals = Array.from({ length: mealCount }, (_, idx) => ({
+      id: idx + 1,
+      plan_date: '2026-12-15',
+      slot: ['morning', 'noon', 'evening'][idx],
+      meal_name: `Meal ${idx + 1}`,
+      ingredients: Array.from({ length: ingCount }, (__, i) => ({ name: `Item ${i + 1}` })),
+    }));
+    mockAppState = baseState({ lang, weekStart: 'monday', messages: buildMessages(lang), shoppingLists: [{ id: 55, name: 'Groceries' }] });
+    apiListMealPlans.mockResolvedValueOnce({ ok: true, data: meals });
+    render(<MealPlansView />);
+    expect(await screen.findByText(expected)).toBeInTheDocument();
   });
 
 
@@ -352,98 +378,42 @@ describe('MealPlansView', () => {
   });
 
   test('renders an existing meal in the right cell with ingredient count', async () => {
+    freezeDate('2099-01-05T12:00:00Z');
     mockAppState = baseState();
     apiListMealPlans.mockResolvedValueOnce({
       ok: true,
-      data: [
-        {
-          id: 1,
-          family_id: 1,
-          plan_date: '2099-01-05', // any fixed date; week pivots to match
-          slot: 'noon',
-          meal_name: 'Test Pasta',
-          ingredients: [{ name: 'Mehl', amount: 500, unit: 'g' }, { name: 'Tomate' }],
-          notes: null,
-          created_by_user_id: null,
-          created_at: '2099-01-05T00:00:00',
-          updated_at: '2099-01-05T00:00:00',
-        },
-      ],
+      data: [{ id: 1, plan_date: '2099-01-05', slot: 'noon', meal_name: 'Test Pasta', ingredients: [{ name: 'Mehl', amount: 500, unit: 'g' }, { name: 'Tomate' }] }],
     });
-    // Point the view at the matching week so the meal ends up inside the rendered range.
-    const realDate = global.Date;
-    global.Date = class extends realDate {
-      constructor(...args) {
-        if (args.length === 0) {
-          super('2099-01-05T12:00:00Z');
-        } else {
-          super(...args);
-        }
-      }
-      static now() { return new realDate('2099-01-05T12:00:00Z').getTime(); }
-    };
-    try {
-      render(<MealPlansView />);
-      await waitFor(() => expect(screen.getByText('Test Pasta')).toBeInTheDocument());
-      expect(screen.getByText('2 Zutaten')).toBeInTheDocument();
-      // Filled cell exposes a dedicated drag handle with its own aria-label,
-      // separate from the click-to-edit button.
-      expect(screen.getByRole('button', { name: 'Ziehen Test Pasta' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Edit Test Pasta' })).toBeInTheDocument();
-    } finally {
-      global.Date = realDate;
-    }
+    render(<MealPlansView />);
+    await waitFor(() => expect(screen.getByText('Test Pasta')).toBeInTheDocument());
+    expect(screen.getByText('2 Zutaten')).toBeInTheDocument();
+    // Filled cell exposes a dedicated drag handle with its own aria-label,
+    // separate from the click-to-edit button.
+    expect(screen.getByRole('button', { name: 'Ziehen Test Pasta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Test Pasta' })).toBeInTheDocument();
   });
 
   test('closes the edit dialog before showing delete confirmation', async () => {
+    freezeDate('2099-01-05T12:00:00Z');
     mockAppState = baseState();
     apiListMealPlans.mockResolvedValueOnce({
       ok: true,
-      data: [
-        {
-          id: 7,
-          family_id: 1,
-          plan_date: '2099-01-05',
-          slot: 'noon',
-          meal_name: 'Delete Pasta',
-          ingredients: [],
-          notes: null,
-          created_by_user_id: null,
-          created_at: '2099-01-05T00:00:00',
-          updated_at: '2099-01-05T00:00:00',
-        },
-      ],
+      data: [{ id: 7, plan_date: '2099-01-05', slot: 'noon', meal_name: 'Delete Pasta', ingredients: [] }],
     });
 
-    const realDate = global.Date;
-    global.Date = class extends realDate {
-      constructor(...args) {
-        if (args.length === 0) {
-          super('2099-01-05T12:00:00Z');
-        } else {
-          super(...args);
-        }
-      }
-      static now() { return new realDate('2099-01-05T12:00:00Z').getTime(); }
-    };
+    render(<MealPlansView />);
+    await waitFor(() => expect(screen.getByText('Delete Pasta')).toBeInTheDocument());
 
-    try {
-      render(<MealPlansView />);
-      await waitFor(() => expect(screen.getByText('Delete Pasta')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Delete Pasta' }));
+    expect(screen.getByRole('dialog', { name: 'Mahlzeit bearbeiten' })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Delete Pasta' }));
-      expect(screen.getByRole('dialog', { name: 'Mahlzeit bearbeiten' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
+    expect(screen.queryByRole('dialog', { name: 'Mahlzeit bearbeiten' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Mahlzeit löschen' })).toBeInTheDocument();
+    expect(screen.getByText('Delete Pasta wirklich löschen?')).toBeInTheDocument();
 
-      expect(screen.queryByRole('dialog', { name: 'Mahlzeit bearbeiten' })).not.toBeInTheDocument();
-      expect(screen.getByRole('dialog', { name: 'Mahlzeit löschen' })).toBeInTheDocument();
-      expect(screen.getByText('Delete Pasta wirklich löschen?')).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
-      await waitFor(() => expect(apiDeleteMealPlan).toHaveBeenCalledWith(7));
-    } finally {
-      global.Date = realDate;
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    await waitFor(() => expect(apiDeleteMealPlan).toHaveBeenCalledWith(7));
   });
 });

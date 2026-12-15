@@ -99,6 +99,31 @@ beforeEach(() => {
   };
 });
 const dialog = () => within(screen.getByRole('dialog'));
+async function saveEdit(expected) {
+  fireEvent.click(dialog().getByRole('button', { name: 'Speichern', exact: true }));
+  await waitFor(() => expect(mockShopping.editItem).toHaveBeenCalledWith(1, expect.objectContaining(expected)));
+}
+function openTemplates() {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Listenoptionen' })[0]);
+  fireEvent.click(dialog().getByRole('button', { name: 'Einkaufsvorlagen' }));
+}
+function startBreakfastTemplate() {
+  openTemplates();
+  fireEvent.click(dialog().getByRole('button', { name: 'Neue Vorlage', exact: true }));
+  fireEvent.change(screen.getByPlaceholderText('z.B. Wocheneinkauf'), { target: { value: 'Breakfast' } });
+  fireEvent.change(screen.getByPlaceholderText('Vorlagenartikel'), { target: { value: 'Bread' } });
+}
+function pressApple() {
+  jest.useFakeTimers();
+  setup();
+  const item = screen.getByRole('checkbox', { name: /^Äpfel,/ });
+  fireEvent.pointerDown(item, { button: 0, clientX: 10, clientY: 10 });
+  return item;
+}
+function deleteViaDetails() {
+  fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
+  fireEvent.click(dialog().getByRole('button', { name: /Löschen/ }));
+}
 test('renders the mockup tiles, department groups and real progress', () => {
   setup();
   expect(screen.getByRole('heading', {
@@ -202,16 +227,12 @@ test('editing saves metadata and selected target list', async () => {
       value: '20'
     }
   });
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Speichern',
-    exact: true
-  }));
-  await waitFor(() => expect(mockShopping.editItem).toHaveBeenCalledWith(1, expect.objectContaining({
+  await saveEdit({
     spec: '3 kg',
     notes: 'Bio',
     priority: 'urgent',
     list_id: 20
-  })));
+  });
 });
 test('failed save keeps the editor and input visible', async () => {
   setup({
@@ -382,12 +403,7 @@ test('list menu preserves template creation and application', async () => {
       }]
     }]
   });
-  fireEvent.click(screen.getAllByRole('button', {
-    name: 'Listenoptionen'
-  })[0]);
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Einkaufsvorlagen'
-  }));
+  openTemplates();
   fireEvent.click(dialog().getByText('Frühstück').closest('article').querySelector('.shopping-template-apply'));
   await waitFor(() => expect(mockShopping.applyTemplate).toHaveBeenCalledWith(1));
 });
@@ -518,14 +534,7 @@ test('clearing notes and the photo sends explicit null in one edit', async () =>
   fireEvent.click(dialog().getByRole('button', {
     name: 'Foto entfernen'
   }));
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Speichern',
-    exact: true
-  }));
-  await waitFor(() => expect(mockShopping.editItem).toHaveBeenCalledWith(1, expect.objectContaining({
-    photo: null,
-    notes: null
-  })));
+  await saveEdit({ photo: null, notes: null });
 });
 test('lists show the photo thumbnail and editing other details keeps the stored photo', async () => {
   const thumbnail = 'data:image/webp;base64,UklGRg==';
@@ -551,13 +560,7 @@ test('lists show the photo thumbnail and editing other details keeps the stored 
       value: 'Boskop'
     }
   });
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Speichern',
-    exact: true
-  }));
-  await waitFor(() => expect(mockShopping.editItem).toHaveBeenCalledWith(1, expect.objectContaining({
-    notes: 'Boskop'
-  })));
+  await saveEdit({ notes: 'Boskop' });
   expect(mockShopping.editItem.mock.calls[0][1]).not.toHaveProperty('photo');
 });
 test.each([['image/gif', 1], ['image/png', 6 * 1024 * 1024]])('photo rejects %s with %s bytes before uploading', async (type, size) => {
@@ -580,16 +583,7 @@ test.each([['image/gif', 1], ['image/png', 6 * 1024 * 1024]])('photo rejects %s 
   expect(mockShopping.editItem).not.toHaveBeenCalled();
 });
 test('long press opens details and suppresses the release click', () => {
-  jest.useFakeTimers();
-  setup();
-  const item = screen.getByRole('checkbox', {
-    name: /^Äpfel,/
-  });
-  fireEvent.pointerDown(item, {
-    button: 0,
-    clientX: 10,
-    clientY: 10
-  });
+  const item = pressApple();
   act(() => jest.advanceTimersByTime(600));
   fireEvent.pointerUp(item);
   fireEvent.click(item);
@@ -598,16 +592,7 @@ test('long press opens details and suppresses the release click', () => {
   jest.useRealTimers();
 });
 test('pointer movement cancels a long press so scrolling does not open details', () => {
-  jest.useFakeTimers();
-  setup();
-  const item = screen.getByRole('checkbox', {
-    name: /^Äpfel,/
-  });
-  fireEvent.pointerDown(item, {
-    button: 0,
-    clientX: 10,
-    clientY: 10
-  });
+  const item = pressApple();
   fireEvent.pointerMove(item, {
     clientX: 10,
     clientY: 50
@@ -706,26 +691,7 @@ test('list rename and icon are saved together and only after confirmation', asyn
 });
 test('template editor preserves name, quantities and categories across create/edit', async () => {
   setup();
-  fireEvent.click(screen.getAllByRole('button', {
-    name: 'Listenoptionen'
-  })[0]);
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Einkaufsvorlagen'
-  }));
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Neue Vorlage',
-    exact: true
-  }));
-  fireEvent.change(screen.getByPlaceholderText('z.B. Wocheneinkauf'), {
-    target: {
-      value: 'Breakfast'
-    }
-  });
-  fireEvent.change(screen.getByPlaceholderText('Vorlagenartikel'), {
-    target: {
-      value: 'Bread'
-    }
-  });
+  startBreakfastTemplate();
   fireEvent.change(screen.getByPlaceholderText('Menge/Details'), {
     target: {
       value: '2 loaves'
@@ -752,26 +718,7 @@ test('failed template save keeps the draft and reports an error', async () => {
   setup({
     createTemplate: jest.fn().mockResolvedValue(false)
   });
-  fireEvent.click(screen.getAllByRole('button', {
-    name: 'Listenoptionen'
-  })[0]);
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Einkaufsvorlagen'
-  }));
-  fireEvent.click(dialog().getByRole('button', {
-    name: 'Neue Vorlage',
-    exact: true
-  }));
-  fireEvent.change(screen.getByPlaceholderText('z.B. Wocheneinkauf'), {
-    target: {
-      value: 'Breakfast'
-    }
-  });
-  fireEvent.change(screen.getByPlaceholderText('Vorlagenartikel'), {
-    target: {
-      value: 'Bread'
-    }
-  });
+  startBreakfastTemplate();
   fireEvent.click(screen.getByRole('button', {
     name: 'Vorlage speichern'
   }));
@@ -1026,8 +973,7 @@ test('deleting a product can be undone and only then reaches the server', async 
   jest.useFakeTimers();
   try {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
-    fireEvent.click(dialog().getByRole('button', { name: /Löschen/ }));
+    deleteViaDetails();
     expect(screen.queryByRole('checkbox', { name: /^Äpfel,/ })).toBeNull();
     expect(mockShopping.deleteItem).not.toHaveBeenCalled();
 
@@ -1037,8 +983,7 @@ test('deleting a product can be undone and only then reaches the server', async 
     act(() => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
     expect(mockShopping.deleteItem).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
-    fireEvent.click(dialog().getByRole('button', { name: /Löschen/ }));
+    deleteViaDetails();
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
     expect(mockShopping.deleteItem).toHaveBeenCalledWith(apple.id);
   } finally {
@@ -1050,8 +995,7 @@ test('a waiting deletion is sent when the page is hidden', () => {
   jest.useFakeTimers();
   try {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
-    fireEvent.click(dialog().getByRole('button', { name: /Löschen/ }));
+    deleteViaDetails();
     expect(mockShopping.deleteItem).not.toHaveBeenCalled();
 
     const undo = mockToastSuccess.mock.calls.at(-1)[1];
@@ -1071,8 +1015,7 @@ test('a waiting deletion is sent when the page is hidden', () => {
 test('a deletion that fails after the page was hidden shows the item again', async () => {
   mockShopping.deleteItem.mockResolvedValueOnce(false);
   setup();
-  fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
-  fireEvent.click(dialog().getByRole('button', { name: /Löschen/ }));
+  deleteViaDetails();
   expect(screen.queryByRole('checkbox', { name: /^Äpfel,/ })).toBeNull();
 
   act(() => { window.dispatchEvent(new Event('pagehide')); });
@@ -1084,6 +1027,17 @@ test('a trip started elsewhere stays on after the first render', () => {
   setup();
   expect(document.querySelector('.shop-trip-banner')).toBeInTheDocument();
   expect(sessionStorage.getItem('tribu_shopping_trip')).toBeNull();
+});
+
+test.each([
+  ['de', [apple], '1 Artikel fehlt noch'],
+  ['de', [apple, milk], '2 Artikel fehlen noch'],
+  ['en', [apple], '1 item still to buy'],
+  ['en', [apple, milk], '2 items still to buy'],
+])('shopping mode banner pluralizes %s open items (%#)', (lang, openItems, expected) => {
+  sessionStorage.setItem('tribu_shopping_trip', '1');
+  setup({ items: openItems, uncheckedItems: openItems }, { lang, messages: buildMessages(lang) });
+  expect(document.querySelector('.shop-trip-banner')).toHaveTextContent(expected);
 });
 
 test('rows swipe into the basket or away, with a tick at the threshold', () => {
@@ -1208,4 +1162,25 @@ test('own categories can be renamed and deleted from the sheet', async () => {
   fireEvent.click(dialog().getByRole('button', { name: 'Löschen' }));
   await waitFor(() => expect(api.apiDeleteShoppingCategory).toHaveBeenCalledWith(1, 'Feier'));
   expect(await dialog().findByText(/Noch keine eigenen Kategorien/)).toBeInTheDocument();
+});
+
+test.each([
+  ['adult list with open items', {}, {}, { shown: true }],
+  ['child', {}, { isChild: true }, { shown: false }],
+  ['shopping mode', {}, {}, { trip: true, shown: false }],
+  ['tile layout', {}, {}, { layout: 'tiles', shown: false }],
+  ['no open items', { uncheckedItems: [], checkedItems: [{ ...apple, checked: true }] }, {}, { shown: false }],
+])('touch swipe hint visibility for %s', (_label, overrides, app, { trip = false, layout = 'list', shown }) => {
+  const originalMatchMedia = window.matchMedia;
+  window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+  try {
+    if (trip) sessionStorage.setItem('tribu_shopping_trip', '1');
+    if (layout !== 'list') localStorage.setItem('tribu_shopping_ui_v2:demo:1', JSON.stringify({ layout }));
+    setup(overrides, app);
+    if (shown) expect(screen.getByRole('note')).toHaveTextContent(/nach links entfernt es/);
+    else expect(screen.queryByRole('note')).toBeNull();
+  } finally {
+    sessionStorage.removeItem('tribu_shopping_trip');
+    window.matchMedia = originalMatchMedia;
+  }
 });

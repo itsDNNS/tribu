@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from types import SimpleNamespace
 
+import vobject
 from icalendar import Calendar
 
 from app.core.ics_utils import events_to_ics, ics_to_event_dicts
@@ -61,6 +62,7 @@ class TestEventsToIcs:
             assert events[1].decoded("dtstart").utcoffset() == timedelta(hours=2)
             assert events[0].decoded("dtstart").astimezone(ZoneInfo("UTC")).hour == 6
             assert events[1].decoded("dtstart").astimezone(ZoneInfo("UTC")).hour == 5
+            assert len(vobject.readOne(ics).vevent_list) == 2
         finally:
             app_timezone.cache_clear()
 

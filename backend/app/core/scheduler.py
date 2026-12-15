@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -12,6 +12,7 @@ from app.core.backup import create_backup, enforce_retention
 from app.core.clock import local_day_bounds_as_utc_naive, local_wall_now, local_wall_to_utc_naive, utcnow
 from app.core.duties import sync_all_duties, week_summary
 from app.core.event_reminders import (
+    event_link,
     is_muted,
     is_part_of_series,
     load_reminder_mutes,
@@ -27,7 +28,7 @@ from app.core.notification_housekeeping import purge_notifications
 from app.core.reminder_text import event_start_text, reminder_text, short_date, user_language
 from app.core.notification_preferences import should_push_notification_type
 from app.core.notification_destinations import EligibleReminderUser, dispatch_family_notification
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.database import SessionLocal
 from app.models import (
     CalendarEvent, CalendarSubscription, FamilyBirthday, MealPlan, Membership, Notification,
@@ -50,6 +51,8 @@ LEGACY_SNOOZE_LIFETIME = timedelta(days=1)
 # this many missing ingredients.
 MEAL_REMINDER_HOUR = 17
 MEAL_REMINDER_ITEMS = 4
+# Optional personal evening-before event reminder (local wall time).
+EVENING_REMINDER_HOUR = 18
 # A week before a birthday without a gift, in the morning.
 GIFT_REMINDER_DAYS = 7
 GIFT_REMINDER_HOUR = 9
@@ -137,15 +140,6 @@ def _event_trigger_key(event_id: int, starts_at: datetime) -> str:
     return f"event:{event_id}:{starts_at.replace(microsecond=0).isoformat()}"
 
 
-def event_reminder_link(event_id: int, family_id: int, starts_at: datetime, repeats: bool) -> str:
-    """Where an event reminder leads: the event, its family (someone in
-    several families may have another one open), its occurrence (local wall
-    time, as the calendar API lists it) and whether it is part of a series,
-    so the app can offer "Don't remind me" for this one or all of them."""
-    link = f"/calendar?event={event_id}&family={family_id}&at={starts_at.replace(microsecond=0).isoformat()}"
-    return f"{link}&repeats=1" if repeats else link
-
-
 def _task_trigger_key(task_id: int, due_date: datetime) -> str:
     # Include the due timestamp so a moved due-date re-alerts.
     return f"task:{task_id}:{due_date.replace(microsecond=0).isoformat()}"
@@ -184,8 +178,12 @@ def _check_notifications():
         def get_pref(uid: int) -> NotificationPreference:
             if uid in prefs_map:
                 return prefs_map[uid]
-            default = NotificationPreference(user_id=uid, reminders_enabled=True, reminder_minutes=30)
-            return default
+            return NotificationPreference(
+                user_id=uid,
+                reminders_enabled=True,
+                reminder_minutes=30,
+                reminder_evening_before=False,
+            )
 
         def get_log(uid: int, trigger_key: str) -> NotificationSentLog | None:
             return (
@@ -475,13 +473,17 @@ def _check_notifications():
                 occurrence,
             )
 
+        tomorrow_end = datetime.combine(tomorrow, time.max)
         for uid, fam_ids in user_families.items():
             pref = get_pref(uid)
             if not pref.reminders_enabled:
                 continue
-            window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
+            normal_window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
+            evening_active = bool(pref.reminder_evening_before) and now.hour >= EVENING_REMINDER_HOUR
+            window = max(normal_window, tomorrow_end) if evening_active else normal_window
             events = (
                 db.query(CalendarEvent)
+                .options(with_subscription_color())
                 .filter(
                     CalendarEvent.family_id.in_(fam_ids),
                     CalendarEvent.all_day.is_(False),
@@ -512,7 +514,10 @@ def _check_notifications():
                     starts_at = occurrence["starts_at"]
                     if starts_at <= now or starts_at > window:
                         continue
-                    if not _reminder_due_for_pref(starts_at, pref):
+                    normal_due = starts_at <= normal_window and _reminder_due_for_pref(starts_at, pref)
+                    # Normal lead time takes precedence (e.g. near midnight or after quiet hours end) to avoid duplicate alerts.
+                    evening_due = not normal_due and evening_active and starts_at.date() == tomorrow
+                    if not (normal_due or evening_due):
                         continue
                     muted, occurrence_key = muted_for(ev, starts_at)
                     if muted(uid):
@@ -521,14 +526,23 @@ def _check_notifications():
                     # soon as delivery is delayed or the reminder is read later.
                     body = event_start_text("en", starts_at, now.date(), time_format)
                     localized_body = lambda lang, starts_at=starts_at: event_start_text(lang, starts_at, now.date(), time_format)
-                    trigger_key = _event_trigger_key(ev.id, starts_at)
+                    same_start_override = (
+                        ev.source_type == "local"
+                        and ev.recurrence_id is not None
+                        and not ev.recurrence
+                        and starts_at.replace(microsecond=0) == ev.recurrence_id.replace(microsecond=0)
+                    )
+                    dedup_id = settings_row_of(ev).id if same_start_override else ev.id
+                    trigger_key = _event_trigger_key(dedup_id, starts_at)
+                    if evening_due:
+                        trigger_key = f"{trigger_key}:evening"
                     # Notification destinations are household channels (a
                     # family Telegram or ntfy topic, set up by an admin),
                     # not anyone's own: an event that reminds only its
                     # creator stays out of them. Members who took themselves
                     # off the reminder do not count as recipients, so when
                     # everyone did, the household channel stays quiet too.
-                    if only_user is None:
+                    if normal_due and only_user is None:
                         dispatch_destination_once(
                             event_type="calendar.reminder",
                             fid=ev.family_id,
@@ -536,7 +550,7 @@ def _check_notifications():
                             body=body,
                             link=f"/calendar?event={ev.id}",
                             source_type="event",
-                            source_id=ev.id,
+                            source_id=dedup_id,
                             trigger_key=trigger_key,
                             eligible_users=eligible_reminder_users(ev.family_id, starts_at, muted),
                         )
@@ -544,7 +558,7 @@ def _check_notifications():
                         uid, ev.family_id, "event_reminder",
                         ev.title,
                         localized_body,
-                        event_reminder_link(ev.id, ev.family_id, starts_at, is_part_of_series(ev, settings_row_of(ev))),
+                        event_link(ev.id, ev.family_id, starts_at, repeats=is_part_of_series(ev, settings_row_of(ev))),
                         "event", ev.id,
                         trigger_key,
                         event_starts_at=starts_at,
@@ -673,6 +687,7 @@ def _gift_trigger_key(birthday_id: int, on) -> str:
 def deliver_gift_reminders(db, *, on, user_families: dict[int, list[int]], deliver) -> None:
     """A week before a birthday, tells the grown-ups (not the birthday
     person) when nobody takes care of a gift yet."""
+    from app.core.contact_birthdays import is_valid_birthday
     from app.core.deps import next_birthday_date
     from app.modules.gifts_router import birthday_recipient, gift_under_way
 
@@ -690,6 +705,8 @@ def deliver_gift_reminders(db, *, on, user_families: dict[int, list[int]], deliv
         .all()
     )
     for birthday in birthdays:
+        if not is_valid_birthday(birthday.month, birthday.day, birthday.year):
+            continue
         if next_birthday_date(birthday.month, birthday.day, on) != on:
             continue
         member, recipient = birthday_recipient(db, birthday)

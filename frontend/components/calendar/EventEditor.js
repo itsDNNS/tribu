@@ -3,7 +3,7 @@ import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
 import MemberAvatar from '../MemberAvatar';
 import { RECURRENCE_OPTIONS } from './CalendarHelpers';
-import { CALENDAR_EVENT_ICON_OPTIONS } from '../../lib/calendar-icons';
+import { CALENDAR_EVENT_ICON_OPTIONS, calendarEventIconLabel } from '../../lib/calendar-icons';
 import { t } from '../../lib/i18n';
 import { retargetCreateDraft } from './draftDates';
 import {
@@ -14,16 +14,7 @@ import {
   weekdayLabel,
 } from '../../lib/calendar-recurrence';
 import { calendarEventStyle } from '../../lib/calendar-colors';
-import { colorName } from '../../lib/member-colors';
-
-export const CALENDAR_COLORS = [
-  '#79529e',
-  '#759c5d',
-  '#d8a245',
-  '#71a4dc',
-  '#b98aa1',
-  '#d67e70',
-];
+import CalendarColorPicker from './CalendarColorPicker';
 
 export default function EventEditor({
   cal,
@@ -56,8 +47,9 @@ export default function EventEditor({
   const [allDay, setAllDay] = field('allDay');
   const [remindOnlyCreator, setRemindOnlyCreator] = field('remindOnlyCreator');
   const remindHintId = useId();
+  const occurrenceEdit = editing && Boolean(cal.editingOccurrence);
   // The creator chooses who is reminded; everyone else only sees it.
-  const choosesReminder = !editing || cal.ownsEditingEvent;
+  const choosesReminder = !editing || (!occurrenceEdit && cal.ownsEditingEvent);
   const remindedMember =
     editing && !choosesReminder && cal.editingEvent?.remind_only_creator
       ? members.find(
@@ -155,7 +147,7 @@ export default function EventEditor({
     >
       <form id="calendar-event-form" onSubmit={submit}>
         <fieldset className="tc-form-grid" disabled={busy}>
-          {editing && cal.editingEvent?.is_recurring && (
+          {editing && cal.editingEvent?.is_recurring && !occurrenceEdit && (
             <p className="tc-form-hint full">
               {t(messages, 'module.calendar.edit_recurring_warning')}
             </p>
@@ -265,40 +257,15 @@ export default function EventEditor({
           </label>
           <div className="tc-field full">
             <span>{copy('color')}</span>
-            <div className="tc-colors">
-              <button
-                type="button"
-                className="tc-color-auto"
-                aria-label={copy('automatic_color')}
-                aria-pressed={!color}
-                onClick={() => setColor('')}
-              >
-                <span
-                  style={calendarEventStyle(
-                    {
-                      assigned_to: assigned.includes('all') ? 'all' : assigned,
-                    },
-                    members,
-                  )}
-                />
-                {copy('automatic_color')}
-              </button>
-              {[
-                ...new Set([
-                  ...CALENDAR_COLORS,
-                  ...(color && !CALENDAR_COLORS.includes(color) ? [color] : []),
-                ]),
-              ].map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  aria-label={colorName(c, messages)}
-                  aria-pressed={color === c}
-                  style={{ '--swatch': c }}
-                  onClick={() => setColor(c)}
-                />
-              ))}
-            </div>
+            <CalendarColorPicker
+              value={color}
+              onChange={setColor}
+              messages={messages}
+              autoStyle={calendarEventStyle(
+                { assigned_to: assigned.includes('all') ? 'all' : assigned },
+                members,
+              )}
+            />
           </div>
           <label className="tc-field full">
             {copy('notes')}
@@ -348,20 +315,22 @@ export default function EventEditor({
                 />
                 {copy('all_members')}
               </label>
-              <label className="tc-field full">
-                {t(messages, 'module.calendar.recurring')}
-                <select
-                  aria-label={t(messages, 'module.calendar.recurring')}
-                  value={recurrence}
-                  onChange={(e) => setRecurrence(e.target.value)}
-                >
-                  {RECURRENCE_OPTIONS.map((o) => (
-                    <option value={o.value} key={o.value}>
-                      {t(messages, o.key)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!occurrenceEdit && (
+                <label className="tc-field full">
+                  {t(messages, 'module.calendar.recurring')}
+                  <select
+                    aria-label={t(messages, 'module.calendar.recurring')}
+                    value={recurrence}
+                    onChange={(e) => setRecurrence(e.target.value)}
+                  >
+                    {RECURRENCE_OPTIONS.map((o) => (
+                      <option value={o.value} key={o.value}>
+                        {t(messages, o.key)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {WEEKLY_RECURRENCES.includes(recurrence) && (
                 <div
                   className="tc-field full"
@@ -407,7 +376,7 @@ export default function EventEditor({
                   </option>
                   {CALENDAR_EVENT_ICON_OPTIONS.map((o) => (
                     <option key={o.key} value={o.key}>
-                      {o.emoji} {o.label}
+                      {o.emoji} {calendarEventIconLabel(o, messages)}
                     </option>
                   ))}
                 </select>

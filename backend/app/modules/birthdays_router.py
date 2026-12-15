@@ -2,15 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core import cache
-from app.core.clock import utcnow
 from app.core.deps import current_user, ensure_family_membership
 from app.core.scopes import require_scope
 from app.core.webhooks import dispatch_webhook_event
 from app.database import get_db
-from app.core.contact_birthdays import sync_contact_birthday
+from app.core.contact_birthdays import family_birthdays, sync_contact_birthday, validate_birthday_fields
 from app.models import Contact, FamilyBirthday, User
 from app.schemas import AUTH_RESPONSES, CRUD_RESPONSES, BirthdayCreate, BirthdayUpdate, BirthdayResponse
-from app.core.errors import error_detail, BIRTHDAY_FROM_PROFILE, BIRTHDAY_NOT_FOUND, INVALID_MONTH, INVALID_DAY, INVALID_YEAR
+from app.core.errors import error_detail, BIRTHDAY_FROM_PROFILE, BIRTHDAY_NOT_FOUND
 
 router = APIRouter(prefix="/birthdays", tags=["birthdays"], responses={**AUTH_RESPONSES})
 
@@ -24,21 +23,11 @@ def _contact_for(db: Session, birthday: FamilyBirthday):
         return None
     return db.query(Contact).filter(Contact.id == birthday.contact_id).first()
 
-_MIN_BIRTHDAY_YEAR = 1900
-
 
 def _refuse_member_birthday(birthday: FamilyBirthday) -> None:
     # A member's birthday follows their profile.
     if birthday.member_user_id is not None:
         raise HTTPException(status_code=400, detail=error_detail(BIRTHDAY_FROM_PROFILE))
-
-
-def _validate_year(year):
-    if year is None:
-        return
-    upper = utcnow().year + 1
-    if year < _MIN_BIRTHDAY_YEAR or year > upper:
-        raise HTTPException(status_code=400, detail=error_detail(INVALID_YEAR))
 
 
 @router.get(
@@ -55,7 +44,7 @@ def list_birthdays(
     _scope=require_scope("birthdays:read"),
 ):
     ensure_family_membership(db, user.id, family_id)
-    return db.query(FamilyBirthday).filter(FamilyBirthday.family_id == family_id).order_by(FamilyBirthday.month, FamilyBirthday.day).all()
+    return family_birthdays(db, family_id)
 
 
 @router.post(
@@ -72,12 +61,7 @@ def create_birthday(
     _scope=require_scope("birthdays:write"),
 ):
     ensure_family_membership(db, user.id, payload.family_id)
-
-    if payload.month < 1 or payload.month > 12:
-        raise HTTPException(status_code=400, detail=error_detail(INVALID_MONTH))
-    if payload.day < 1 or payload.day > 31:
-        raise HTTPException(status_code=400, detail=error_detail(INVALID_DAY))
-    _validate_year(payload.year)
+    validate_birthday_fields(payload.month, payload.day, payload.year)
 
     contact = Contact(
         family_id=payload.family_id,
@@ -124,22 +108,17 @@ def update_birthday(
     ensure_family_membership(db, user.id, birthday.family_id)
     _refuse_member_birthday(birthday)
 
+    month = payload.month if payload.month is not None else birthday.month
+    day = payload.day if payload.day is not None else birthday.day
+    year = payload.year if "year" in payload.model_fields_set else birthday.year
+    if payload.month is not None or payload.day is not None or "year" in payload.model_fields_set:
+        validate_birthday_fields(month, day, year)
+
     if payload.person_name is not None:
         birthday.person_name = payload.person_name
-    if payload.month is not None:
-        if payload.month < 1 or payload.month > 12:
-            raise HTTPException(status_code=400, detail=error_detail(INVALID_MONTH))
-        birthday.month = payload.month
-    if payload.day is not None:
-        if payload.day < 1 or payload.day > 31:
-            raise HTTPException(status_code=400, detail=error_detail(INVALID_DAY))
-        birthday.day = payload.day
-    # Year is nullable and needs true PATCH semantics: an explicit null
-    # in the request should clear it, while an absent key should leave it
-    # untouched. model_fields_set distinguishes the two cases.
-    if "year" in payload.model_fields_set:
-        _validate_year(payload.year)
-        birthday.year = payload.year
+    birthday.month = month
+    birthday.day = day
+    birthday.year = year
 
     contact = _contact_for(db, birthday)
     if contact is not None:

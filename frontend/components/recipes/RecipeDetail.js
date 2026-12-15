@@ -1,7 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, Minus, Pencil, Plus, ShoppingCart, Star, Users } from 'lucide-react';
-import { t, tc } from '../../lib/i18n';
+import { ArrowLeft, Check, ExternalLink, Pencil, ShoppingCart, Star } from 'lucide-react';
+import { useApp } from '../../contexts/AppContext';
+import { t } from '../../lib/i18n';
 import { formatIngredientAmount, recipeSteps, scaleRecipeIngredients } from '../../lib/recipes';
+import { SuggestIngredients } from '../responsive/SuggestSheet';
+import ServingsStepper from './ServingsStepper';
 
 function safeHttpUrl(value) {
   if (!value) return null;
@@ -17,6 +20,7 @@ function safeHttpUrl(value) {
 // by side, or as tabs on a phone. Ingredients and steps can be ticked off
 // while cooking; editing sits behind "Edit".
 export default function RecipeDetail({ recipe, messages, shoppingLists = [], onBack, onEdit, onToggleFavorite, onPushToShopping }) {
+  const isChild = useApp()?.isChild;
   const [tab, setTab] = useState('ingredients');
   const [servings, setServings] = useState(recipe.servings || null);
   const [doneIngredients, setDoneIngredients] = useState([]);
@@ -32,10 +36,8 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
     : (recipe.ingredients || []).map((ingredient) => ({ ...ingredient, scalable: true }));
   const sourceUrl = safeHttpUrl(recipe.source_url);
   // Ticked ingredients are there already; the rest goes on the list.
-  const missing = (recipe.ingredients || [])
-    .filter((ingredient, index) => !doneIngredients.includes(`${index}:${ingredient.name}`))
-    .map((ingredient) => (ingredient.name || '').trim())
-    .filter(Boolean);
+  const missing = ingredients
+    .filter((ingredient, index) => !doneIngredients.includes(`${index}:${ingredient.name}`) && (ingredient.name || '').trim());
 
   useEffect(() => {
     if (!listId && shoppingLists.length) setListId(String(shoppingLists[0].id));
@@ -107,15 +109,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
           <div className="recipe-panel-head">
             <h3>{t(messages, 'module.recipes.ingredients')}</h3>
             {recipe.servings && servings && (
-              <div className="recipe-servings" role="group" aria-label={t(messages, 'module.recipes.servings')}>
-                <button type="button" onClick={() => setServings(Math.max(1, servings - 1))} disabled={servings <= 1} aria-label={t(messages, 'module.recipes.servings_less')}>
-                  <Minus size={14} aria-hidden="true" />
-                </button>
-                <span><Users size={14} aria-hidden="true" /> {tc(messages, 'module.recipes.servings_count', servings)}</span>
-                <button type="button" onClick={() => setServings(Math.min(999, servings + 1))} aria-label={t(messages, 'module.recipes.servings_more')}>
-                  <Plus size={14} aria-hidden="true" />
-                </button>
-              </div>
+              <ServingsStepper servings={servings} onChange={setServings} messages={messages} />
             )}
           </div>
           {ingredients.length === 0 ? (
@@ -137,7 +131,9 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
               })}
             </ul>
           )}
-          {onPushToShopping && ingredients.length > 0 && shoppingLists.length > 0 && (
+          {onPushToShopping && ingredients.length > 0 && (isChild ? (
+            <SuggestIngredients ingredients={missing} />
+          ) : shoppingLists.length > 0 && (
             <div className="recipe-detail-push">
               <select className="form-input" value={listId} onChange={(e) => setListId(e.target.value)} aria-label={t(messages, 'module.recipes.push_to_shopping')}>
                 {shoppingLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}
@@ -149,7 +145,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
                 onClick={async () => {
                   setPushing(true);
                   try {
-                    await onPushToShopping(recipe.id, Number(listId), missing);
+                    await onPushToShopping(recipe.id, Number(listId), missing.map((ingredient) => ingredient.name.trim()), servings);
                   } finally {
                     setPushing(false);
                   }
@@ -158,7 +154,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
                 <ShoppingCart size={14} aria-hidden="true" /> {t(messages, 'module.recipes.push_to_shopping')} ({missing.length})
               </button>
             </div>
-          )}
+          ))}
         </section>
 
         <section

@@ -261,3 +261,40 @@ class TestExportMemberProjection:
         assert "BEGIN:VTIMEZONE" in resp.text
         assert "TZID:Europe/Berlin" in resp.text
         assert "DTSTART;TZID=Europe/Berlin:" in resp.text
+
+    @pytest.mark.parametrize(
+        ("replace", "expected_counts", "expect_errors"),
+        [
+            (None, (0, 1, 0), False),
+            (("SUMMARY:Swim class", "SUMMARY:Other class"), (0, 0, 1), True),
+            (("20260401T160000", "20260401T150000"), (0, 0, 1), True),
+        ],
+        ids=["unchanged", "changed-title", "changed-start"],
+    )
+    def test_reimport_exported_local_event(self, replace, expected_counts, expect_errors):
+        token, family_id, user_id = self._seed_assigned_event()
+        client = TestClient(app)
+
+        exported = client.get(f"/calendar/events/export.ics?family_id={family_id}", headers=auth(token))
+        assert exported.status_code == 200, exported.text
+        ics_text = exported.text if replace is None else exported.text.replace(*replace)
+        assert replace is None or ics_text != exported.text
+
+        payload = {"family_id": family_id, "ics_text": ics_text}
+        preview = client.post("/calendar/events/import-ics/preview", json=payload, headers=auth(token))
+        imported = client.post("/calendar/events/import-ics", json=payload, headers=auth(token))
+        assert preview.status_code == 200, preview.text
+        assert imported.status_code == 200, imported.text
+        p_body, i_body = preview.json(), imported.json()
+        assert (p_body["would_create"], p_body["would_update"], p_body["would_skip"]) == expected_counts
+        assert (i_body["created"], i_body["updated"], i_body["skipped"]) == expected_counts
+        assert bool(p_body["errors"]) is expect_errors
+        assert bool(i_body["errors"]) is expect_errors
+
+        with TestSession() as db:
+            event = db.query(CalendarEvent).filter(CalendarEvent.family_id == family_id).one()
+            assert event.source_type == "local"
+            assert event.ical_uid is None
+            assert event.title == "Swim class"
+            assert event.starts_at == datetime(2026, 4, 1, 16, 0)
+            assert event.assigned_to == [user_id]

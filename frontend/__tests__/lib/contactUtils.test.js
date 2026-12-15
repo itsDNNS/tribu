@@ -1,4 +1,5 @@
 import {
+  birthdayDate,
   birthdayPeople,
   daysUntil,
   groupByLetter,
@@ -7,6 +8,7 @@ import {
   turningAge,
   upcoming,
 } from '../../components/contacts/contactUtils';
+import { draftPayload, emptyDraft } from '../../components/contacts/ContactFormModal';
 
 const now = new Date(2026, 8, 30); // 30 September 2026
 
@@ -62,6 +64,31 @@ describe('contact helpers', () => {
     expect(people).toHaveLength(1);
     expect(people[0]).toMatchObject({ key: 'member-5', name: 'Hannelore', year: 1950 });
     expect(people[0].contact.id).toBe(9);
+  });
+
+  it.each([
+    [4, 31, null, '31 April'],
+    [2, 30, null, '30 February'],
+    [13, 40, null, '40.13.'],
+    [2, 29, 1900, /February 29|29 February/i],
+  ])('keeps raw legacy birthday %i/%i/%s without rollover and filters it from birthdayPeople', (month, day, year, expected) => {
+    expect(birthdayDate(month, day, 'en-US')).toMatch(expected);
+    expect(birthdayPeople({ contacts: [{ id: 1, full_name: 'Legacy', birthday_month: month, birthday_day: day, birthday_year: year }] })).toEqual([]);
+  });
+
+  it.each([
+    ['4', '31', ''],
+    ['2', '30', ''],
+    ['2', '29', '2025'],
+    ['4', '', ''],
+  ])('rejects invalid draft birthday %s/%s/%s', (birthday_month, birthday_day, birthday_year) => {
+    expect(draftPayload({ ...emptyDraft(), full_name: 'Lea', birthday_month, birthday_day, birthday_year })).toEqual({ error: 'error.INVALID_BIRTHDAY' });
+  });
+
+  it.each([['', null], ['2024', 2024]])('allows leap day birthday with year "%s"', (birthday_year, expectedYear) => {
+    expect(birthdayDate(2, 29, 'en-US')).toMatch(/February 29|29 February/i);
+    expect(draftPayload({ ...emptyDraft(), full_name: 'Lea', birthday_month: '2', birthday_day: '29', birthday_year }).payload)
+      .toMatchObject({ birthday_month: 2, birthday_day: 29, birthday_year: expectedYear });
   });
 });
 

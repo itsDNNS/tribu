@@ -47,6 +47,7 @@ const messages = {
   'module.rewards.add_wish': 'Wunsch hinzufügen',
   'module.rewards.wish_name': 'Wunsch',
   'module.rewards.save': 'Speichern',
+  'module.rewards.txn_earn': 'Verdient',
   'module.rewards.txn_give': 'Fürs Familienziel',
   'module.rewards.txn_pending': 'Ausstehend',
   'cancel': 'Abbrechen',
@@ -187,5 +188,28 @@ describe('RewardsView', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Verlauf' }));
     expect(screen.getByText('Dennis · Fürs Familienziel')).toBeInTheDocument();
     expect(screen.getByText('Ausstehend')).toBeInTheDocument();
+  });
+
+  test('approval queue and history prefer source_task_title, then note, then fallback', () => {
+    const earn = { user_id: 3, kind: 'earn', amount: 2, status: 'pending', note: null, created_at: '2026-09-30T10:00:00' };
+    mockRewards = baseRewards({
+      transactions: [
+        { ...earn, id: 21, note: 'Notiz', source_task_id: 101, source_task_title: 'Schultasche packen' },
+        { ...earn, id: 22, source_task_id: null, source_task_title: null },
+        { ...earn, id: 23, status: 'confirmed', note: 'Danke fürs Helfen', source_task_id: null, source_task_title: null },
+      ],
+    });
+    render(<RewardsView />);
+    const waiting = screen.getByRole('region', { name: 'Wartet auf dich' });
+    const bagRow = within(waiting).getByText('Mia: Schultasche packen').closest('li');
+    expect(bagRow).toBeInTheDocument();
+    expect(within(waiting).getByText('Mia: Verdient')).toBeInTheDocument();
+    fireEvent.click(within(bagRow).getByRole('button', { name: 'Freigeben' }));
+    expect(mockRewards.confirmTxn).toHaveBeenCalledWith(21);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Verlauf' }));
+    expect(screen.getByText('Schultasche packen')).toBeInTheDocument();
+    expect(screen.getByText('Verdient')).toBeInTheDocument();
+    expect(screen.getByText('Danke fürs Helfen')).toBeInTheDocument();
   });
 });

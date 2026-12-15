@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import fs from 'fs';
 import path from 'path';
 import WeeklyPlanView, { buildWeeklyPlanSections, getWeekRange } from '../../components/WeeklyPlanView';
-import { apiGetEvents, apiListRecipes } from '../../lib/api';
+import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../../lib/api';
 import { peekHandoff } from '../../lib/viewHandoff';
 
 let mockAppState = {};
@@ -54,6 +54,7 @@ function baseApp(overrides = {}) {
     familyId: 7,
     messages,
     lang: 'en',
+    weekStart: 'monday',
     timeFormat: '24h',
     setActiveView: jest.fn(),
     ...overrides,
@@ -64,7 +65,7 @@ describe('weekly plan helpers', () => {
   it('composes only events, tasks, meals, birthdays, and shopping reminders inside the selected week', () => {
     const week = getWeekRange(new Date('2026-05-06T12:00:00'));
     const sections = buildWeeklyPlanSections({
-      weekStart: week.start,
+      range: week,
       events: [
         { id: 1, title: 'Football', starts_at: '2026-05-08T17:00:00' },
         { id: 2, title: 'Later', starts_at: '2026-05-18T17:00:00' },
@@ -92,16 +93,22 @@ describe('weekly plan helpers', () => {
     expect(sections.shopping).toEqual([{ id: 8, title: 'Groceries', count: 3 }]);
   });
 
-  it('includes birthdays when the selected week crosses into a new year', () => {
-    const week = getWeekRange(new Date('2026-12-30T12:00:00'));
+  it.each([
+    ['monday', '2026-12-28', '2027-01-03'],
+    ['sunday', '2026-12-27', '2027-01-02'],
+  ])('includes birthdays and tasks across a new year for %s weekStart', (weekStart, startIso, endIso) => {
+    const week = getWeekRange(new Date('2026-12-30T12:00:00'), weekStart);
+    expect([week.startIso, week.endIso]).toEqual([startIso, endIso]);
     const sections = buildWeeklyPlanSections({
-      weekStart: week.start,
+      range: week,
+      tasks: [{ id: 3, title: 'Midweek task', status: 'open', due_date: '2026-12-30' }],
       birthdays: [
         { id: 1, person_name: 'New Year Child', month: 1, day: 2 },
         { id: 2, person_name: 'Spring Child', month: 4, day: 2 },
       ],
     });
 
+    expect(sections.tasks).toHaveLength(1);
     expect(sections.birthdays).toEqual([{ id: 1, person_name: 'New Year Child', month: 1, day: 2 }]);
   });
 });
@@ -115,6 +122,7 @@ const glanceMessages = {
   'module.weekly_plan.shopping_open': '{count} open',
   'module.weekly_plan.recipe': 'Recipe',
   'module.meal_plans.slot.morning': 'Morning',
+  'module.meal_plans.slot.noon': 'Lunch',
   'module.meal_plans.slot.evening': 'Evening',
   'module.dashboard.quick_event': 'Event',
   'module.dashboard.quick_capture_add_task': 'Task',
@@ -206,6 +214,43 @@ describe('Week at a glance', () => {
     expect(screen.queryByText('Cached later event')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['en', 'monday', '2026-12-14', '2026-12-20', ['Pumpkin soup', 'Mia'], ['Sunday roast', 'Leo']],
+    ['de', 'sunday', '2026-12-13', '2026-12-19', ['Sunday roast', 'Leo'], ['Pumpkin soup', 'Mia']],
+  ])('uses %s/%s weekStart for API range, Sunday edges, and updates on change', async (lang, weekStart, startIso, endIso, seen, hidden) => {
+    apiListMealPlans.mockResolvedValueOnce({
+      data: {
+        items: [
+          { id: 1, meal_name: 'Sunday roast', plan_date: '2026-12-13', slot: 'noon' },
+          { id: 2, meal_name: 'Pancakes', plan_date: '2026-12-16', slot: 'noon' },
+          { id: 3, meal_name: 'Pumpkin soup', plan_date: '2026-12-20', slot: 'evening' },
+        ],
+      },
+    });
+    mockAppState = baseApp({
+      lang,
+      weekStart,
+      messages: glanceMessages,
+      tasks: [{ id: 4, title: 'Midweek task', status: 'open', due_date: '2026-12-16' }],
+      birthdays: [{ id: 5, person_name: 'Leo', month: 12, day: 13 }, { id: 6, person_name: 'Mia', month: 12, day: 20 }],
+    });
+
+    const { rerender } = render(<WeeklyPlanView initialDate={new Date('2026-12-15T12:00:00')} />);
+
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith(7, startIso, endIso));
+    for (const label of [...seen, 'Pancakes', 'Midweek task']) expect(await board().findByText(label)).toBeVisible();
+    for (const label of hidden) expect(board().queryByText(label)).not.toBeInTheDocument();
+
+    const nextStart = weekStart === 'monday' ? 'sunday' : 'monday';
+    mockAppState = baseApp({ lang, weekStart: nextStart, messages: glanceMessages });
+    rerender(<WeeklyPlanView initialDate={new Date('2026-12-15T12:00:00')} />);
+    await waitFor(() => expect(apiListMealPlans).toHaveBeenLastCalledWith(
+      7,
+      nextStart === 'sunday' ? '2026-12-13' : '2026-12-14',
+      nextStart === 'sunday' ? '2026-12-19' : '2026-12-20',
+    ));
+  });
+
   it('opens each entry where it comes from and orders meals through the day', async () => {
     const setActiveView = jest.fn();
     apiListRecipes.mockResolvedValueOnce({ data: [{ id: 31, title: 'pasta' }] });
@@ -271,6 +316,34 @@ describe('Week at a glance', () => {
     mockAppState = baseApp({ isChild: true, messages: glanceMessages });
     render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
     expect(document.querySelector('.week-day-add')).toBeNull();
+  });
+
+  it('applies event colors consistently in the week board and print view', () => {
+    const coloredEvents = [
+      { id: 1, title: 'School holiday', starts_at: '2026-05-08T10:00:00', assigned_to: [10], color: '#759c5d' },
+      { id: 2, title: 'Mia training', starts_at: '2026-05-08T17:00:00', assigned_to: [10] },
+      { id: 3, title: 'Family dinner', starts_at: '2026-05-08T19:00:00' },
+    ];
+    mockAppState = baseApp({
+      messages: glanceMessages,
+      members: [{ user_id: 10, display_name: 'Mia', color: '#06b6d4' }],
+      events: coloredEvents,
+    });
+
+    const { container } = render(
+      <WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={coloredEvents} initialMeals={[]} />,
+    );
+
+    const friday = day(/Friday, May 8/);
+    const printed = within(container.querySelector('.weekly-plan-grid'));
+    for (const [title, expected] of [
+      ['School holiday', '#759c5d'],
+      ['Mia training', '#06b6d4'],
+      ['Family dinner', '#79529e'],
+    ]) {
+      expect(friday.getByRole('button', { name: new RegExp(title) }).closest('.week-entry-events').style.getPropertyValue('--event-color')).toBe(expected);
+      expect(printed.getByRole('button', { name: new RegExp(title) }).closest('.weekly-plan-item-events').style.getPropertyValue('--event-color')).toBe(expected);
+    }
   });
 });
 

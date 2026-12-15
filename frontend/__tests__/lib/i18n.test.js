@@ -396,6 +396,15 @@ describe('tc() counted texts (#539)', () => {
     expect(tc(cs, 'display.stage.in_days', 7)).toBe('za 7 dní');
   });
 
+  it.each([
+    ['hr', 21, '21 sastojak'],
+    ['lt', 21, '21 ingredientas'],
+    ['lv', 21, '21 sastāvdaļa'],
+    ['sl', 101, '101 sestavina'],
+  ])('keeps the real count when %s selects _one for %i', (lang, count, expected) => {
+    expect(tc(buildMessages(lang), 'module.meal_plans.ingredients_summary', count)).toBe(expected);
+  });
+
   it('keeps the singular of counted texts in every language that needs one', () => {
     const counted = [
       'module.responsive.entries',
@@ -405,8 +414,10 @@ describe('tc() counted texts (#539)', () => {
       'module.calendar.import_success',
       'module.dashboard.quick_capture_inbox_count',
       'module.meal_plans.ingredients_summary',
+      'module.meal_plans.week_ingredients_count',
       'module.recipes.ingredients_summary',
       'module.recipes.servings_count',
+      'module.shopping.visual.0_artikel_fehlen_noch',
       'admin_layout_member_count',
       'display.stage.in_days',
     ];

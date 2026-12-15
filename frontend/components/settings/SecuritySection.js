@@ -7,7 +7,7 @@ import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 
 export default function SecuritySection() {
-  const { messages } = useApp();
+  const { messages, logout } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -74,10 +74,8 @@ export default function SecuritySection() {
       return;
     }
 
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
     toastSuccess(t(messages, 'password_changed'));
+    logout({ sessionEnded: true });
   }
 
   const disabled = submitting || !oldPassword || !newPassword || !confirmPassword;

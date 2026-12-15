@@ -581,4 +581,31 @@ describe('NotificationCenter "Don\'t remind me"', () => {
 
     expect(screen.queryByRole('button', { name: "Don't remind me" })).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['event_assigned', `/calendar?event=42&family=1&at=${AT}`, false],
+    ['event_reminder', `/calendar?event=42&family=1&at=${AT}&repeats=1`, true],
+  ])('hands off %s links to AppShell via setPendingEventLink', (type, link, repeats) => {
+    const setActiveView = jest.fn();
+    const setPendingEventLink = jest.fn();
+    renderCenter({ setActiveView, setPendingEventLink, notifications: [notif(11, { type, title: 'Zahnarzt Mia', link })] });
+
+    fireEvent.click(screen.getByRole('button', { name: /Zahnarzt Mia/i }));
+    expect(setPendingEventLink).toHaveBeenCalledWith({ eventId: 42, familyId: 1, at: AT, repeats, choose: false });
+    expect(setActiveView).not.toHaveBeenCalled();
+  });
+
+  it('reports an unresolved legacy event assignment instead of jumping blindly', () => {
+    const setActiveView = jest.fn();
+    const setPendingEventLink = jest.fn();
+    renderCenter({
+      setActiveView, setPendingEventLink,
+      notifications: [notif(12, { type: 'event_assigned', title: 'Old Dentist', link: '/calendar?event=42' })],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Old Dentist/i }));
+    expect(mockToastError).toHaveBeenCalledWith('Event not found');
+    expect(setPendingEventLink).not.toHaveBeenCalled();
+    expect(setActiveView).not.toHaveBeenCalled();
+  });
 });

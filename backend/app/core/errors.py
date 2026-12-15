@@ -84,12 +84,14 @@ EVENT_NOT_FOUND = "EVENT_NOT_FOUND"
 END_BEFORE_START = "END_BEFORE_START"
 EVENT_REMINDER_CREATOR_ONLY = "EVENT_REMINDER_CREATOR_ONLY"
 EVENT_OCCURRENCE_NOT_FOUND = "EVENT_OCCURRENCE_NOT_FOUND"
+EVENT_EXTERNAL_READONLY = "EVENT_EXTERNAL_READONLY"
 
 # ── Birthdays ─────────────────────────────────────────────────
 BIRTHDAY_NOT_FOUND = "BIRTHDAY_NOT_FOUND"
 INVALID_MONTH = "INVALID_MONTH"
 INVALID_DAY = "INVALID_DAY"
 INVALID_YEAR = "INVALID_YEAR"
+INVALID_BIRTHDAY = "INVALID_BIRTHDAY"
 
 # ── API Tokens ────────────────────────────────────────────────
 API_TOKEN_NOT_FOUND = "API_TOKEN_NOT_FOUND"
@@ -113,6 +115,7 @@ SETUP_RESTORE_UPLOAD_TOO_LARGE = "SETUP_RESTORE_UPLOAD_TOO_LARGE"
 # ── Contacts ─────────────────────────────────────────────────
 CONTACT_NOT_FOUND = "CONTACT_NOT_FOUND"
 CSV_MISSING_COLUMN = "CSV_MISSING_COLUMN"
+CSV_TOO_MANY_ROWS = "CSV_TOO_MANY_ROWS"
 
 # ── Notifications ─────────────────────────────────────────────
 NOTIFICATION_NOT_FOUND = "NOTIFICATION_NOT_FOUND"
@@ -255,10 +258,12 @@ _DEFAULT_MESSAGES: dict[str, str] = {
     END_BEFORE_START: "End must be after start",
     EVENT_REMINDER_CREATOR_ONLY: "Only the person who created this event can change who is reminded",
     EVENT_OCCURRENCE_NOT_FOUND: "The event has no occurrence at that time",
+    EVENT_EXTERNAL_READONLY: "External calendar events can only change local assignment or reminder settings",
     BIRTHDAY_NOT_FOUND: "Birthday not found",
     INVALID_MONTH: "Month must be between 1 and 12",
     INVALID_DAY: "Day must be between 1 and 31",
     INVALID_YEAR: "Year must be between 1900 and next year",
+    INVALID_BIRTHDAY: "Birthday is not a valid calendar date",
     API_TOKEN_NOT_FOUND: "Token not found",
     API_TOKEN_NO_ACCESS: "No access to this token",
     INVALID_SCOPES: "Invalid scopes: {scopes}",
@@ -275,6 +280,7 @@ _DEFAULT_MESSAGES: dict[str, str] = {
     SETUP_RESTORE_UPLOAD_TOO_LARGE: "Setup restore archive is too large.",
     CONTACT_NOT_FOUND: "Contact not found",
     CSV_MISSING_COLUMN: "CSV requires at least the column full_name",
+    CSV_TOO_MANY_ROWS: "No contacts were saved. Please import at most {limit} contacts at once.",
     NOTIFICATION_NOT_FOUND: "Notification not found",
     UNKNOWN_NAV_KEYS: "Unknown nav keys: {keys}",
     UNKNOWN_AREAS: "These areas cannot be hidden: {keys}",

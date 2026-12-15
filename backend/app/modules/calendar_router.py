@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta
 import logging
+import re
 from typing import Callable, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core import cache
@@ -19,19 +21,37 @@ from app.core.calendar_subscriptions import (
     validate_subscription_url,
 )
 from app.core.deps import current_user, current_user_via_token_param, ensure_adult, ensure_family_membership
-from app.core.ics_utils import _all_day_end, events_to_ics, ics_to_event_dicts
+from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, _all_day_end, default_ical_uid, events_to_ics, ics_to_event_dicts
 from app.core.notification_preferences import should_push_notification_type
 from app.core.push import send_push_for_user
-from app.core.recurrence import VALID_RECURRENCES, WEEKLY_RECURRENCES, family_occurrences, normalize_weekdays
+from app.core.recurrence import (
+    VALID_RECURRENCES,
+    WEEKLY_RECURRENCES,
+    family_occurrences,
+    find_occurrence,
+    normalize_weekdays,
+    resolved_event_color,
+    with_subscription_color,
+)
 from app.core.scopes import require_scope
 from app.core.webhooks import dispatch_webhook_event
 from app.database import get_db
 from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync, Membership, Notification, NotificationPreference, User
-from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, CalendarEventCreate, CalendarEventResponse, CalendarEventUpdate, CalendarIcsImport, CalendarIcsSubscribe, CalendarSubscriptionCreate, CalendarSubscriptionResponse, EventReminderMuteRequest, EventReminderMuteResponse, PaginatedCalendarEvents
-from app.core.errors import error_detail, EVENT_NOT_FOUND, EVENT_REMINDER_CREATOR_ONLY, END_BEFORE_START, INVALID_RECURRENCE
+from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, CalendarEventCreate, CalendarEventResponse, CalendarEventUpdate, CalendarIcsImport, CalendarIcsSubscribe, CalendarSubscriptionCreate, CalendarSubscriptionResponse, CalendarSubscriptionUpdate, EventReminderMuteRequest, EventReminderMuteResponse, PaginatedCalendarEvents
+from app.core.errors import (
+    ASSIGNEE_NOT_FAMILY_MEMBER,
+    END_BEFORE_START,
+    EVENT_EXTERNAL_READONLY,
+    EVENT_NOT_FOUND,
+    EVENT_OCCURRENCE_NOT_FOUND,
+    EVENT_REMINDER_CREATOR_ONLY,
+    INVALID_RECURRENCE,
+    error_detail,
+)
 from app.core.event_reminders import (
     ReminderMuteError,
     clear_reminder_mute,
+    event_link,
     reminder_mute_states,
     reminder_settings_row,
     series_reminder_owners,
@@ -80,7 +100,13 @@ def list_calendar_events(
 
     base = db.query(CalendarEvent).filter(CalendarEvent.family_id == family_id)
     total = base.count()
-    rows = base.order_by(CalendarEvent.starts_at.asc()).offset(offset).limit(limit).all()
+    rows = (
+        base.options(with_subscription_color())
+        .order_by(CalendarEvent.starts_at.asc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     owners = series_reminder_owners(db, rows)
     muted = reminder_mute_states(db, user.id, rows)
     items = [_event_response(row, owners, state) for row, state in zip(rows, muted)]
@@ -93,7 +119,7 @@ def _event_response(
     """The API view of ``event``; a changed occurrence of a series shows the
     series' creator and reminder setting, which are the ones that apply."""
     response = CalendarEventResponse.model_validate(event)
-    update: dict = {"reminder_muted": reminder_muted}
+    update: dict = {"reminder_muted": reminder_muted, "color": resolved_event_color(event)}
     owner = owners.get(event.id)
     if owner is not None:
         update.update(created_by_user_id=owner[0], remind_only_creator=owner[1])
@@ -159,18 +185,7 @@ def _subscription_label(source_name: str | None, source_url: str) -> str:
     return (source_name or "").strip() or hostname_from_url(source_url) or source_url
 
 
-MEANINGFUL_EVENT_ACTIVITY_FIELDS = {
-    "title",
-    "location",
-    "starts_at",
-    "ends_at",
-    "all_day",
-    "recurrence",
-    "recurrence_end",
-    "recurrence_weekdays",
-    "assigned_to",
-    "icon",
-}
+MEANINGFUL_EVENT_ACTIVITY_FIELDS = {"title", *EVENT_SCHEDULE_FIELDS, "assigned_to", "icon"}
 
 
 def _calendar_event_snapshot(event: CalendarEvent) -> dict:
@@ -217,6 +232,14 @@ SUBSCRIPTION_SKIP_ERROR = "VEVENT UID already exists as a non-subscription or di
 IMPORT_SKIP_ERROR = "VEVENT UID already exists as a non-imported event; skipped to avoid overwriting a local or synced event"
 
 
+def _matches_local_export(local: CalendarEvent, event_dict: dict) -> bool:
+    if local.title.strip() != event_dict["title"] or local.all_day != event_dict["all_day"]:
+        return False
+    if local.all_day:
+        return local.starts_at.date() == event_dict["starts_at"].date()
+    return local.starts_at.replace(microsecond=0) == event_dict["starts_at"]
+
+
 def _find_ics_event(db: Session, family_id: int, event_dict: dict) -> tuple[Optional[CalendarEvent], Optional[CalendarEvent]]:
     """Return the row a parsed VEVENT would update and the row deciding who owns it.
 
@@ -234,7 +257,23 @@ def _find_ics_event(db: Session, family_id: int, event_dict: dict) -> tuple[Opti
     )
     if recurrence_id is None:
         existing = by_uid.filter(CalendarEvent.recurrence_id.is_(None)).first()
-        return existing, existing
+        if existing is not None or event_dict.get("source_type") != "import":
+            return existing, existing
+        match = re.fullmatch(r"tribu-event-([1-9][0-9]{0,9})@tribu\.local", ical_uid)
+        if not match or (local_id := int(match.group(1))) > 2_147_483_647:
+            return None, None
+        local = db.query(CalendarEvent).filter(
+            CalendarEvent.id == local_id,
+            CalendarEvent.family_id == family_id,
+            CalendarEvent.source_type == "local",
+            CalendarEvent.ical_uid.is_(None),
+            CalendarEvent.recurrence_id.is_(None),
+        ).first()
+        if local is None:
+            return None, None
+        # Returning (local, None) counts an unchanged re-import as an update while
+        # _apply_ics_events skips writing import fields onto the local row.
+        return (local, None) if _matches_local_export(local, event_dict) else (None, local)
     existing = by_uid.filter(CalendarEvent.recurrence_id == recurrence_id).first()
     if existing is not None:
         return existing, existing
@@ -272,19 +311,21 @@ def _apply_ics_events(
             })
             continue
         if existing is not None:
-            for key, value in event_dict.items():
-                if key in {"imported_at", "created_by_user_id"}:
-                    continue
-                setattr(existing, key, value)
+            if existing.source_type != "local":
+                for key, value in event_dict.items():
+                    if key in {"imported_at", "created_by_user_id"}:
+                        continue
+                    setattr(existing, key, value)
             updated += 1
         else:
             if owner is not None and event_dict.get("recurrence_id") is not None:
                 # A new changed occurrence is part of the series' event:
-                # it keeps the series' creator and who is reminded.
+                # it keeps the series' creator, assignment and who is reminded.
                 event_dict = {
                     **event_dict,
                     "created_by_user_id": owner.created_by_user_id,
                     "remind_only_creator": owner.remind_only_creator,
+                    "assigned_to": owner.assigned_to,
                 }
             db.add(CalendarEvent(**event_dict))
             created += 1
@@ -322,6 +363,7 @@ def _subscription_response(subscription: CalendarSubscription) -> CalendarSubscr
         family_id=subscription.family_id,
         name=subscription.name,
         source_url=subscription.source_url,
+        color=subscription.color,
         status=subscription.status,
         last_synced_at=subscription.last_synced_at,
         last_sync_status=subscription.last_sync_status,
@@ -341,6 +383,7 @@ def _refresh_calendar_subscription(
     *,
     subscription: CalendarSubscription,
     user_id: int,
+    invalidate_dashboard: bool = False,
 ) -> tuple[int, int, int, list[dict]]:
     """Fetch the feed and store its events.
 
@@ -424,7 +467,7 @@ def _refresh_calendar_subscription(
     ))
     db.commit()
     db.refresh(subscription)
-    if created or updated or removed:
+    if invalidate_dashboard or created or updated or removed:
         cache.invalidate_pattern(f"tribu:dashboard:{subscription.family_id}:*")
     return created, updated, skipped, errors
 
@@ -693,6 +736,14 @@ def list_calendar_subscriptions(
     return [_subscription_response(subscription) for subscription in subscriptions]
 
 
+def _require_managed_subscription(db: Session, subscription_id: int, user_id: int) -> CalendarSubscription:
+    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
+    if not subscription:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    ensure_adult(db, user_id, subscription.family_id)
+    return subscription
+
+
 @router.post(
     "/subscriptions",
     response_model=CalendarSubscriptionResponse,
@@ -719,21 +770,53 @@ def create_calendar_subscription(
         )
         .first()
     )
+    color_changed = False
     if subscription:
         subscription.name = _subscription_label(payload.source_name or subscription.name, normalized_url)
         subscription.status = "active"
+        if "color" in payload.model_fields_set and subscription.color != payload.color:
+            subscription.color = payload.color
+            color_changed = True
         subscription.updated_at = utcnow()
     else:
         subscription = CalendarSubscription(
             family_id=payload.family_id,
             name=_subscription_label(payload.source_name, normalized_url),
             source_url=normalized_url,
+            color=payload.color,
             status="active",
             created_by_user_id=user.id,
         )
         db.add(subscription)
     db.commit()
-    _refresh_calendar_subscription(db, subscription=subscription, user_id=user.id)
+    _refresh_calendar_subscription(
+        db,
+        subscription=subscription,
+        user_id=user.id,
+        invalidate_dashboard=color_changed,
+    )
+    return _subscription_response(subscription)
+
+
+@router.patch(
+    "/subscriptions/{subscription_id}",
+    response_model=CalendarSubscriptionResponse,
+    summary="Update a managed calendar subscription",
+    description="Update settings (such as display color) of a stored external ICS feed without refetching it. Adult only. Scope: `calendar:write`.",
+    responses={**NOT_FOUND_RESPONSE},
+)
+def update_calendar_subscription(
+    subscription_id: int,
+    payload: CalendarSubscriptionUpdate,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    _scope=require_scope("calendar:write"),
+):
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
+    if subscription.color != payload.color:
+        subscription.color = payload.color
+        db.commit()
+        cache.invalidate_pattern(f"tribu:dashboard:{subscription.family_id}:*")
     return _subscription_response(subscription)
 
 
@@ -750,10 +833,7 @@ def refresh_calendar_subscription(
     db: Session = Depends(get_db),
     _scope=require_scope("calendar:write"),
 ):
-    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
-    if not subscription:
-        raise HTTPException(status_code=404, detail="Subscription not found")
-    ensure_adult(db, user.id, subscription.family_id)
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
     _refresh_calendar_subscription(db, subscription=subscription, user_id=user.id)
     return _subscription_response(subscription)
 
@@ -770,14 +850,12 @@ def delete_calendar_subscription(
     db: Session = Depends(get_db),
     _scope=require_scope("calendar:write"),
 ):
-    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
-    if not subscription:
-        raise HTTPException(status_code=404, detail="Subscription not found")
-    ensure_adult(db, user.id, subscription.family_id)
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
     family_id = subscription.family_id
     db.query(CalendarEvent).filter(CalendarEvent.subscription_id == subscription.id).update({CalendarEvent.subscription_id: None})
     db.delete(subscription)
     db.commit()
+    cache.invalidate_pattern(f"tribu:dashboard:{family_id}:*")
     return {"status": "deleted", "subscription_id": subscription_id, "family_id": family_id}
 
 
@@ -845,11 +923,31 @@ def create_calendar_event(
     return event
 
 
+_EXTERNAL_EVENT_PATCH_FIELDS = frozenset({"assigned_to", "remind_only_creator"})
+
+
+def _ensure_series_uid(db: Session, series: CalendarEvent) -> str:
+    """Stable fallback UID for a local series, or a unique variant if already taken in the family."""
+    if series.ical_uid:
+        return series.ical_uid
+    uid = default_ical_uid(series.id)
+    taken = db.query(CalendarEvent.id).filter(
+        CalendarEvent.family_id == series.family_id,
+        CalendarEvent.ical_uid == uid,
+        CalendarEvent.id != series.id,
+    ).first()
+    return f"tribu-event-{series.id}-{uuid4().hex[:8]}@tribu.local" if taken else uid
+
+
 @router.patch(
     "/events/{event_id}",
     response_model=CalendarEventResponse,
     summary="Update a calendar event",
-    description="Partially update an existing calendar event. Adult only. Scope: `calendar:write`.",
+    description=(
+        "Partially update an existing calendar event or a single occurrence of a local recurring series via "
+        "`occurrence_start` (external feed/imported events only allow `assigned_to` and `remind_only_creator`). "
+        "Adult only. Scope: `calendar:write`."
+    ),
     response_description="The updated calendar event",
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -865,9 +963,61 @@ def update_calendar_event(
         raise HTTPException(status_code=404, detail=error_detail(EVENT_NOT_FOUND))
 
     ensure_adult(db, user.id, event.family_id)
-    if payload.remind_only_creator is not None:
+    is_occurrence_patch = payload.occurrence_start is not None
+    is_exception = event.recurrence_id is not None and not event.recurrence
+    if event.source_type in EXTERNAL_EVENT_SOURCES and payload.model_fields_set - _EXTERNAL_EVENT_PATCH_FIELDS:
+        raise HTTPException(status_code=400, detail=error_detail(EVENT_EXTERNAL_READONLY))
+    if (
+        (event.source_type in EXTERNAL_EVENT_SOURCES or is_occurrence_patch or is_exception)
+        and isinstance(payload.assigned_to, list)
+        and (set(payload.assigned_to) - _assigned_user_ids(db, event.family_id, "all"))
+    ):
+        raise HTTPException(status_code=400, detail=error_detail(ASSIGNEE_NOT_FAMILY_MEMBER))
+
+    if (is_occurrence_patch or is_exception) and (
+        bool(payload.recurrence)
+        or payload.recurrence_end is not None
+        or bool(payload.recurrence_weekdays)
+        or (payload.all_day is not None and payload.all_day != bool(event.all_day))
+    ):
+        raise HTTPException(status_code=400, detail=error_detail(INVALID_RECURRENCE, recurrence=payload.recurrence or "all_day"))
+
+    series = None
+    if is_occurrence_patch:
+        occurrence = (
+            find_occurrence(db, event, to_local_wall_naive(payload.occurrence_start))
+            if event.recurrence_id is None
+            else None
+        )
+        if occurrence is None:
+            raise HTTPException(status_code=400, detail=error_detail(EVENT_OCCURRENCE_NOT_FOUND))
+        if payload.remind_only_creator is not None and payload.remind_only_creator != bool(event.remind_only_creator):
+            status = 403 if event.created_by_user_id != user.id else 400
+            raise HTTPException(status_code=status, detail=error_detail(EVENT_REMINDER_CREATOR_ONLY))
+        series = event
+        event = CalendarEvent(
+            family_id=series.family_id,
+            title=series.title,
+            description=series.description,
+            location=series.location,
+            starts_at=occurrence["starts_at"],
+            ends_at=occurrence["ends_at"],
+            all_day=series.all_day,
+            assigned_to=series.assigned_to,
+            color=series.color,
+            category=series.category,
+            icon=series.icon,
+            created_by_user_id=series.created_by_user_id,
+            remind_only_creator=bool(series.remind_only_creator),
+            ical_uid=_ensure_series_uid(db, series),
+            recurrence_id=occurrence["starts_at"].replace(microsecond=0, tzinfo=None),
+        )
+    elif payload.remind_only_creator is not None:
         _set_remind_only_creator(db, event, payload.remind_only_creator, user)
+
     before = _calendar_event_snapshot(event)
+    old_assigned = event.assigned_to
+    original_duration = (event.ends_at - event.starts_at) if is_occurrence_patch and event.ends_at else None
 
     if payload.title is not None:
         event.title = payload.title
@@ -877,6 +1027,8 @@ def update_calendar_event(
         event.location = (payload.location or "").strip() or None
     if payload.starts_at is not None:
         event.starts_at = to_local_wall_naive(payload.starts_at)
+        if original_duration is not None and "ends_at" not in payload.model_fields_set:
+            event.ends_at = event.starts_at + original_duration
     if "ends_at" in payload.model_fields_set:
         event.ends_at = to_local_wall_naive(payload.ends_at)
     if payload.all_day is not None:
@@ -894,15 +1046,13 @@ def update_calendar_event(
         event.recurrence_end = to_local_wall_naive(payload.recurrence_end)
     if "recurrence_weekdays" in payload.model_fields_set:
         event.recurrence_weekdays = payload.recurrence_weekdays
-    event.recurrence_weekdays = (
-        normalize_weekdays(event.recurrence_weekdays, event.starts_at) if event.recurrence in WEEKLY_RECURRENCES else None
-    )
+    if event.source_type not in EXTERNAL_EVENT_SOURCES:
+        event.recurrence_weekdays = (
+            normalize_weekdays(event.recurrence_weekdays, event.starts_at) if event.recurrence in WEEKLY_RECURRENCES else None
+        )
 
     if payload.assigned_to is not None:
-        old_assigned = event.assigned_to
         event.assigned_to = payload.assigned_to
-        if payload.assigned_to != old_assigned:
-            _create_assignment_notifications(db, event, user.id, previously_assigned=old_assigned)
     if payload.color is not None:
         event.color = payload.color or None
     if payload.category is not None:
@@ -912,6 +1062,18 @@ def update_calendar_event(
 
     if event.ends_at and event.ends_at < event.starts_at:
         raise HTTPException(status_code=400, detail=error_detail(END_BEFORE_START))
+
+    if series is not None:
+        series.ical_uid = event.ical_uid
+        db.add(event)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=409, detail=error_detail(EVENT_OCCURRENCE_NOT_FOUND))
+
+    if payload.assigned_to is not None and payload.assigned_to != old_assigned:
+        _create_assignment_notifications(db, event, user.id, previously_assigned=old_assigned)
 
     if _calendar_event_snapshot(event) != before:
         _record_calendar_activity(db, event=event, user=user, action="updated")
@@ -1130,7 +1292,7 @@ def _create_assignment_notifications(db: Session, event: CalendarEvent, actor_us
             type="event_assigned",
             title=event.title,
             body=None,
-            link=f"/calendar?event={event.id}",
+            link=event_link(event.id, event.family_id, event.starts_at),
             expires_at=expires_at,
         )
         db.add(notification)
