@@ -1952,6 +1952,7 @@ class TokenTransactionResponse(BaseModel):
     status: str
     note: Optional[str]
     source_task_id: Optional[int]
+    source_task_title: Optional[str] = None
     source_reward_id: Optional[int]
     source_rule_id: Optional[int]
     confirmed_by_user_id: Optional[int]

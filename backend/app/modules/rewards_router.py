@@ -1,20 +1,20 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import case, func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, with_expression
 
 from app.core import cache
 from app.core.deps import current_user, ensure_adult, ensure_family_membership
 from app.core.notification_preferences import should_push_notification_type
 from app.core.push import send_push_for_user
 from app.core.reminder_text import reminder_text, user_language
-from app.core.scopes import require_scope
+from app.core.scopes import has_scope, require_scope
 from app.core.utils import utcnow
 from app.database import get_db
 from app.models import (
     EarningRule, Membership, Notification, NotificationPreference, Praise, Reward,
-    RewardCurrency, TokenTransaction, User,
+    RewardCurrency, Task, TokenTransaction, User,
 )
 from app.schemas import (
     BalancesResponse, EarningRuleCreate, EarningRuleResponse, EarningRuleUpdate,
@@ -361,6 +361,7 @@ def delete_reward(
 
 @router.get("/transactions", response_model=PaginatedTransactions)
 def list_transactions(
+    request: Request,
     family_id: int = Query(...),
     user_id: int = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -377,7 +378,16 @@ def list_transactions(
     elif user_id:
         query = query.filter(TokenTransaction.user_id == user_id)
     total = query.count()
-    items = query.order_by(TokenTransaction.created_at.desc()).offset(offset).limit(limit).all()
+    items_query = query
+    pat_scopes = getattr(request.state, "pat_scopes", None)
+    if pat_scopes is None or has_scope(pat_scopes, "tasks:read"):
+        task_filters = [Task.family_id == family_id]
+        if not membership.is_adult:
+            task_filters.append(Task.assigned_to_user_id == user.id)
+        items_query = items_query.outerjoin(
+            TokenTransaction.source_task.and_(*task_filters),
+        ).options(with_expression(TokenTransaction.source_task_title, Task.title))
+    items = items_query.order_by(TokenTransaction.created_at.desc()).offset(offset).limit(limit).all()
     return PaginatedTransactions(items=items, total=total, offset=offset, limit=limit)
 
 
