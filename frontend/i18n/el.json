@@ -1071,7 +1071,7 @@
   "module.calendar.preview_subscription_submit": "Προεπισκόπηση ροής",
   "module.calendar.preview_success": "Προεπισκόπηση: θα δημιουργούσε το {created}, θα ενημερωθεί το {updated}, θα παραβλεφθεί το {skipped}. Δεν υπάρχουν ακόμη αλλαγές στο ημερολόγιο.",
   "module.calendar.preview_error": "Η προεπισκόπηση απέτυχε",
-  "module.calendar.subscription_hint": "Επικολλήστε μια εξωτερική ροή ICS URL για μη αυτόματη εγγραφή ή ανανέωση. Το Tribu το ανακτά μόνο όταν πατήσετε αυτό το κουμπί. δεν είναι φόντο ή αμφίδρομος συγχρονισμός.",
+  "module.calendar.subscription_hint": "Επικολλήστε τη διεύθυνση URL μιας εξωτερικής ροής ICS για εγγραφή. Το Tribu ενημερώνει αυτόματα τις συνδρομές ημερολογίου κάθε 6 ώρες. Μπορείτε επίσης να ενημερώσετε τη συνδρομή σας χειροκίνητα. Η πρόσβαση είναι μόνο για ανάγνωση, χωρίς αμφίδρομο συγχρονισμό.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Όνομα ροής (προαιρετικό)",
   "module.calendar.subscription_submit": "Εγγραφή / ανανέωση ροής",

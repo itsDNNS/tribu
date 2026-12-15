@@ -1071,7 +1071,7 @@
   "module.calendar.preview_subscription_submit": "Voo eelvaade",
   "module.calendar.preview_success": "Eelvaade: loob {created}, värskendab {updated}, jätab {skipped} vahele. Kalendrimuudatusi pole veel tehtud.",
   "module.calendar.preview_error": "Eelvaade ebaõnnestus",
-  "module.calendar.subscription_hint": "Kleepige väline ICS voog URL, et seda käsitsi tellida või värskendada. Tribu toob selle ainult siis, kui vajutate seda nuppu; see ei ole taust ega kahesuunaline sünkroonimine.",
+  "module.calendar.subscription_hint": "Tellimiseks kleepige välise ICS-voo URL. Tribu värskendab kalendritellimusi automaatselt iga 6 tunni järel. Saate oma tellimust värskendada ka käsitsi. Juurdepääs on ainult lugemiseks, ilma kahesuunalise sünkroonimiseta.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Voo nimi (valikuline)",
   "module.calendar.subscription_submit": "Telli / värskenda voogu",

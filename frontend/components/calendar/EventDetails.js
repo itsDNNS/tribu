@@ -2,7 +2,7 @@ import { CalendarDays, MapPin, Users } from "lucide-react";
 import { t } from "../../lib/i18n";
 import { parseDate } from "../../lib/helpers";
 import MemberAvatar from "../MemberAvatar";
-import { mapsLinksForLocation } from "./CalendarHelpers";
+import { eventSourceMeta, isExternalEvent, mapsLinksForLocation } from "./CalendarHelpers";
 import EventReminderControl from "./EventReminderControl";
 import { showsReminderControl } from "../../lib/reminderMute";
 
@@ -10,10 +10,9 @@ export const calendarDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export const isReadonlyEvent = (event) =>
-  event._isBirthday || ["import", "subscription"].includes(event.source_type);
+  event._isBirthday || isExternalEvent(event);
 
 const dateKey = calendarDateKey;
-const readonly = isReadonlyEvent;
 
 // "A family moment": date and time, people, place, my reminder and notes.
 // The calendar adds edit and delete; Today shows it with a way into the
@@ -51,6 +50,7 @@ export default function EventDetails({
       ? new Date(new Date(event.ends_at).getTime() - 1)
       : null;
   const mapLinks = mapsLinksForLocation(event.location);
+  const source = eventSourceMeta(event, messages);
   return (
     <>
       <h3 className="tc-detail-title">{event.title}</h3>
@@ -124,10 +124,14 @@ export default function EventDetails({
       {event.description && (
         <p className="tc-detail-description">{event.description}</p>
       )}
-      {readonly(event) && !event._isBirthday && (
-        <p className="tc-form-hint">
-          {t(messages, "module.calendar.source_readonly_hint")}
-        </p>
+      {source && (
+        <div className="tc-detail-line">
+          <source.Icon size={20} aria-hidden="true" />
+          <div>
+            <strong className="tc-detail-source">{source.label}</strong>
+            <p>{t(messages, "module.calendar.source_readonly_hint")}</p>
+          </div>
+        </div>
       )}
     </>
   );

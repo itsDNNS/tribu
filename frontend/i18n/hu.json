@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Hírcsatorna előnézete",
   "module.calendar.preview_success": "Előnézet: {created} létrehozása, {updated} frissítése, {skipped} kihagyása. Még nincsenek naptári változások.",
   "module.calendar.preview_error": "Az előnézet nem sikerült",
-  "module.calendar.subscription_hint": "Illesszen be egy külső ICS URL hírcsatornát a manuális előfizetéshez vagy frissítéshez. A Tribu csak akkor tölti le, ha megnyomja ezt a gombot; ez nem háttér vagy kétirányú szinkronizálás.",
+  "module.calendar.subscription_hint": "Illessze be egy külső ICS-hírcsatorna URL-címét az előfizetéshez. A Tribu 6 óránként automatikusan frissíti a naptárelőfizetéseket. Előfizetését manuálisan is frissítheti. A hozzáférés csak olvasható, kétirányú szinkronizálás nincs.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Hírcsatorna neve (nem kötelező)",
   "module.calendar.subscription_submit": "Feliratkozás / hírfolyam frissítése",

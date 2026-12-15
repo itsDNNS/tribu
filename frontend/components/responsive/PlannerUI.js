@@ -5,6 +5,7 @@ import {
   calendarEventStyle,
 } from '../../lib/calendar-colors';
 import MemberAvatar from '../MemberAvatar';
+import { eventSourceMeta } from '../calendar/CalendarHelpers';
 
 export const dateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -143,6 +144,7 @@ export function EventCard({
   onOpen,
 }) {
   const people = participants(event);
+  const source = eventSourceMeta(event, messages);
   return (
     <article
       className="ui-event-card"
@@ -166,6 +168,12 @@ export function EventCard({
           <span className="ui-event-location">
             <MapPin size={13} />
             {event.location}
+          </span>
+        )}
+        {source && (
+          <span className="ui-event-location">
+            <source.Icon size={13} aria-hidden="true" />
+            {source.label}
           </span>
         )}
         <span className="ui-event-people">

@@ -1070,7 +1070,7 @@
   "module.calendar.preview_subscription_submit": "Pregled feeda",
   "module.calendar.preview_success": "Pregled: stvorio bi {created}, ažurirao {updated}, preskočio {skipped}. Još nema promjena kalendara.",
   "module.calendar.preview_error": "Pregled nije uspio",
-  "module.calendar.subscription_hint": "Zalijepite vanjski ICS feed URL da biste se ručno pretplatili ili ga osvježili. Tribu ga dohvaća samo kada pritisnete ovaj gumb; to nije pozadinska ili dvosmjerna sinkronizacija.",
+  "module.calendar.subscription_hint": "Zalijepite URL vanjskog ICS feeda za pretplatu. Tribu automatski osvježava kalendarske pretplate svakih 6 sati. Pretplatu možete osvježiti i ručno. Pristup je samo za čitanje, bez dvosmjerne sinkronizacije.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Naziv feeda (neobavezno)",
   "module.calendar.subscription_submit": "Pretplatite se / osvježite feed",

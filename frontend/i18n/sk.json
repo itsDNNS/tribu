@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Ukážka informačného kanála",
   "module.calendar.preview_success": "Náhľad: vytvorí sa {created}, aktualizuje sa {updated}, preskočí sa {skipped}. Zatiaľ žiadne zmeny v kalendári.",
   "module.calendar.preview_error": "Ukážka zlyhala",
-  "module.calendar.subscription_hint": "Prilepením externého informačného kanála ICS URL ho manuálne prihláste alebo obnovte. Tribu ho vyvolá iba po stlačení tohto tlačidla; nejde o synchronizáciu na pozadí ani obojsmernú synchronizáciu.",
+  "module.calendar.subscription_hint": "Vložte adresu URL externého ICS kanála na prihlásenie na odber. Tribu automaticky obnovuje odbery kalendárov každých 6 hodín. Odber môžete obnoviť aj ručne. Prístup je len na čítanie, bez obojsmernej synchronizácie.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Názov informačného kanála (voliteľné)",
   "module.calendar.subscription_submit": "Prihlásiť sa na odber/obnoviť informačný kanál",

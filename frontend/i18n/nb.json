@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Forhåndsvis feed",
   "module.calendar.preview_success": "Forhåndsvisning: ville opprette {created}, oppdatere {updated}, hoppe over {skipped}. Ingen kalenderendringer ennå.",
   "module.calendar.preview_error": "Forhåndsvisning mislyktes",
-  "module.calendar.subscription_hint": "Lim inn en ekstern ICS-feed URL for å abonnere eller oppdatere den manuelt. Tribu henter den bare når du trykker på denne knappen; det er ikke bakgrunns- eller toveissynkronisering.",
+  "module.calendar.subscription_hint": "Lim inn URL-en til en ekstern ICS-feed for å abonnere. Tribu oppdaterer kalenderabonnementer automatisk hver 6. time. Du kan også oppdatere abonnementet ditt manuelt. Tilgangen er skrivebeskyttet, uten toveissynkronisering.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Feednavn (valgfritt)",
   "module.calendar.subscription_submit": "Abonner / oppdater feed",

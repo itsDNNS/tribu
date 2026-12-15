@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Fotha réamhamharc",
   "module.calendar.preview_success": "Réamhamharc: chruthódh {created}, nuashonrú {updated}, skip {skipped}. Níl aon athrú ar an bhféilire fós.",
   "module.calendar.preview_error": "Theip ar an réamhamharc",
-  "module.calendar.subscription_hint": "Greamaigh fotha seachtrach ICS URL chun liostáil de láimh nó chun é a athnuachan. Tribu é a fháil ach amháin nuair a bhrúnn tú an cnaipe seo; ní cúlra nó sioncronú déthreo é.",
+  "module.calendar.subscription_hint": "Greamaigh URL fotha ICS seachtrach chun liostáil leis. Déanann Tribu síntiúis fhéilire a athnuachan go huathoibríoch gach 6 uair an chloig. Is féidir leat do shíntiús a athnuachan de láimh freisin. Ní féidir ach an féilire a léamh. Níl aon sioncronú déthreo ann.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Ainm beatha (roghnach)",
   "module.calendar.subscription_submit": "Liostáil / fotha a athnuachan",

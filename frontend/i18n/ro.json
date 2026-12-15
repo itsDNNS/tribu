@@ -1077,7 +1077,7 @@
   "module.calendar.preview_subscription_submit": "Previzualizează feedul",
   "module.calendar.preview_success": "Previzualizare: ar crea {created}, ar actualiza {updated}, ar omite {skipped}. Încă nu s-a modificat calendarul.",
   "module.calendar.preview_error": "Previzualizarea a eșuat",
-  "module.calendar.subscription_hint": "Lipiți un flux extern ICS URL pentru a vă abona manual sau pentru a-l reîmprospăta. Tribu îl preia numai când apăsați acest buton; nu este sincronizare în fundal sau în două sensuri.",
+  "module.calendar.subscription_hint": "Lipiți adresa URL a unui flux ICS extern pentru a vă abona. Tribu actualizează automat abonamentele de calendar la fiecare 6 ore. Puteți actualiza abonamentul și manual. Accesul este doar pentru citire, fără sincronizare bidirecțională.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Nume feed (opțional)",
   "module.calendar.subscription_submit": "Abonați-vă / reîmprospătați feedul",

@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Преглед на емисия",
   "module.calendar.preview_success": "Визуализация: ще създаде {created}, ще актуализира {updated}, ще пропусне {skipped}. Все още няма промени в календара.",
   "module.calendar.preview_error": "Визуализацията не бе успешна",
-  "module.calendar.subscription_hint": "Поставете външен ICS канал URL, за да се абонирате ръчно или да го опресните. Tribu го извлича само когато натиснете този бутон; не е фонова или двупосочна синхронизация.",
+  "module.calendar.subscription_hint": "Поставете URL адреса на външен ICS канал, за да се абонирате. Tribu обновява календарните абонаменти автоматично на всеки 6 часа. Можете да обновите абонамента си и ръчно. Достъпът е само за четене, без двупосочна синхронизация.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Име на емисията (по избор)",
   "module.calendar.subscription_submit": "Абониране / опресняване на емисия",
