@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, CalendarDays, Check, ChevronDown, CloudOff, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
+import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans } from '../../lib/api';
 import { t, tc } from '../../lib/i18n';
@@ -22,8 +23,13 @@ import { handOff } from '../../lib/viewHandoff';
 
 const DAYS = 7;
 
-function openShopping(setActiveView) {
-  try { sessionStorage.setItem('tribu_shopping_trip', '1'); } catch { /* private mode */ }
+function openShopping(setActiveView, listId = null) {
+  if (listId != null) {
+    try { sessionStorage.removeItem('tribu_shopping_trip'); } catch { /* private mode */ }
+    handOff('tribu_shopping_list', listId);
+  } else {
+    try { sessionStorage.setItem('tribu_shopping_trip', '1'); } catch { /* private mode */ }
+  }
   setActiveView('shopping');
 }
 
@@ -243,10 +249,21 @@ export default function TodayView({ onOpenCapture } = {}) {
   const shoppingCount = countOpenShopping(shoppingLists);
   const shoppingTime = now.getHours() >= 15 || now.getDay() === 6;
   // Someone else out shopping right now (Tribu 2.0, L4).
-  const shopper = (Array.isArray(shoppingLists) ? shoppingLists : [])
-    .map((list) => list?.shopper)
-    .find((entry) => entry && Number(entry.user_id) !== Number(me?.user_id));
-  const showShopping = Boolean(shopper) || (shoppingCount > 0 && shoppingTime);
+  const shopperList = (Array.isArray(shoppingLists) ? shoppingLists : [])
+    .find((list) => list?.shopper && Number(list.shopper.user_id) !== Number(me?.user_id));
+  const shopper = shopperList?.shopper || null;
+  const hasShopper = Boolean(shopper);
+  const refreshLists = !demoMode && !isChild && familyId ? loadShoppingLists : null;
+  useShoppingListRefresh(refreshLists);
+  const minute = Math.floor(now.getTime() / 60000);
+  const lastMinute = useRef(minute);
+  useEffect(() => {
+    if (lastMinute.current === minute) return;
+    lastMinute.current = minute;
+    if (hasShopper && refreshLists && document.visibilityState !== 'hidden') refreshLists()?.catch?.(() => {});
+  }, [minute, hasShopper, refreshLists]);
+
+  const showShopping = hasShopper || (shoppingCount > 0 && shoppingTime);
   const tasksById = new Map(tk.visibleTasks.map((task) => [task.id, task]));
   const canComplete = (task) => !isChild || (me?.user_id != null && String(task.assigned_to_user_id) === String(me.user_id));
   // Tribu 2.0 (K5): an event opens its details over Today.
@@ -336,10 +353,10 @@ export default function TodayView({ onOpenCapture } = {}) {
                   <span className="today-hint-icon" aria-hidden="true"><ShoppingCart size={18} /></span>
                   <span className="today-hint-text">
                     {shopper
-                      ? t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)
+                      ? `${t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)}\u00a0· ${shopperList.name}`
                       : tc(messages, 'module.today.shopping_hint', shoppingCount)}
                   </span>
-                  <button type="button" className="today-hint-action" onClick={() => (shopper ? setActiveView('shopping') : openShopping(setActiveView))}>
+                  <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, shopper ? shopperList.id : null)}>
                     {t(messages, shopper ? 'module.today.shopping_view' : 'module.today.shopping_start')}
                   </button>
                 </div>

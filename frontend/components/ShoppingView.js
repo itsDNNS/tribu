@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Check, X, ShoppingCart, Search, Heart, Coffee, ShoppingBag, House, MoreVertical, Upload, ArrowRight, Grid2X2, List, SlidersHorizontal, CheckCircle, ChevronDown, ArrowUp, ArrowDown, BookOpen, Copy, Download } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useShopping } from '../hooks/useShopping';
+import { useShoppingListRefresh } from '../hooks/useShoppingListRefresh';
 import { useCurrentMinute } from '../hooks/useCurrentMinute';
 import { useToast } from '../contexts/ToastContext';
 import { t } from '../lib/i18n';
@@ -141,6 +142,8 @@ export default function ShoppingView(props) {
     api.apiSetShoppingTrip(tripListId, true);
     return () => { api.apiSetShoppingTrip(tripListId, false); };
   }, [tripListId, demoMode]);
+  const listReady = Boolean(sh.activeListId) || !(sh.shoppingLists?.length);
+  useShoppingListRefresh(!demoMode && familyId && listReady ? sh.loadShoppingLists : null);
   // The shopping mode keeps the screen on, where the browser allows it.
   useEffect(() => {
     if (!trip || !navigator.wakeLock?.request) return undefined;
