@@ -13,6 +13,7 @@ import {
   normalizeStageConfig,
   parseLocal,
   sameDay,
+  shoppingItems,
   soonItems,
   timeline,
   upcomingEvents,
@@ -147,15 +148,19 @@ function CardContent({ card, ctx }) {
     }
     case 'shopping': {
       const shopping = dashboard.shopping || { open_count: 0, lists: [] };
-      const items = shopping.lists.flatMap((list) => list.items).slice(0, 6);
+      const items = shoppingItems(shopping.lists, 6);
+      const ellipsis = { lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
       return (
         <div style={COLUMN}>
           <Label s={s}>{t('display.stage.shopping_title').replace('{count}', shopping.open_count)}</Label>
           <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-            {items.map((item, index) => (
-              <div key={`${item}-${index}`} style={{ display: 'flex', alignItems: 'center', width: '50%', fontSize: 14 * s, marginBottom: 5 * s }}>
-                <div style={{ display: 'flex', width: 12 * s, height: 12 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 3 * s, marginRight: 6 * s }} />
-                {item}
+            {items.map((item) => (
+              <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', width: '50%', paddingRight: 6 * s, marginBottom: 4 * s, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', width: 12 * s, height: 12 * s, marginTop: 2 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 3 * s, marginRight: 6 * s, flexShrink: 0 }} />
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                  <span style={{ ...ellipsis, fontSize: 13 * s }}>{item.label}</span>
+                  {item.listName && <span style={{ ...ellipsis, fontSize: 10 * s }}>{item.listName}</span>}
+                </div>
               </div>
             ))}
           </div>

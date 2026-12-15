@@ -999,7 +999,7 @@ def _seed_stage_family(suffix: str):
     db.flush()
     db.add_all([
         ShoppingItem(list_id=shopping.id, name="Bread", position=2),
-        ShoppingItem(list_id=shopping.id, name="Milk", position=1),
+        ShoppingItem(list_id=shopping.id, name="Milk", spec="2 l", notes="Private note", position=1),
         ShoppingItem(list_id=shopping.id, name="Eggs", position=3, checked=True),
         ShoppingItem(list_id=shopping.id, name="Old", position=4, archived=True),
     ])
@@ -1051,7 +1051,7 @@ class TestStageDashboardData:
         assert [(meal["slot"], meal["meal_name"]) for meal in body["meals"]] == [
             ("morning", "Porridge"), ("evening", "Pumpkin soup"), ("noon", "Pasta"),
         ]
-        assert body["shopping"] == {"open_count": 2, "lists": [{"name": "Groceries", "open_count": 2, "items": ["Milk", "Bread"]}]}
+        assert body["shopping"] == {"open_count": 2, "lists": [{"name": "Groceries", "open_count": 2, "items": ["Milk · 2 l", "Bread"]}]}
 
         routines = {routine["title"]: routine for routine in body["routines"]}
         assert set(routines) == {"Brush teeth", "Pack bag"}
@@ -1074,6 +1074,7 @@ class TestStageDashboardData:
         rendered = resp.text
         assert "@example.com" not in rendered
         assert f'"user_id"' not in rendered
+        assert "Private note" not in rendered
         assert str(child_id) not in json_module.dumps(body["routines"])
 
 

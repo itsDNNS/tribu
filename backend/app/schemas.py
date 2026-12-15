@@ -2608,7 +2608,7 @@ class DisplayMeal(BaseModel):
 class DisplayShoppingList(BaseModel):
     name: str = Field(..., description="List name")
     open_count: int = Field(..., description="Unchecked items on the list")
-    items: list[str] = Field(default_factory=list, description="Names of the first unchecked items")
+    items: list[str] = Field(default_factory=list, description="First unchecked item labels (name and optional spec)")
 
 
 class DisplayShopping(BaseModel):

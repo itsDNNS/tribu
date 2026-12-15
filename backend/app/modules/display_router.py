@@ -640,6 +640,11 @@ def _meals(db: Session, family_id: int, today: date) -> list[DisplayMeal]:
     return [DisplayMeal(plan_date=meal.plan_date, slot=meal.slot, meal_name=meal.meal_name) for meal in rows]
 
 
+def _shopping_item_label(item: ShoppingItem) -> str:
+    spec = (item.spec or "").strip()
+    return f"{item.name} · {spec}" if spec else item.name
+
+
 def _shopping(db: Session, family_id: int) -> DisplayShopping:
     lists: list[DisplayShoppingList] = []
     total = 0
@@ -656,7 +661,7 @@ def _shopping(db: Session, family_id: int) -> DisplayShopping:
         lists.append(DisplayShoppingList(
             name=shopping_list.name,
             open_count=len(open_items),
-            items=[item.name for item in open_items[:MAX_SHOPPING_ITEMS]],
+            items=[_shopping_item_label(item) for item in open_items[:MAX_SHOPPING_ITEMS]],
         ))
     lists.sort(key=lambda item: -item.open_count)
     return DisplayShopping(open_count=total, lists=lists[:MAX_SHOPPING_LISTS])

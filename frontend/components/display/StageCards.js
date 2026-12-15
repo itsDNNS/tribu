@@ -27,6 +27,7 @@ import {
   memberColor,
   parseLocal,
   sameDay,
+  shoppingItems,
   soonItems,
   weatherKind,
 } from './stageModel';
@@ -99,17 +100,20 @@ function DinnerCard({ dashboard, t, ahead, now }) {
 
 function ShoppingCard({ dashboard, t }) {
   const shopping = dashboard.shopping || { open_count: 0, lists: [] };
-  const items = shopping.lists.flatMap((list) => list.items).slice(0, 8);
+  const items = shoppingItems(shopping.lists, 8);
   const more = shopping.open_count - items.length;
   return (
     <div className="stage-card-body">
       <CardTitle icon={ShoppingCart}>{t('display.stage.shopping_title').replace('{count}', shopping.open_count)}</CardTitle>
       {items.length ? (
         <ul className="stage-checklist">
-          {items.map((item, index) => (
-            <li key={`${item}-${index}`}>
+          {items.map((item) => (
+            <li key={item.key}>
               <i aria-hidden="true" />
-              {item}
+              <span>
+                {item.label}
+                {item.listName && <small>{item.listName}</small>}
+              </span>
             </li>
           ))}
           {more > 0 && <li className="stage-more">{t('display.stage.more').replace('{count}', more)}</li>}
