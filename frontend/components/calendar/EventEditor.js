@@ -47,8 +47,9 @@ export default function EventEditor({
   const [allDay, setAllDay] = field('allDay');
   const [remindOnlyCreator, setRemindOnlyCreator] = field('remindOnlyCreator');
   const remindHintId = useId();
+  const occurrenceEdit = editing && Boolean(cal.editingOccurrence);
   // The creator chooses who is reminded; everyone else only sees it.
-  const choosesReminder = !editing || cal.ownsEditingEvent;
+  const choosesReminder = !editing || (!occurrenceEdit && cal.ownsEditingEvent);
   const remindedMember =
     editing && !choosesReminder && cal.editingEvent?.remind_only_creator
       ? members.find(
@@ -146,7 +147,7 @@ export default function EventEditor({
     >
       <form id="calendar-event-form" onSubmit={submit}>
         <fieldset className="tc-form-grid" disabled={busy}>
-          {editing && cal.editingEvent?.is_recurring && (
+          {editing && cal.editingEvent?.is_recurring && !occurrenceEdit && (
             <p className="tc-form-hint full">
               {t(messages, 'module.calendar.edit_recurring_warning')}
             </p>
@@ -314,20 +315,22 @@ export default function EventEditor({
                 />
                 {copy('all_members')}
               </label>
-              <label className="tc-field full">
-                {t(messages, 'module.calendar.recurring')}
-                <select
-                  aria-label={t(messages, 'module.calendar.recurring')}
-                  value={recurrence}
-                  onChange={(e) => setRecurrence(e.target.value)}
-                >
-                  {RECURRENCE_OPTIONS.map((o) => (
-                    <option value={o.value} key={o.value}>
-                      {t(messages, o.key)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!occurrenceEdit && (
+                <label className="tc-field full">
+                  {t(messages, 'module.calendar.recurring')}
+                  <select
+                    aria-label={t(messages, 'module.calendar.recurring')}
+                    value={recurrence}
+                    onChange={(e) => setRecurrence(e.target.value)}
+                  >
+                    {RECURRENCE_OPTIONS.map((o) => (
+                      <option value={o.value} key={o.value}>
+                        {t(messages, o.key)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {WEEKLY_RECURRENCES.includes(recurrence) && (
                 <div
                   className="tc-field full"

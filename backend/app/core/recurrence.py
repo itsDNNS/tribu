@@ -372,6 +372,18 @@ def expand_event(
     return occurrences
 
 
+def find_occurrence(db: Session, event: CalendarEvent, occurrence_start: datetime) -> Optional[dict]:
+    """Return the unchanged virtual occurrence of ``event`` at ``occurrence_start``, or None."""
+    if not event.recurrence:
+        return None
+    start = occurrence_start.replace(microsecond=0, tzinfo=None)
+    changes = load_series_changes(db, [event])
+    for occurrence in expand_event(event, start, start + timedelta(seconds=1), changes):
+        if occurrence["starts_at"].replace(microsecond=0, tzinfo=None) == start:
+            return occurrence
+    return None
+
+
 def family_occurrences(
     db: Session,
     family_id: int,

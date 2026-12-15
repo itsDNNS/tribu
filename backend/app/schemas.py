@@ -530,6 +530,7 @@ class CalendarEventUpdate(BaseModel):
     category: Optional[str] = Field(None, description="Event category label")
     icon: Optional[str] = Field(None, description="Allowlisted calendar event icon key")
     remind_only_creator: Optional[bool] = Field(None, description="True reminds only the event's creator (for every occurrence of a series), false reminds every member; null or omission leaves it unchanged. Only the creator can change it: anyone else gets 403 EVENT_REMINDER_CREATOR_ONLY, unless the value sent is the current one.")
+    occurrence_start: Optional[datetime] = Field(None, description="Original start of a single unchanged occurrence of a local recurring series to edit; creates a changed-occurrence row instead of modifying the whole series")
 
     @field_validator("icon")
     @classmethod
@@ -561,7 +562,7 @@ class CalendarEventBaseResponse(BaseModel):
     recurrence_weekdays: Optional[list[int]] = Field(None, description="Weekdays (0 = Monday) a weekly or biweekly event repeats on; null means the weekday of starts_at")
     is_recurring: bool = Field(False, description="True if this is a generated occurrence of a recurring event")
     occurrence_date: Optional[str] = Field(None, description="Date of this specific occurrence (YYYY-MM-DD)")
-    recurrence_id: Optional[datetime] = Field(None, description="Original start of the series occurrence this event replaces, if it is a changed occurrence of an imported or synced series")
+    recurrence_id: Optional[datetime] = Field(None, description="Original start of the series occurrence this event replaces, if it is a changed occurrence of a recurring series")
     assigned_to: Optional[Union[list[int], str]] = Field(None, description="Assigned members: null, 'all', or list of user IDs")
     color: Optional[str] = Field(None, description="Event color as hex string")
     category: Optional[str] = Field(None, description="Event category label")

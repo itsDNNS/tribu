@@ -787,6 +787,31 @@ class TestCalDAVChangedOccurrences:
         assert resp.status_code >= 400
         assert [r.title for r in self._rows(family_id)] == ["Choir", "Choir (moved)"]
 
+    def test_local_single_occurrence_edit_uses_stable_uid_in_single_caldav_resource(self, dav_app, seeded):
+        token, family_id = seeded
+        client = TestClient(dav_app)
+        with SessionLocal() as db:
+            picnic_id = (
+                db.query(CalendarEvent.id)
+                .filter(CalendarEvent.family_id == family_id, CalendarEvent.title == "Picnic")
+                .scalar()
+            )
+        moved = client.patch(
+            f"/calendar/events/{picnic_id}",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"occurrence_start": "2027-05-10T00:00:00", "location": "Lake"},
+        )
+        assert moved.status_code == 200, moved.text
+        dav_headers = {"Authorization": dav_basic(EMAIL, token)}
+        get = client.get(f"/dav/{EMAIL}/cal-{family_id}/tribu-event-{picnic_id}.ics", headers=dav_headers)
+        vevents = list(Calendar.from_ical(get.text).walk("VEVENT"))
+        assert len(vevents) == 2
+        assert {str(v["UID"]) for v in vevents} == {f"tribu-event-{picnic_id}@tribu.local"}
+        assert str(next(v for v in vevents if v.get("RECURRENCE-ID"))["LOCATION"]) == "Lake"
+        listing = _propfind(client, f"/dav/{EMAIL}/cal-{family_id}/", headers=dav_headers, depth="1")
+        assert listing.text.count(f"tribu-event-{picnic_id}.ics") == 1
+        assert f"tribu-event-{moved.json()['id']}.ics" not in listing.text
+
 
 def _event_ics(uid: str, title: str, extra: str = "") -> str:
     return (
