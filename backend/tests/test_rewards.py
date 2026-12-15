@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models import Notification
-from tests.support import TestSession, add_member
+from app.security import create_access_token
+from tests.support import TestSession, add_member, add_pat, auth
 
 SCOPES = "rewards:read,rewards:write,tasks:read,tasks:write"
 
@@ -193,14 +194,59 @@ def test_praise_presets_can_be_plain_thanks(family):
     assert resp.json()["amount"] == 0
 
 
-def test_done_task_brings_stars_without_any_setup(family):
-    clients, ids, family_id = family
+def _done_task(clients, ids, family_id, title, require_confirmation=True):
     task = clients["mum"].post("/tasks", json={
-        "family_id": family_id, "title": "Feed the cat", "assigned_to_user_id": ids["kid"],
-        "token_reward_amount": 2, "token_require_confirmation": False,
+        "family_id": family_id, "title": title, "assigned_to_user_id": ids["kid"],
+        "token_reward_amount": 2, "token_require_confirmation": require_confirmation,
     })
     assert task.status_code == 200, task.text
-    done = clients["kid"].patch(f"/tasks/{task.json()['id']}", json={"status": "done"})
-    assert done.status_code == 200, done.text
+    task_id = task.json()["id"]
+    assert clients["kid"].patch(f"/tasks/{task_id}", json={"status": "done"}).status_code == 200
+    return task_id
+
+
+def test_done_task_brings_stars_without_any_setup(family):
+    clients, ids, family_id = family
+    _done_task(clients, ids, family_id, "Feed the cat", require_confirmation=False)
     assert _balance(clients["mum"], family_id, ids["kid"])["balance"] == 2
 
+
+def test_task_transaction_title_permissions_and_deletion(family):
+    clients, ids, family_id = family
+    bag_id = _done_task(clients, ids, family_id, "Pack school bag")
+    piano_id = _done_task(clients, ids, family_id, "Practice piano")
+
+    def _titles(client, headers=None):
+        resp = client.get("/rewards/transactions", params={"family_id": family_id}, headers=headers)
+        assert resp.status_code == 200, resp.text
+        return {item["id"]: item["source_task_title"] for item in resp.json()["items"]}
+
+    by_task = {item["source_task_id"]: item["id"] for item in clients["mum"].get(
+        "/rewards/transactions", params={"family_id": family_id},
+    ).json()["items"]}
+    bag_txn, piano_txn = by_task[bag_id], by_task[piano_id]
+    assert _titles(clients["mum"]) == {bag_txn: "Pack school bag", piano_txn: "Practice piano"}
+    assert _titles(clients["kid"]) == {bag_txn: "Pack school bag", piano_txn: "Practice piano"}
+
+    # Reassigned + renamed task hides the new title from the former child assignee.
+    assert clients["mum"].patch(
+        f"/tasks/{bag_id}", json={"assigned_to_user_id": ids["dad"], "title": "Secret adult note"},
+    ).status_code == 200
+    expected = {bag_txn: "Secret adult note", piano_txn: "Practice piano"}
+    assert _titles(clients["mum"]) == expected
+    assert _titles(clients["kid"]) == {bag_txn: None, piano_txn: "Practice piano"}
+
+    # Scopes follow tasks:read (rewards:read PAT keeps txns with null titles; * and JWT see titles).
+    with TestSession() as db:
+        rewards_only = add_pat(db, ids["mum"], scopes="rewards:read")
+        wildcard = add_pat(db, ids["mum"], scopes="*")
+        db.commit()
+    raw = TestClient(app)
+    assert _titles(raw, auth(rewards_only)) == {bag_txn: None, piano_txn: None}
+    assert _titles(raw, auth(wildcard)) == expected
+    assert _titles(raw, auth(create_access_token(ids["mum"], "mum@example.com"))) == expected
+
+    # Mutation responses never leak titles; deleting a task nulls its title.
+    assert clients["mum"].patch(f"/rewards/transactions/{piano_txn}/confirm").json()["source_task_title"] is None
+    assert clients["mum"].delete(f"/tasks/{piano_id}").status_code == 200
+    assert _titles(clients["mum"]) == {bag_txn: "Secret adult note", piano_txn: None}

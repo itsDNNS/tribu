@@ -2,7 +2,7 @@
 from app.core.clock import utcnow, utcnow_aware
 
 from sqlalchemy import BigInteger, CheckConstraint, Column, Date, Float, Index, Integer, String, ForeignKey, UniqueConstraint, DateTime, Boolean, func, Text, JSON, false, text, Time
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import query_expression, relationship
 
 from .database import Base
 
@@ -1240,6 +1240,7 @@ class TokenTransaction(Base):
     confirmed_by = relationship("User", foreign_keys=[confirmed_by_user_id])
     source_task = relationship("Task", foreign_keys=[source_task_id])
     source_reward = relationship("Reward", foreign_keys=[source_reward_id])
+    source_task_title = query_expression()
 
 
 class Praise(Base):
