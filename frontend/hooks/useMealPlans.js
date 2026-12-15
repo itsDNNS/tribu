@@ -237,10 +237,10 @@ export function useMealPlans({ initialDate = null } = {}) {
     return finishShoppingPush(await api.apiAddMealIngredientsToShopping(planId, shoppingListId, ingredientNames));
   }
 
-  async function pushWeekToShopping(shoppingListId) {
+  async function pushWeekToShopping(shoppingListId, ingredientNames) {
     if (demoMode) return { ok: false };
     return finishShoppingPush(
-      await api.apiAddWeekMealIngredientsToShopping(Number(familyId), formatIsoDate(weekStart), shoppingListId),
+      await api.apiAddWeekMealIngredientsToShopping(Number(familyId), formatIsoDate(weekStart), shoppingListId, ingredientNames),
       true,
     );
   }

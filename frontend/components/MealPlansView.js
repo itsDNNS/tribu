@@ -208,7 +208,7 @@ export default function MealPlansView(props) {
   const hook = useMealPlans({ initialDate: focusDay });
   const { ref: plannerRef, compact } = usePlannerLayout();
   const [selectedDay, setSelectedDay] = useState(() => focusDay || new Date());
-  const [ingredientsOpen, setIngredientsOpen] = useState(false);
+  const [selectedIngredients, setSelectedIngredients] = useState(null);
   const weekSwipe = useRef(null);
   useEffect(() => {
     setSelectedDay((previous) =>
@@ -271,6 +271,7 @@ export default function MealPlansView(props) {
   );
   const ingredients = weekIngredients(visibleMeals);
   const mealsWithIngredients = visibleMeals.filter((meal) => (meal.ingredients || []).length).length;
+  const canPushWeek = !pushingWeek && Boolean(selectedWeekListId) && (selectedIngredients?.size ?? 0) > 0;
 
   function openAdd(date, slot) {
     setEditingId(null);
@@ -375,12 +376,22 @@ export default function MealPlansView(props) {
     setMoveMenuMealId((current) => (current === mealId ? null : mealId));
   }
 
+  function toggleWeekIngredient(name) {
+    setSelectedIngredients((current) => {
+      if (!current) return current;
+      const next = new Set(current);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
   async function handlePushWeekToShopping() {
-    if (!selectedWeekListId) return;
+    if (!canPushWeek) return;
     setPushingWeek(true);
     try {
-      const res = await hook.pushWeekToShopping(Number(selectedWeekListId));
-      if (res?.ok) setIngredientsOpen(false);
+      const res = await hook.pushWeekToShopping(Number(selectedWeekListId), [...selectedIngredients]);
+      if (res?.ok) setSelectedIngredients(null);
     } finally {
       setPushingWeek(false);
     }
@@ -623,29 +634,40 @@ export default function MealPlansView(props) {
               type="button"
               className="meal-week-shopping-action"
               aria-haspopup="dialog"
-              onClick={() => setIngredientsOpen(true)}
+              disabled={pushingWeek}
+              onClick={() => setSelectedIngredients(new Set(ingredients.map((item) => item.name)))}
             >
               {t(messages, 'module.meal_plans.week_ingredients_review')}
             </button>
           )}
         </section>
       )}
-      {!isChild && ingredientsOpen && (
+      {!isChild && selectedIngredients && (
         <BottomSheet
           title={t(messages, 'module.meal_plans.week_ingredients')}
           messages={messages}
-          onClose={() => setIngredientsOpen(false)}
+          onClose={() => setSelectedIngredients(null)}
           className="meal-ingredients-sheet"
         >
           <ul className="meal-ingredients-preview">
             {ingredients.map((ingredient) => (
               <li key={ingredient.name}>
-                <span>{ingredient.name}</span>
-                <small>
-                  {[ingredient.amounts.join(' + '), [...ingredient.meals].join(', ')]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
+                <label className="meal-ingredients-option">
+                  <input
+                    type="checkbox"
+                    checked={selectedIngredients.has(ingredient.name)}
+                    disabled={pushingWeek}
+                    onChange={() => toggleWeekIngredient(ingredient.name)}
+                  />
+                  <span className="meal-ingredients-copy">
+                    <span>{ingredient.name}</span>
+                    <small>
+                      {[ingredient.amounts.join(' + '), [...ingredient.meals].join(', ')]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                </label>
               </li>
             ))}
           </ul>
@@ -654,6 +676,7 @@ export default function MealPlansView(props) {
             <select
               className="form-input"
               value={selectedWeekListId}
+              disabled={pushingWeek}
               onChange={(e) => setSelectedWeekListId(e.target.value)}
             >
               {shoppingLists.map((list) => (
@@ -667,7 +690,7 @@ export default function MealPlansView(props) {
             type="button"
             className="meal-ingredients-add"
             onClick={handlePushWeekToShopping}
-            disabled={pushingWeek || !selectedWeekListId}
+            disabled={!canPushWeek}
           >
             <ShoppingCart size={16} aria-hidden="true" />
             {t(messages, 'module.meal_plans.week_ingredients_add')}
