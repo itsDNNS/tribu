@@ -8,7 +8,6 @@ from pathlib import Path
 from radicale.app import Application
 from radicale.config import Configuration, DEFAULT_CONFIG_SCHEMA
 
-from .auth_plugin import Auth
 from .caldav_storage import Storage as CalDAVStorage
 from .rights_plugin import Rights
 
@@ -47,9 +46,10 @@ def _build_configuration() -> Configuration:
     configuration = Configuration(DEFAULT_CONFIG_SCHEMA)
     configuration.update({
         "auth": {
-            # Pass the class itself. Radicale supports str_or_callable here
-            # so no setuptools entry point or module string is needed.
-            "type": Auth,
+            # Name the plugin module instead of passing the class: since
+            # 3.9.3 Radicale appends status markers to this value after a
+            # failed login, which only works with a string.
+            "type": "app.dav.auth_plugin",
             "cache_logins": False,
             # Keep the realm human-readable in client dialogs.
             "realm": "Tribu",
