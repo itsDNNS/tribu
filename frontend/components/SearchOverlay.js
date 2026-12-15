@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Calendar, CheckSquare, ShoppingCart, Users, Cake, Search, X } from 'lucide-react';
+import { BookOpen, Calendar, CheckSquare, ShoppingCart, Users, Cake, Search, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { localeForLang } from '../lib/dates';
 import { isImeComposing, parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import { occurrenceStartOf } from '../lib/reminderMute';
+import { handOff } from '../lib/viewHandoff';
 import * as api from '../lib/api';
 import ModalDialog from './ModalDialog';
 
@@ -14,6 +15,7 @@ const MODULE_META = {
   shopping: { icon: ShoppingCart, label: 'module.shopping.name', view: 'shopping' },
   contacts: { icon: Users, label: 'module.contacts.name', view: 'contacts' },
   birthdays: { icon: Cake, label: 'module.birthdays.name', view: 'calendar' },
+  recipes: { icon: BookOpen, label: 'module.recipes.name', view: 'recipes' },
 };
 
 function normalize(value) {
@@ -67,10 +69,13 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
     debounceRef.current = setTimeout(() => doSearch(val), 300);
   };
 
-  const handleResultClick = (view, item = null) => {
-    const at = item ? occurrenceStartOf(item) : null;
+  const handleResultClick = (view, item = null, module = null) => {
+    const at = module === 'calendar' && item ? occurrenceStartOf(item) : null;
     if (at && item.id) setPendingEventLink({ eventId: item.id, familyId, at });
-    else setActiveView(view);
+    else {
+      if (module === 'recipes' && item?.id) handOff('tribu_recipe_open', item.id);
+      setActiveView(view);
+    }
     onClose();
   };
 
@@ -78,8 +83,12 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
 
   const needle = normalize(query.trim());
   const foundAreas = needle ? areas.filter((area) => normalize(area.label).includes(needle)) : [];
-  const hasResults = results && Object.keys(results).length > 0;
-  const noResults = results && Object.keys(results).length === 0 && query.length >= 2 && foundAreas.length === 0;
+  const hasRecipesArea = areas.some((area) => area.key === 'recipes');
+  const visibleGroups = results
+    ? Object.entries(results).filter(([module, items]) => MODULE_META[module] && items.length && (module !== 'recipes' || hasRecipesArea))
+    : [];
+  const hasResults = visibleGroups.length > 0;
+  const noResults = Boolean(results) && !hasResults && query.length >= 2 && foundAreas.length === 0;
 
   return (
     <ModalDialog className="ui-modal search-panel" aria-label={t(messages, 'search.placeholder')} onClose={onClose} guardInput={false} initialFocusRef={inputRef}>
@@ -124,9 +133,8 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
           <div className="search-empty">{t(messages, 'search.no_results').replace('{query}', query)}</div>
         )}
 
-        {hasResults && !loading && Object.entries(results).map(([module, items]) => {
+        {hasResults && !loading && visibleGroups.map(([module, items]) => {
           const meta = MODULE_META[module];
-          if (!meta || !items.length) return null;
           const Icon = meta.icon;
           return (
             <div key={module} className="search-group">
@@ -138,7 +146,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
                 <button
                   key={`${module}-${item.id}`}
                   className="search-result-item"
-                  onClick={() => handleResultClick(meta.view, module === 'calendar' ? item : null)}
+                  onClick={() => handleResultClick(meta.view, item, module)}
                 >
                   {item.color && <div className="search-dot" style={{ background: item.color }} />}
                   <span>{item.title || item.name || item.full_name || item.person_name}</span>

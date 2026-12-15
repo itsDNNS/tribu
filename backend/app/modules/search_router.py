@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.deps import current_user, ensure_family_membership
-from app.core.scopes import require_scope
+from app.core.scopes import has_scope, require_scope
 from app.database import get_db
 from app.models import (
-    CalendarEvent, Contact, FamilyBirthday, ShoppingItem, ShoppingList, Task, User,
+    CalendarEvent, Contact, FamilyBirthday, Recipe, ShoppingItem, ShoppingList, Task, User,
 )
 
 router = APIRouter(prefix="/search", tags=["Search"])
@@ -17,16 +17,17 @@ MAX_PER_MODULE = 5
 @router.get(
     "",
     summary="Global search across all modules",
-    description="Search events, tasks, shopping items, contacts, and birthdays by keyword.",
+    description="Search events, tasks, shopping items, contacts, birthdays, and recipes by keyword.",
 )
 def global_search(
+    request: Request,
     family_id: int = Query(...),
     q: str = Query(..., min_length=1, max_length=200),
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     _scope=require_scope("families:read"),
 ):
-    ensure_family_membership(db, user.id, family_id)
+    membership = ensure_family_membership(db, user.id, family_id)
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     pattern = f"%{escaped}%"
     results = {}
@@ -117,5 +118,24 @@ def global_search(
             {"id": b.id, "person_name": b.person_name, "month": b.month, "day": b.day, "year": b.year, "contact_id": b.contact_id}
             for b in birthdays
         ]
+
+    pat_scopes = getattr(request.state, "pat_scopes", None)
+    hidden_areas = membership.family.hidden_areas or []
+    if "recipes" not in hidden_areas and (pat_scopes is None or has_scope(pat_scopes, "recipes:read")):
+        recipes = (
+            db.query(Recipe.id, Recipe.title)
+            .filter(
+                Recipe.family_id == family_id,
+                Recipe.title.ilike(pattern, escape="\\"),
+            )
+            .order_by(Recipe.title.asc(), Recipe.id.asc())
+            .limit(MAX_PER_MODULE)
+            .all()
+        )
+        if recipes:
+            results["recipes"] = [
+                {"id": recipe_id, "title": title}
+                for recipe_id, title in recipes
+            ]
 
     return results
