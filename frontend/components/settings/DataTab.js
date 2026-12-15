@@ -3,7 +3,7 @@ import { Database, Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Ch
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, downloadBlob, errorText } from '../../lib/helpers';
-import { t, tc } from '../../lib/i18n';
+import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import CalendarColorPicker from '../calendar/CalendarColorPicker';
 
@@ -15,8 +15,8 @@ export default function DataTab() {
   // Data management state
   const [showCalImport, setShowCalImport] = useState(false);
   const [icsText, setIcsText] = useState('');
-  const [calMsg, setCalMsg] = useState('');
-  const [calErrors, setCalErrors] = useState([]);
+  const [calStatus, setCalStatus] = useState(null);
+  const calErrors = calStatus?.errors ?? [];
   const [icsSubUrl, setIcsSubUrl] = useState('');
   const [icsSubName, setIcsSubName] = useState('');
   const [icsSubColor, setIcsSubColor] = useState('');
@@ -41,12 +41,22 @@ export default function DataTab() {
   const subContactsUrl = subToken ? `${window.location.origin}/api/contacts/feed.vcf?family_id=${familyId}&token=${subToken}` : '';
 
 
+  function formatCalendarCounts(key, created, updated, skipped) {
+    return t(messages, key)
+      .replace('{created}', created ?? 0)
+      .replace('{updated}', updated ?? 0)
+      .replace('{skipped}', skipped ?? 0);
+  }
+
+  function formatCalendarImportResult(created, updated, skipped) {
+    return formatCalendarCounts('module.calendar.subscription_success', created, updated, skipped);
+  }
+
   function formatSubscriptionCounts(subscription) {
-    const template = t(messages, 'module.calendar.subscription_last_counts') || 'Created {created}, updated {updated}, skipped {skipped}';
-    return template
-      .replace('{created}', subscription?.last_created ?? 0)
-      .replace('{updated}', subscription?.last_updated ?? 0)
-      .replace('{skipped}', subscription?.last_skipped ?? 0);
+    return formatCalendarCounts(
+      'module.calendar.subscription_last_counts',
+      subscription?.last_created, subscription?.last_updated, subscription?.last_skipped,
+    );
   }
 
   function subscriptionStatusLabel(subscription) {
@@ -105,33 +115,32 @@ export default function DataTab() {
   }
 
   function formatPreviewMessage(data) {
-    const template = t(messages, 'module.calendar.preview_success') || 'Preview: would create {created}, update {updated}, skip {skipped}. No calendar changes yet.';
-    return template
-      .replace('{created}', data?.would_create ?? 0)
-      .replace('{updated}', data?.would_update ?? 0)
-      .replace('{skipped}', data?.would_skip ?? 0);
+    return formatCalendarCounts(
+      'module.calendar.preview_success',
+      data?.would_create, data?.would_update, data?.would_skip,
+    );
   }
 
   async function handlePreviewImportIcs() {
-    setCalMsg('');
-    setCalErrors([]);
+    setCalStatus(null);
     const { ok, data } = await api.apiPreviewImportCalendarIcs(Number(familyId), icsText);
     if (!ok) {
       const detail = data?.detail ? `: ${data.detail}` : '';
-      return setCalMsg(`${t(messages, 'module.calendar.preview_error') || 'Preview failed'}${detail}`);
+      return setCalStatus({ ok: false, text: `${t(messages, 'module.calendar.preview_error')}${detail}` });
     }
-    setCalMsg(formatPreviewMessage(data));
-    if (data.errors?.length) setCalErrors(data.errors);
+    setCalStatus({ ok: true, text: formatPreviewMessage(data), errors: data?.errors });
   }
 
   async function handleImportIcs(e) {
     e.preventDefault();
-    setCalMsg('');
-    setCalErrors([]);
+    setCalStatus(null);
     const { ok, data } = await api.apiImportCalendarIcs(Number(familyId), icsText);
-    if (!ok) return setCalMsg(t(messages, 'module.calendar.import_error') || 'Import failed');
-    setCalMsg(tc(messages, 'module.calendar.import_success', data.created));
-    if (data.errors?.length) setCalErrors(data.errors);
+    if (!ok) return setCalStatus({ ok: false, text: t(messages, 'module.calendar.import_error') });
+    setCalStatus({
+      ok: true,
+      text: formatCalendarImportResult(data?.created, data?.updated, data?.skipped),
+      errors: data?.errors,
+    });
     setIcsText('');
   }
 
@@ -157,11 +166,7 @@ export default function DataTab() {
       setSubscriptionError(data);
       return false;
     }
-    const template = t(messages, 'module.calendar.subscription_success') || 'Created {created}, updated {updated}, skipped {skipped}.';
-    setIcsSubMsg(template
-      .replace('{created}', data.last_created ?? 0)
-      .replace('{updated}', data.last_updated ?? 0)
-      .replace('{skipped}', data.last_skipped ?? 0));
+    setIcsSubMsg(formatCalendarImportResult(data.last_created, data.last_updated, data.last_skipped));
     const latestErrors = data.sync_history?.[0]?.error_summary ? [{ index: 0, summary: data.name, error: data.sync_history[0].error_summary }] : [];
     if (latestErrors.length) setIcsSubErrors(latestErrors);
     return true;
@@ -382,9 +387,9 @@ export default function DataTab() {
           </div>
           {showCalImport && (
             <div className="settings-subsection">
-              {calMsg && (
-                <p className="set-data-msg" style={{ color: calErrors.length === 0 && calMsg.includes(t(messages, 'module.calendar.import_success').split('{')[0]) ? 'var(--success)' : 'var(--danger)' }}>
-                  {calMsg}
+              {calStatus && (
+                <p className="set-data-msg" style={{ color: calStatus.ok && calErrors.length === 0 ? 'var(--success)' : 'var(--danger)' }}>
+                  {calStatus.text}
                 </p>
               )}
               {calErrors.length > 0 && (

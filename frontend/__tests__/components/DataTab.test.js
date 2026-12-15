@@ -174,27 +174,24 @@ describe('DataTab calendar subscriptions', () => {
 
 describe('DataTab imports', () => {
 
-  test('previews pasted ICS without importing it', async () => {
-    api.apiPreviewImportCalendarIcs.mockResolvedValue({
-      ok: true,
-      data: { would_create: 1, would_update: 2, would_skip: 0, errors: [] },
-    });
+  test('previews pasted ICS without importing it, then shows all API counts after import', async () => {
+    const ics = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
+    api.apiPreviewImportCalendarIcs.mockResolvedValue({ ok: true, data: { would_create: 1, would_update: 2, would_skip: 0, errors: [] } });
+    api.apiImportCalendarIcs.mockResolvedValue({ ok: true, data: { created: 0, updated: 1, skipped: 2, errors: [] } });
 
     render(<DataTab />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Import' })[0]);
-    fireEvent.change(screen.getAllByRole('textbox')[2], {
-      target: { value: 'BEGIN:VCALENDAR\nEND:VCALENDAR' },
-    });
+    fireEvent.change(screen.getAllByRole('textbox')[2], { target: { value: ics } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
 
-    await waitFor(() => {
-      expect(api.apiPreviewImportCalendarIcs).toHaveBeenCalledWith(
-        42,
-        'BEGIN:VCALENDAR\nEND:VCALENDAR',
-      );
-    });
-    expect(api.apiImportCalendarIcs).not.toHaveBeenCalled();
+    expect(api.apiPreviewImportCalendarIcs).toHaveBeenCalledWith(42, ics);
     expect(await screen.findByText('Preview: would create 1, update 2, skip 0. No calendar changes yet.')).toBeInTheDocument();
+    expect(api.apiImportCalendarIcs).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import ICS' }));
+
+    expect(api.apiImportCalendarIcs).toHaveBeenCalledWith(42, ics);
+    expect(await screen.findByText('Created 0, updated 1, skipped 2.')).toBeInTheDocument();
   });
 
   test('previews subscription URL before refreshing the feed', async () => {
