@@ -15,6 +15,7 @@ python-multipart==0.0.34
 redis==8.2.0
 pywebpush==2.5.0
 radicale==3.9.2
+vobject==0.9.12
 a2wsgi==1.10.10
 apprise==2.3.0
 cryptography==51.0.1
