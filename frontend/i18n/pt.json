@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Visualizar feed",
   "module.calendar.preview_success": "Visualização: criaria {created}, atualizaria {updated}, pularia {skipped}. Nenhuma alteração no calendário ainda.",
   "module.calendar.preview_error": "Falha na visualização",
-  "module.calendar.subscription_hint": "Cole um feed ICS externo URL para assiná-lo ou atualizá-lo manualmente. Tribu o busca somente quando você pressiona este botão; não é sincronização em segundo plano ou bidirecional.",
+  "module.calendar.subscription_hint": "Cole a URL de um feed ICS externo para assiná-lo. O Tribu atualiza as assinaturas de calendário automaticamente a cada 6 horas. Você também pode atualizar sua assinatura manualmente. O acesso é somente leitura, sem sincronização bidirecional.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Nome do feed (opcional)",
   "module.calendar.subscription_submit": "Assinar/atualizar feed",

@@ -750,6 +750,9 @@
 .tc-detail-line strong {
   font-weight: 600;
 }
+.tc-detail-source {
+  overflow-wrap: anywhere;
+}
 .tc-detail-line p {
   margin: 4px 0 0;
   font-size: 11px;

@@ -1071,7 +1071,7 @@
   "module.calendar.preview_subscription_submit": "Esikatsele syötettä",
   "module.calendar.preview_success": "Esikatselu: luodaan {created}, päivitetään {updated}, ohitetaan {skipped}. Ei vielä muutoksia kalenteriin.",
   "module.calendar.preview_error": "Esikatselu epäonnistui",
-  "module.calendar.subscription_hint": "Liitä ulkoinen ICS-syöte URL tilataksesi tai päivittääksesi sen manuaalisesti. Tribu hakee sen vain, kun painat tätä painiketta; se ei ole tausta- tai kaksisuuntainen synkronointi.",
+  "module.calendar.subscription_hint": "Liitä ulkoisen ICS-syötteen URL-osoite tilataksesi sen. Tribu päivittää kalenteritilaukset automaattisesti 6 tunnin välein. Voit päivittää tilauksesi myös manuaalisesti. Kalenteria voi vain lukea. Kaksisuuntaista synkronointia ei ole.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Syötteen nimi (valinnainen)",
   "module.calendar.subscription_submit": "Tilaa/päivitä syöte",

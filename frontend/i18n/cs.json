@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Náhled zdroje",
   "module.calendar.preview_success": "Náhled: vytvoří {created}, aktualizuje {updated}, přeskočí {skipped}. Zatím žádné změny kalendáře.",
   "module.calendar.preview_error": "Náhled se nezdařil",
-  "module.calendar.subscription_hint": "Vložte externí zdroj ICS URL a ručně jej přihlaste nebo obnovte. Tribu jej načte pouze po stisknutí tohoto tlačítka; nejde o synchronizaci na pozadí ani obousměrnou synchronizaci.",
+  "module.calendar.subscription_hint": "Vložte adresu URL externího ICS kanálu pro přihlášení k odběru. Tribu automaticky aktualizuje odběry kalendářů každých 6 hodin. Odběr můžete aktualizovat také ručně. Přístup je pouze pro čtení, bez obousměrné synchronizace.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Název zdroje (volitelné)",
   "module.calendar.subscription_submit": "Přihlásit/obnovit zdroj",

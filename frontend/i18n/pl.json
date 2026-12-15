@@ -1070,7 +1070,7 @@
   "module.calendar.preview_subscription_submit": "Podgląd kanału",
   "module.calendar.preview_success": "Podgląd: utworzono by {created}, zaktualizowano {updated}, pominięto {skipped}. Kalendarz nie został jeszcze zmieniony.",
   "module.calendar.preview_error": "Podgląd nie powiódł się",
-  "module.calendar.subscription_hint": "Wklej zewnętrzny adres URL kanału ICS, aby ręcznie go zasubskrybować lub odświeżyć. Tribu pobiera go tylko po naciśnięciu tego przycisku; nie działa w tle ani dwukierunkowo.",
+  "module.calendar.subscription_hint": "Wklej adres URL zewnętrznego kanału ICS, aby go zasubskrybować. Tribu odświeża subskrypcje kalendarzy automatycznie co 6 godzin. Możesz też odświeżyć subskrypcję ręcznie. Dostęp jest tylko do odczytu, bez synchronizacji dwukierunkowej.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Nazwa kanału (opcjonalnie)",
   "module.calendar.subscription_submit": "Subskrybuj / odśwież kanał",

@@ -1070,7 +1070,7 @@
   "module.calendar.preview_subscription_submit": "Priekšskatījuma plūsma",
   "module.calendar.preview_success": "Priekšskatījums: izveidotu {created}, atjauninātu {updated}, izlaistu {skipped}. Kalendārā vēl nav izmaiņu.",
   "module.calendar.preview_error": "Priekšskatījums neizdevās",
-  "module.calendar.subscription_hint": "Ielīmējiet ārējo ICS plūsmu URL, lai to manuāli abonētu vai atsvaidzinātu. Tribu to ienes tikai tad, kad nospiežat šo pogu; tā nav fona vai divvirzienu sinhronizācija.",
+  "module.calendar.subscription_hint": "Ielīmējiet ārējās ICS plūsmas URL, lai to abonētu. Tribu automātiski atsvaidzina kalendāra abonementus ik pēc 6 stundām. Abonementu varat atsvaidzināt arī manuāli. Piekļuve ir tikai lasīšanai, bez divvirzienu sinhronizācijas.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Plūsmas nosaukums (neobligāti)",
   "module.calendar.subscription_submit": "Abonēt/atsvaidzināt plūsmu",

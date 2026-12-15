@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Predogled vira",
   "module.calendar.preview_success": "Predogled: ustvaril bi {created}, posodobil {updated}, preskočil {skipped}. Koledar še ni spremenjen.",
   "module.calendar.preview_error": "Predogled ni uspel",
-  "module.calendar.subscription_hint": "Prilepite zunanji vir ICS URL, da se ročno naročite ali ga osvežite. Tribu ga pridobi samo, ko pritisnete ta gumb; ni sinhronizacija v ozadju ali dvosmerna sinhronizacija.",
+  "module.calendar.subscription_hint": "Prilepite URL zunanjega vira ICS za naročnino. Tribu samodejno osvežuje naročnine na koledarje vsakih 6 ur. Naročnino lahko osvežite tudi ročno. Dostop je samo za branje, brez dvosmerne sinhronizacije.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Ime vira (neobvezno)",
   "module.calendar.subscription_submit": "Naročite se / osvežite vir",

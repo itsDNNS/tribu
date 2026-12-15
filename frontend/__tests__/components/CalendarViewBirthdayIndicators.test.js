@@ -126,6 +126,28 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByLabelText('Notes')).toHaveValue('Bring music');
     expect(screen.getByRole('button',{name:'Save',exact:true})).toBeVisible();
   });
+  it.each([
+    ['subscribed feed name', { source_type: 'subscription', source_name: 'School feed' }, 'School feed'],
+    ['subscribed fallback', { source_type: 'subscription', source_name: '  ' }, en['module.calendar.source_subscription']],
+    ['imported feed name', { source_type: 'import', source_name: 'Club.ics' }, 'Club.ics'],
+    ['imported fallback', { source_type: 'import', source_name: null }, en['module.calendar.source_import']],
+    ['local event', { source_type: 'local', source_name: 'Hidden' }, null],
+    ['birthday', { _isBirthday: true, source_type: 'subscription', source_name: 'Hidden' }, null],
+  ])('shows event source in agenda card and details dialog for %s', (_case, overrides, expected) => {
+    render(<Harness initialEvents={[{ ...event, ...overrides }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda', exact: true }));
+    if (expected) expect(screen.getByText(expected)).toBeVisible();
+    else expect(screen.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Piano lesson'));
+    const dialog = within(screen.getByRole('dialog'));
+    if (expected) {
+      expect(dialog.getByText(expected)).toBeVisible();
+      expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
+    } else {
+      expect(dialog.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
+      expect(dialog.queryByText(en['module.calendar.source_readonly_hint'])).not.toBeInTheDocument();
+    }
+  });
   it('does not expose mutations to children', () => {
     render(<Harness isChild />);openEvent();
     expect(screen.queryByRole('button',{name:'Create event'})).not.toBeInTheDocument();

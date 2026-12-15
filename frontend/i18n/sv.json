@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Förhandsgranska flöde",
   "module.calendar.preview_success": "Förhandsvisning: skulle skapa {created}, uppdatera {updated}, hoppa över {skipped}. Inga kalenderändringar än.",
   "module.calendar.preview_error": "Förhandsgranskningen misslyckades",
-  "module.calendar.subscription_hint": "Klistra in ett externt ICS-flöde URL för att manuellt prenumerera eller uppdatera det. Tribu hämtar den endast när du trycker på den här knappen; det är inte bakgrunds- eller tvåvägssynkronisering.",
+  "module.calendar.subscription_hint": "Klistra in URL:en till ett externt ICS-flöde för att prenumerera. Tribu uppdaterar kalenderprenumerationer automatiskt var 6:e timme. Du kan också uppdatera din prenumeration manuellt. Åtkomsten är skrivskyddad, utan tvåvägssynkronisering.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Flödesnamn (valfritt)",
   "module.calendar.subscription_submit": "Prenumerera / uppdatera flödet",

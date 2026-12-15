@@ -1069,7 +1069,7 @@
   "module.calendar.preview_subscription_submit": "Peržiūros kanalas",
   "module.calendar.preview_success": "Peržiūra: sukurtų {created}, atnaujintų {updated}, praleistų {skipped}. Kalendoriaus pakeitimų dar nėra.",
   "module.calendar.preview_error": "Peržiūra nepavyko",
-  "module.calendar.subscription_hint": "Įklijuokite išorinį ICS sklaidos kanalą URL, kad užsiprenumeruotumėte arba atnaujintumėte jį rankiniu būdu. Tribu jį paima tik paspaudus šį mygtuką; tai nėra foninis arba dvipusis sinchronizavimas.",
+  "module.calendar.subscription_hint": "Įklijuokite išorinio ICS kanalo URL adresą, kad užsiprenumeruotumėte. Tribu automatiškai atnaujina kalendoriaus prenumeratas kas 6 valandas. Prenumeratą galite atnaujinti ir rankiniu būdu. Prieiga skirta tik skaitymui, be dvipusio sinchronizavimo.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Sklaidos kanalo pavadinimas (neprivaloma)",
   "module.calendar.subscription_submit": "Prenumeruoti / atnaujinti informacijos santrauką",

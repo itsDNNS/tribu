@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Vista previa del feed",
   "module.calendar.preview_success": "Vista previa: se crearían {created}, se actualizarían {updated}, se omitirían {skipped}. Aún no hay cambios en el calendario.",
   "module.calendar.preview_error": "Error en la vista previa",
-  "module.calendar.subscription_hint": "Pega una URL de feed ICS externa para suscribirte manualmente o actualizarla. Tribu solo la obtiene cuando pulsas este botón; no es sincronización en segundo plano ni bidireccional.",
+  "module.calendar.subscription_hint": "Pega la URL de un feed ICS externo para suscribirte. Tribu actualiza las suscripciones de calendario automáticamente cada 6 horas. También puedes actualizar tu suscripción manualmente. El acceso es de solo lectura, sin sincronización bidireccional.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Nombre del feed (opcional)",
   "module.calendar.subscription_submit": "Suscribirse / actualizar feed",

@@ -1071,7 +1071,7 @@
   "module.calendar.preview_subscription_submit": "Voorbeeldfeed",
   "module.calendar.preview_success": "Preview: zou {created} maken, {updated} bijwerken, {skipped} overslaan. Er zijn nog geen kalenderwijzigingen.",
   "module.calendar.preview_error": "Voorbeeld mislukt",
-  "module.calendar.subscription_hint": "Plak een externe ICS-feed URL om deze handmatig te abonneren of te vernieuwen. Tribu haalt het alleen op als u op deze knop drukt; het is geen achtergrond- of tweerichtingssynchronisatie.",
+  "module.calendar.subscription_hint": "Plak de URL van een externe ICS-feed om u te abonneren. Tribu vernieuwt agenda-abonnementen automatisch elke 6 uur. U kunt uw abonnement ook handmatig vernieuwen. De toegang is alleen-lezen, zonder tweerichtingssynchronisatie.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Feednaam (optioneel)",
   "module.calendar.subscription_submit": "Abonneren / feed vernieuwen",

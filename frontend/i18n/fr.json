@@ -1072,7 +1072,7 @@
   "module.calendar.preview_subscription_submit": "Prévisualiser le flux",
   "module.calendar.preview_success": "Aperçu : créerait {created}, mettrait à jour {updated}, ignorerait {skipped}. Aucune modification du calendrier pour l’instant.",
   "module.calendar.preview_error": "Échec de l’aperçu",
-  "module.calendar.subscription_hint": "Collez l’URL d’un flux ICS externe pour vous y abonner manuellement ou l’actualiser. Tribu ne le récupère que lorsque vous appuyez sur ce bouton ; ce n’est ni une synchronisation en arrière-plan ni une synchronisation bidirectionnelle.",
+  "module.calendar.subscription_hint": "Collez l’URL d’un flux ICS externe pour vous y abonner. Tribu actualise automatiquement les abonnements de calendrier toutes les 6 heures. Vous pouvez aussi actualiser votre abonnement manuellement. L’accès est en lecture seule, sans synchronisation bidirectionnelle.",
   "module.calendar.subscription_url_placeholder": "https://example.com/calendar.ics",
   "module.calendar.subscription_name_placeholder": "Nom du flux (facultatif)",
   "module.calendar.subscription_submit": "S’abonner / actualiser le flux",
