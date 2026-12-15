@@ -4,6 +4,14 @@ export function createEmptyMealIngredient() {
   return { name: '', amount: '', unit: '' };
 }
 
+export function toFormIngredients(ingredients) {
+  return (ingredients || []).map(({ name, amount, unit }) => ({
+    name: name || '',
+    amount: amount == null ? '' : String(amount),
+    unit: unit || '',
+  }));
+}
+
 export function createEmptyMealForm(overrides = {}) {
   return {
     plan_date: '',
@@ -41,11 +49,7 @@ export function mealSuggestions({ recipes = [], pastMeals = [], slot = 'noon', l
       kind: 'recent',
       key: `recent-${key}`,
       title: meal.meal_name.trim(),
-      ingredients: (meal.ingredients || []).map((ingredient) => ({
-        name: ingredient.name || '',
-        amount: ingredient.amount == null ? '' : String(ingredient.amount),
-        unit: ingredient.unit || '',
-      })),
+      ingredients: toFormIngredients(meal.ingredients),
     });
   }
   return out.slice(0, limit);

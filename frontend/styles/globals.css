@@ -2070,7 +2070,7 @@ button.contact-row:hover { background: var(--surface-soft); }
 .meal-form-notes { min-height: 70px; resize: vertical; font-family: inherit; }
 
 .meal-ingredients { display: flex; flex-direction: column; gap: var(--space-sm); }
-.meal-ingredients-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.meal-ingredients-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
 .meal-ingredients-title { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
 .meal-ingredient-empty { color: var(--text-muted); font-size: 0.82rem; font-style: italic; margin: 0; }
 .meal-ingredient-add { padding: 4px 10px; font-size: 0.8rem; min-height: auto; }
