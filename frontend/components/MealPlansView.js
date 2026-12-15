@@ -620,9 +620,8 @@ export default function MealPlansView(props) {
             <strong>{t(messages, 'module.meal_plans.week_ingredients')}</strong>
             <small>
               {ingredients.length
-                ? t(messages, 'module.meal_plans.week_ingredients_count')
-                    .replace('{count}', ingredients.length)
-                    .replace('{meals}', mealsWithIngredients)
+                ? tc(messages, 'module.meal_plans.week_ingredients_count', mealsWithIngredients)
+                    .replace('{ingredients}', () => tc(messages, 'module.meal_plans.ingredients_summary', ingredients.length))
                 : t(messages, 'module.meal_plans.week_ingredients_none')}
             </small>
           </span>

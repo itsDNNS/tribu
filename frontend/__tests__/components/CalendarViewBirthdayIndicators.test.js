@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import '@testing-library/jest-dom';
 import CalendarView from '../../components/calendar';
 import en from '../../i18n/en.json';
+import { buildMessages } from '../../lib/i18n';
 import { useApp } from '../../contexts/AppContext';
 import * as api from '../../lib/api';
 import { CALENDAR_FOCUS_HANDOFF } from '../../lib/reminderMute';
@@ -57,6 +58,14 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getAllByRole('button', { name: /Twin/ })).toHaveLength(2);
     expect(container.querySelector('.tc-calendar-event svg')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Piano lesson/ })).toHaveTextContent('⚽');
+  });
+  it('localizes calendar event icon labels in month cells and editor options', () => {
+    render(<Harness lang="de" messages={buildMessages('de')} initialEvents={[{ ...event, icon: 'swimming' }]} />);
+    expect(screen.getByLabelText('Schwimmen')).toHaveTextContent('🏊');
+    openEvent();
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten', exact: true }));
+    expect(screen.getByRole('option', { name: '🏊 Schwimmen' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Swimming/ })).not.toBeInTheDocument();
   });
   it('filters the calendar by member and restores all events when toggled off', () => {
     render(<Harness initialEvents={[event,{...event,id:2,title:'Sam appointment',assigned_to:[2]}]} />);

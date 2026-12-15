@@ -91,7 +91,7 @@ export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onE
   const editable = !!onEdit && !ev._isBirthday && !source;
   const cardClickable = editable;
   const mapsLinks = mapsLinksForLocation(ev.location);
-  const eventIcon = !ev._isBirthday ? getCalendarEventIcon(ev.icon) : null;
+  const eventIcon = !ev._isBirthday ? getCalendarEventIcon(ev.icon, messages) : null;
 
   return (
     <div className="day-event-card" style={{ borderColor: ev.color || getMemberColor(null, index), cursor: cardClickable ? 'pointer' : undefined }} onClick={() => cardClickable && onEdit(ev)}>

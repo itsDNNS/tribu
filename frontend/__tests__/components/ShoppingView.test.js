@@ -1029,6 +1029,17 @@ test('a trip started elsewhere stays on after the first render', () => {
   expect(sessionStorage.getItem('tribu_shopping_trip')).toBeNull();
 });
 
+test.each([
+  ['de', [apple], '1 Artikel fehlt noch'],
+  ['de', [apple, milk], '2 Artikel fehlen noch'],
+  ['en', [apple], '1 item still to buy'],
+  ['en', [apple, milk], '2 items still to buy'],
+])('shopping mode banner pluralizes %s open items (%#)', (lang, openItems, expected) => {
+  sessionStorage.setItem('tribu_shopping_trip', '1');
+  setup({ items: openItems, uncheckedItems: openItems }, { lang, messages: buildMessages(lang) });
+  expect(document.querySelector('.shop-trip-banner')).toHaveTextContent(expected);
+});
+
 test('rows swipe into the basket or away, with a tick at the threshold', () => {
   const vibrate = jest.fn();
   navigator.vibrate = vibrate;

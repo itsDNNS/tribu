@@ -36,7 +36,8 @@ const messages = {
   'toast.error': 'Fehler',
   'module.meal_plans.add': 'Mahlzeit planen',
   'module.meal_plans.week_ingredients': 'Zutaten dieser Woche',
-  'module.meal_plans.week_ingredients_count': '{count} Zutaten aus {meals} Mahlzeiten',
+  'module.meal_plans.week_ingredients_count': '{ingredients} aus {count} Mahlzeiten',
+  'module.meal_plans.week_ingredients_count_one': '{ingredients} aus {count} Mahlzeit',
   'module.meal_plans.week_ingredients_review': 'Ansehen und hinzufügen',
   'module.meal_plans.week_ingredients_add': 'Auf die Liste setzen',
   'module.meal_plans.add_title': 'Mahlzeit planen',
@@ -334,6 +335,28 @@ describe('MealPlansView', () => {
     render(<MealPlansView />);
     expect(await screen.findByRole('button', { name: weekMessages['module.capture.suggest_title'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ['de', 1, 1, '1 Zutat aus 1 Mahlzeit'],
+    ['de', 3, 1, '3 Zutaten aus 1 Mahlzeit'],
+    ['de', 1, 2, '1 Zutat aus 2 Mahlzeiten'],
+    ['en', 1, 1, '1 ingredient from 1 meal'],
+    ['en', 3, 1, '3 ingredients from 1 meal'],
+    ['en', 1, 2, '1 ingredient from 2 meals'],
+  ])('pluralizes %s week ingredients independently (%i ingredients, %i meals)', async (lang, ingCount, mealCount, expected) => {
+    freezeDate('2026-12-15T12:00:00');
+    const meals = Array.from({ length: mealCount }, (_, idx) => ({
+      id: idx + 1,
+      plan_date: '2026-12-15',
+      slot: ['morning', 'noon', 'evening'][idx],
+      meal_name: `Meal ${idx + 1}`,
+      ingredients: Array.from({ length: ingCount }, (__, i) => ({ name: `Item ${i + 1}` })),
+    }));
+    mockAppState = baseState({ lang, weekStart: 'monday', messages: buildMessages(lang), shoppingLists: [{ id: 55, name: 'Groceries' }] });
+    apiListMealPlans.mockResolvedValueOnce({ ok: true, data: meals });
+    render(<MealPlansView />);
+    expect(await screen.findByText(expected)).toBeInTheDocument();
   });
 
 

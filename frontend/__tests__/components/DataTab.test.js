@@ -237,4 +237,29 @@ describe('DataTab imports', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Import contacts' }));
     expect(await screen.findByText(/Row 3 \(April Fool\): Birthday is not a valid calendar date/)).toBeInTheDocument();
   });
+
+  test('localizes CSV missing name, empty name placeholder and invalid email while preserving input values', async () => {
+    mockAppState = baseState({ messages: buildMessages('de') });
+    api.apiImportContactsCsv.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        created: 1,
+        merged: 0,
+        row_errors: [
+          { row: 2, name: '(empty)', errors: ['Missing full_name'] },
+          { row: 3, name: 'Anna', errors: ['INVALID_BIRTHDAY', 'Invalid email: anna-invalid'] },
+          { row: 4, name: '(empty)', errors: ['Invalid email: a$&b'] },
+        ],
+      },
+    });
+
+    render(<DataTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Importieren' })[1]);
+    fireEvent.change(screen.getByLabelText(/CSV/i), { target: { value: 'full_name,email\n,x\nAnna,anna-invalid' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kontakte importieren' }));
+
+    expect(await screen.findByText('Zeile 2 (leer): full_name fehlt')).toBeInTheDocument();
+    expect(screen.getByText('Zeile 3 (Anna): Der Geburtstag ist kein gültiges Datum, Ungültige E-Mail: anna-invalid')).toBeInTheDocument();
+    expect(screen.getByText('Zeile 4 ((empty)): Ungültige E-Mail: a$&b')).toBeInTheDocument();
+  });
 });

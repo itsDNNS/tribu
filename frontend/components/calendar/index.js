@@ -306,7 +306,7 @@ export default function CalendarView(props) {
     );
   };
   const eventButton = (event) => {
-    const category = getCalendarEventIcon(event.icon);
+    const category = getCalendarEventIcon(event.icon, messages);
     return (
       <button
         type="button"

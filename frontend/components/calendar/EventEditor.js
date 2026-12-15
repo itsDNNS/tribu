@@ -3,7 +3,7 @@ import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
 import MemberAvatar from '../MemberAvatar';
 import { RECURRENCE_OPTIONS } from './CalendarHelpers';
-import { CALENDAR_EVENT_ICON_OPTIONS } from '../../lib/calendar-icons';
+import { CALENDAR_EVENT_ICON_OPTIONS, calendarEventIconLabel } from '../../lib/calendar-icons';
 import { t } from '../../lib/i18n';
 import { retargetCreateDraft } from './draftDates';
 import {
@@ -376,7 +376,7 @@ export default function EventEditor({
                   </option>
                   {CALENDAR_EVENT_ICON_OPTIONS.map((o) => (
                     <option key={o.key} value={o.key}>
-                      {o.emoji} {o.label}
+                      {o.emoji} {calendarEventIconLabel(o, messages)}
                     </option>
                   ))}
                 </select>
