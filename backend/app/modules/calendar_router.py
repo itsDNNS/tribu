@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 import logging
+import re
 from typing import Callable, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -219,6 +220,14 @@ SUBSCRIPTION_SKIP_ERROR = "VEVENT UID already exists as a non-subscription or di
 IMPORT_SKIP_ERROR = "VEVENT UID already exists as a non-imported event; skipped to avoid overwriting a local or synced event"
 
 
+def _matches_local_export(local: CalendarEvent, event_dict: dict) -> bool:
+    if local.title.strip() != event_dict["title"] or local.all_day != event_dict["all_day"]:
+        return False
+    if local.all_day:
+        return local.starts_at.date() == event_dict["starts_at"].date()
+    return local.starts_at.replace(microsecond=0) == event_dict["starts_at"]
+
+
 def _find_ics_event(db: Session, family_id: int, event_dict: dict) -> tuple[Optional[CalendarEvent], Optional[CalendarEvent]]:
     """Return the row a parsed VEVENT would update and the row deciding who owns it.
 
@@ -236,7 +245,23 @@ def _find_ics_event(db: Session, family_id: int, event_dict: dict) -> tuple[Opti
     )
     if recurrence_id is None:
         existing = by_uid.filter(CalendarEvent.recurrence_id.is_(None)).first()
-        return existing, existing
+        if existing is not None or event_dict.get("source_type") != "import":
+            return existing, existing
+        match = re.fullmatch(r"tribu-event-([1-9][0-9]{0,9})@tribu\.local", ical_uid)
+        if not match or (local_id := int(match.group(1))) > 2_147_483_647:
+            return None, None
+        local = db.query(CalendarEvent).filter(
+            CalendarEvent.id == local_id,
+            CalendarEvent.family_id == family_id,
+            CalendarEvent.source_type == "local",
+            CalendarEvent.ical_uid.is_(None),
+            CalendarEvent.recurrence_id.is_(None),
+        ).first()
+        if local is None:
+            return None, None
+        # Returning (local, None) counts an unchanged re-import as an update while
+        # _apply_ics_events skips writing import fields onto the local row.
+        return (local, None) if _matches_local_export(local, event_dict) else (None, local)
     existing = by_uid.filter(CalendarEvent.recurrence_id == recurrence_id).first()
     if existing is not None:
         return existing, existing
@@ -274,10 +299,11 @@ def _apply_ics_events(
             })
             continue
         if existing is not None:
-            for key, value in event_dict.items():
-                if key in {"imported_at", "created_by_user_id"}:
-                    continue
-                setattr(existing, key, value)
+            if existing.source_type != "local":
+                for key, value in event_dict.items():
+                    if key in {"imported_at", "created_by_user_id"}:
+                        continue
+                    setattr(existing, key, value)
             updated += 1
         else:
             if owner is not None and event_dict.get("recurrence_id") is not None:
