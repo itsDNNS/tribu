@@ -762,6 +762,13 @@
 .tc-detail-source {
   overflow-wrap: anywhere;
 }
+.tc-assign-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 1;
+}
 .tc-detail-line p {
   margin: 4px 0 0;
   font-size: 11px;

@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Níor aimsíodh an t-imeacht",
   "error.END_BEFORE_START": "Ní mór deireadh a bheith tar éis tosú",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Níl ach an duine a chruthaigh an teagmhas seo in ann a athrú cé a fhaigheann meabhrúchán.",
+  "error.EVENT_EXTERNAL_READONLY": "Ní féidir ach sannadh áitiúil nó socruithe meabhrúcháin a athrú le haghaidh teagmhas féilire seachtracha.",
   "error.BIRTHDAY_NOT_FOUND": "Breithlá gan aimsiú",
   "error.INVALID_MONTH": "Ní mór don mhí a bheith idir 1 agus 12",
   "error.INVALID_DAY": "Caithfidh an lá a bheith idir 1 agus 31",

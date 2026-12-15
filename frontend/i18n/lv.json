@@ -605,6 +605,7 @@
   "error.EVENT_NOT_FOUND": "Pasākums nav atrasts",
   "error.END_BEFORE_START": "Beigām jābūt pēc sākuma",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Tikai notikuma izveidotājs var mainīt, kurš saņem atgādinājumu.",
+  "error.EVENT_EXTERNAL_READONLY": "Ārējiem kalendāra notikumiem var mainīt tikai piesaisti un atgādinājumu iestatījumus.",
   "error.BIRTHDAY_NOT_FOUND": "Dzimšanas diena nav atrasta",
   "error.INVALID_MONTH": "Mēnesim ir jābūt no 1 līdz 12",
   "error.INVALID_DAY": "Dienai jābūt no 1 līdz 31",

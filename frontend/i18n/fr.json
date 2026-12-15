@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Événement introuvable",
   "error.END_BEFORE_START": "La fin doit être après le début",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Seule la personne qui a créé cet événement peut changer qui reçoit un rappel.",
+  "error.EVENT_EXTERNAL_READONLY": "Pour les événements de calendrier externes, seuls l'attribution et les paramètres de rappel peuvent être modifiés.",
   "error.BIRTHDAY_NOT_FOUND": "Anniversaire introuvable",
   "error.INVALID_MONTH": "Le mois doit être compris entre 1 et 12",
   "error.INVALID_DAY": "Le jour doit être compris entre 1 et 31",

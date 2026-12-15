@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Evento no encontrado",
   "error.END_BEFORE_START": "El final debe ser después del inicio.",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Solo quien creó este evento puede cambiar a quién se le recuerda.",
+  "error.EVENT_EXTERNAL_READONLY": "En los eventos de calendarios externos solo se pueden cambiar la asignación y los ajustes de recordatorio.",
   "error.BIRTHDAY_NOT_FOUND": "Cumpleaños no encontrado",
   "error.INVALID_MONTH": "El mes debe estar entre 1 y 12.",
   "error.INVALID_DAY": "El día debe estar entre el 1 y el 31.",

@@ -154,6 +154,53 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Duplicate event',exact:true})).not.toBeInTheDocument();
   });
+  it.each(['import', 'subscription'])('lets adults assign (including all), clear and retry %s feed events in details', async (sourceType) => {
+    const feedEvent = { ...event, source_type: sourceType, source_name: 'School feed' };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [feedEvent] });
+    render(<Harness demoMode={false} initialEvents={[feedEvent]} />);
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
+    openEvent();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('button', { name: 'Edit', exact: true })).not.toBeInTheDocument();
+    expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
+    const group = dialog.getByRole('group', { name: en['module.calendar.assign_to'] });
+    const save = dialog.getByRole('button', { name: 'Save', exact: true });
+    expect(save).toBeDisabled();
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Everyone', exact: true }));
+    expect(save).toBeEnabled();
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: 'all' });
+    expect(save).toBeDisabled();
+
+    // Removing everyone sends an empty list and clears assignment.
+    fireEvent.click(within(group).getByRole('button', { name: 'Everyone', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: [] });
+    expect(save).toBeDisabled();
+
+    // Failed save (network error for import, HTTP error for subscription) surfaces alert and allows retry.
+    if (sourceType === 'import') api.apiUpdateEvent.mockRejectedValueOnce(new Error('offline'));
+    else api.apiUpdateEvent.mockResolvedValueOnce({ ok: false, data: { detail: 'Update failed' } });
+    fireEvent.click(within(group).getByRole('button', { name: 'Sam', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(dialog.getByRole('alert')).toHaveTextContent(sourceType === 'import' ? en['toast.error'] : 'Update failed');
+    expect(within(group).getByRole('button', { name: 'Sam', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => { fireEvent.click(save); });
+    expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: [2] });
+    expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it.each([
+    ['children on feed events', { isChild: true }, { source_type: 'subscription', source_name: 'School feed' }],
+    ['adults on local events', { isChild: false }, { source_type: 'local' }],
+  ])('keeps assignment display read-only for %s', (_label, harnessProps, overrides) => {
+    render(<Harness {...harnessProps} initialEvents={[{ ...event, ...overrides }]} />);
+    openEvent();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByRole('group', { name: en['module.calendar.assign_to'] })).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument();
+    expect(dialog.getByText('Alex')).toBeVisible();
+  });
   it('does not submit twice while a save is pending', async () => {
     let resolve;
     api.apiUpdateEvent.mockImplementationOnce(() => new Promise(done => { resolve = done; }));

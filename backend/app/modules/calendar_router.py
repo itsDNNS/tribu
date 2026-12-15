@@ -19,7 +19,7 @@ from app.core.calendar_subscriptions import (
     validate_subscription_url,
 )
 from app.core.deps import current_user, current_user_via_token_param, ensure_adult, ensure_family_membership
-from app.core.ics_utils import _all_day_end, events_to_ics, ics_to_event_dicts
+from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, _all_day_end, events_to_ics, ics_to_event_dicts
 from app.core.notification_preferences import should_push_notification_type
 from app.core.push import send_push_for_user
 from app.core.recurrence import (
@@ -35,7 +35,7 @@ from app.core.webhooks import dispatch_webhook_event
 from app.database import get_db
 from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync, Membership, Notification, NotificationPreference, User
 from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, CalendarEventCreate, CalendarEventResponse, CalendarEventUpdate, CalendarIcsImport, CalendarIcsSubscribe, CalendarSubscriptionCreate, CalendarSubscriptionResponse, CalendarSubscriptionUpdate, EventReminderMuteRequest, EventReminderMuteResponse, PaginatedCalendarEvents
-from app.core.errors import error_detail, EVENT_NOT_FOUND, EVENT_REMINDER_CREATOR_ONLY, END_BEFORE_START, INVALID_RECURRENCE
+from app.core.errors import error_detail, ASSIGNEE_NOT_FAMILY_MEMBER, EVENT_EXTERNAL_READONLY, EVENT_NOT_FOUND, EVENT_REMINDER_CREATOR_ONLY, END_BEFORE_START, INVALID_RECURRENCE
 from app.core.event_reminders import (
     ReminderMuteError,
     clear_reminder_mute,
@@ -172,18 +172,7 @@ def _subscription_label(source_name: str | None, source_url: str) -> str:
     return (source_name or "").strip() or hostname_from_url(source_url) or source_url
 
 
-MEANINGFUL_EVENT_ACTIVITY_FIELDS = {
-    "title",
-    "location",
-    "starts_at",
-    "ends_at",
-    "all_day",
-    "recurrence",
-    "recurrence_end",
-    "recurrence_weekdays",
-    "assigned_to",
-    "icon",
-}
+MEANINGFUL_EVENT_ACTIVITY_FIELDS = {"title", *EVENT_SCHEDULE_FIELDS, "assigned_to", "icon"}
 
 
 def _calendar_event_snapshot(event: CalendarEvent) -> dict:
@@ -293,11 +282,12 @@ def _apply_ics_events(
         else:
             if owner is not None and event_dict.get("recurrence_id") is not None:
                 # A new changed occurrence is part of the series' event:
-                # it keeps the series' creator and who is reminded.
+                # it keeps the series' creator, assignment and who is reminded.
                 event_dict = {
                     **event_dict,
                     "created_by_user_id": owner.created_by_user_id,
                     "remind_only_creator": owner.remind_only_creator,
+                    "assigned_to": owner.assigned_to,
                 }
             db.add(CalendarEvent(**event_dict))
             created += 1
@@ -895,11 +885,14 @@ def create_calendar_event(
     return event
 
 
+_EXTERNAL_EVENT_PATCH_FIELDS = frozenset({"assigned_to", "remind_only_creator"})
+
+
 @router.patch(
     "/events/{event_id}",
     response_model=CalendarEventResponse,
     summary="Update a calendar event",
-    description="Partially update an existing calendar event. Adult only. Scope: `calendar:write`.",
+    description="Partially update an existing calendar event (external feed/imported events only allow `assigned_to` and `remind_only_creator`). Adult only. Scope: `calendar:write`.",
     response_description="The updated calendar event",
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -915,6 +908,11 @@ def update_calendar_event(
         raise HTTPException(status_code=404, detail=error_detail(EVENT_NOT_FOUND))
 
     ensure_adult(db, user.id, event.family_id)
+    if event.source_type in EXTERNAL_EVENT_SOURCES:
+        if payload.model_fields_set - _EXTERNAL_EVENT_PATCH_FIELDS:
+            raise HTTPException(status_code=400, detail=error_detail(EVENT_EXTERNAL_READONLY))
+        if isinstance(payload.assigned_to, list) and (set(payload.assigned_to) - _assigned_user_ids(db, event.family_id, "all")):
+            raise HTTPException(status_code=400, detail=error_detail(ASSIGNEE_NOT_FAMILY_MEMBER))
     if payload.remind_only_creator is not None:
         _set_remind_only_creator(db, event, payload.remind_only_creator, user)
     before = _calendar_event_snapshot(event)
@@ -944,9 +942,10 @@ def update_calendar_event(
         event.recurrence_end = to_local_wall_naive(payload.recurrence_end)
     if "recurrence_weekdays" in payload.model_fields_set:
         event.recurrence_weekdays = payload.recurrence_weekdays
-    event.recurrence_weekdays = (
-        normalize_weekdays(event.recurrence_weekdays, event.starts_at) if event.recurrence in WEEKLY_RECURRENCES else None
-    )
+    if event.source_type not in EXTERNAL_EVENT_SOURCES:
+        event.recurrence_weekdays = (
+            normalize_weekdays(event.recurrence_weekdays, event.starts_at) if event.recurrence in WEEKLY_RECURRENCES else None
+        )
 
     if payload.assigned_to is not None:
         old_assigned = event.assigned_to

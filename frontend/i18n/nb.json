@@ -605,6 +605,7 @@
   "error.EVENT_NOT_FOUND": "Arrangementet ble ikke funnet",
   "error.END_BEFORE_START": "Slutten må være etter start",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Bare den som opprettet hendelsen, kan endre hvem som får påminnelse.",
+  "error.EVENT_EXTERNAL_READONLY": "For eksterne kalenderhendelser kan bare tildeling og påminnelsesinnstillinger endres.",
   "error.BIRTHDAY_NOT_FOUND": "Bursdag ikke funnet",
   "error.INVALID_MONTH": "Måneden må være mellom 1 og 12",
   "error.INVALID_DAY": "Dagen må være mellom 1 og 31",

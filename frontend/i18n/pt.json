@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Evento não encontrado",
   "error.END_BEFORE_START": "O fim deve ser depois do início",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Só quem criou este evento pode alterar quem recebe o lembrete.",
+  "error.EVENT_EXTERNAL_READONLY": "Em eventos de calendários externos, só é possível alterar a atribuição e as definições de lembrete.",
   "error.BIRTHDAY_NOT_FOUND": "Aniversário não encontrado",
   "error.INVALID_MONTH": "O mês deve estar entre 1 e 12",
   "error.INVALID_DAY": "O dia deve ser entre 1 e 31",

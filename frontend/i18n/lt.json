@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Įvykis nerastas",
   "error.END_BEFORE_START": "Pabaiga turi būti po pradžios",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Kas gauna priminimą, gali pakeisti tik šį įvykį sukūręs asmuo.",
+  "error.EVENT_EXTERNAL_READONLY": "Išoriniuose kalendoriaus įvykiuose galima keisti tik priskyrimą ir priminimų nustatymus.",
   "error.BIRTHDAY_NOT_FOUND": "Gimtadienis nerastas",
   "error.INVALID_MONTH": "Mėnuo turi būti nuo 1 iki 12",
   "error.INVALID_DAY": "Diena turi būti nuo 1 iki 31",
