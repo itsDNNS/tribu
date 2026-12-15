@@ -1702,6 +1702,8 @@
   "module.tasks.actions": "Toiminnot: {title}",
   "module.tasks.edit": "Muokkaa",
   "module.tasks.all_done": "Kaikki tehty.",
+  "module.tasks.filter_high_priority": "Vain korkea prioriteetti",
+  "module.tasks.no_high_priority": "Ei avoimia korkean prioriteetin tehtäviä",
   "module.duties.name": "Viikkotehtävät",
   "module.duties.badge": "Viikkotehtävä",
   "module.duties.new": "Uusi viikkotehtävä",

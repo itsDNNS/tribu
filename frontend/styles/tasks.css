@@ -64,6 +64,15 @@
   background: var(--color-accent-soft);
   color: var(--color-text);
 }
+.tasks-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.tasks-filters .person-filter { max-width: 100%; min-width: 0; }
+.tasks-priority-chip svg { color: var(--color-danger); }
 
 .task-group { display: grid; gap: var(--space-2); }
 .task-group-head {

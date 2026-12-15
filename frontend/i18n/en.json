@@ -1726,6 +1726,8 @@
   "module.tasks.actions": "Actions for {title}",
   "module.tasks.edit": "Edit",
   "module.tasks.all_done": "Nothing left to do.",
+  "module.tasks.filter_high_priority": "High priority only",
+  "module.tasks.no_high_priority": "No open high-priority tasks",
   "module.duties.name": "Weekly duties",
   "module.duties.badge": "Weekly duty",
   "module.duties.new": "New duty",

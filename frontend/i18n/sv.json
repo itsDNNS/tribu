@@ -1704,6 +1704,8 @@
   "module.tasks.actions": "Åtgärder för {title}",
   "module.tasks.edit": "Redigera",
   "module.tasks.all_done": "Inget kvar att göra.",
+  "module.tasks.filter_high_priority": "Endast hög prioritet",
+  "module.tasks.no_high_priority": "Inga öppna uppgifter med hög prioritet",
   "module.duties.name": "Veckosysslor",
   "module.duties.badge": "Veckosyssla",
   "module.duties.new": "Ny syssla",

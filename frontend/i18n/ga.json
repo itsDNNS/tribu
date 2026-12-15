@@ -1699,6 +1699,8 @@
   "module.tasks.actions": "Gníomhartha do {title}",
   "module.tasks.edit": "Cuir in eagar",
   "module.tasks.all_done": "Níl aon rud fágtha le déanamh.",
+  "module.tasks.filter_high_priority": "Ardtosaíocht amháin",
+  "module.tasks.no_high_priority": "Níl aon tascanna oscailte ardtosaíochta ann",
   "module.duties.name": "Dualgais seachtainiúla",
   "module.duties.badge": "Dualgas seachtainiúil",
   "module.duties.new": "Dualgas nua",

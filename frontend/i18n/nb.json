@@ -1704,6 +1704,8 @@
   "module.tasks.actions": "Handlinger for {title}",
   "module.tasks.edit": "Rediger",
   "module.tasks.all_done": "Ingenting igjen å gjøre.",
+  "module.tasks.filter_high_priority": "Kun høy prioritet",
+  "module.tasks.no_high_priority": "Ingen åpne oppgaver med høy prioritet",
   "module.duties.name": "Ukentlige plikter",
   "module.duties.badge": "Ukentlig plikt",
   "module.duties.new": "Ny plikt",

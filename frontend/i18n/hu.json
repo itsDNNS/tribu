@@ -1699,6 +1699,8 @@
   "module.tasks.actions": "Műveletek: {title}",
   "module.tasks.edit": "Szerkesztés",
   "module.tasks.all_done": "Nincs több teendő.",
+  "module.tasks.filter_high_priority": "Csak magas prioritás",
+  "module.tasks.no_high_priority": "Nincs nyitott, magas prioritású feladat",
   "module.duties.name": "Heti teendők",
   "module.duties.badge": "Heti teendő",
   "module.duties.new": "Új teendő",

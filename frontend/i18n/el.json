@@ -1701,6 +1701,8 @@
   "module.tasks.actions": "Ενέργειες για {title}",
   "module.tasks.edit": "Επεξεργασία",
   "module.tasks.all_done": "Δεν έμεινε τίποτα.",
+  "module.tasks.filter_high_priority": "Μόνο υψηλή προτεραιότητα",
+  "module.tasks.no_high_priority": "Δεν υπάρχουν ανοιχτές εργασίες υψηλής προτεραιότητας",
   "module.duties.name": "Εβδομαδιαίες υποχρεώσεις",
   "module.duties.badge": "Εβδομαδιαία υποχρέωση",
   "module.duties.new": "Νέα υποχρέωση",

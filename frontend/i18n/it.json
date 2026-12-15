@@ -1704,6 +1704,8 @@
   "module.tasks.actions": "Azioni per {title}",
   "module.tasks.edit": "Modifica",
   "module.tasks.all_done": "Non resta nulla da fare.",
+  "module.tasks.filter_high_priority": "Solo priorità alta",
+  "module.tasks.no_high_priority": "Nessuna attività aperta con priorità alta",
   "module.duties.name": "Turni settimanali",
   "module.duties.badge": "Turno settimanale",
   "module.duties.new": "Nuovo turno",

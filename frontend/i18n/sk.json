@@ -1699,6 +1699,8 @@
   "module.tasks.actions": "Akcie pre {title}",
   "module.tasks.edit": "Upraviť",
   "module.tasks.all_done": "Všetko hotové.",
+  "module.tasks.filter_high_priority": "Len vysoká priorita",
+  "module.tasks.no_high_priority": "Žiadne otvorené úlohy s vysokou prioritou",
   "module.duties.name": "Týždenné povinnosti",
   "module.duties.badge": "Týždenná povinnosť",
   "module.duties.new": "Nová povinnosť",
