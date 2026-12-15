@@ -21,7 +21,7 @@ const event = { id: 1, title: 'Piano lesson', starts_at: '2026-05-04T14:00:00', 
 function Harness({ initialEvents = [event], createRequest = null, ...overrides }) {
   const [events, setEvents] = useState(initialEvents);
   const [summary, setSummary] = useState({ next_events: [] });
-  useApp.mockReturnValue({ familyId: 1, me: member, members: [member, { user_id: 2, display_name: 'Sam' }], messages: en, lang: 'en', weekStart: 'monday', timeFormat: '24h', isChild: false, demoMode: true, birthdays: [], loadDashboard: jest.fn(), events, setEvents, summary, setSummary, ...overrides });
+  useApp.mockReturnValue({ familyId: 1, me: member, members: [member, { user_id: 2, display_name: 'Sam' }], messages: en, lang: 'en', weekStart: 'monday', timeFormat: '24h', isChild: false, demoMode: true, birthdays: [], loadDashboard: jest.fn(), events, setEvents, setRangeEvents: setEvents, summary, setSummary, ...overrides });
   // New events come from the global "+" (createRequest), as in AppShell.
   return <CalendarView createRequest={createRequest} onCreateHandled={() => {}} />;
 }

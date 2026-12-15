@@ -71,6 +71,7 @@ function setupAppContext(overrides = {}) {
     familyId: '1',
     events: [],
     setEvents: jest.fn(),
+    setRangeEvents: jest.fn(),
     setSummary: jest.fn(),
     summary: { next_events: [] },
     messages: {},
@@ -616,7 +617,7 @@ describe('calendar range and family isolation', () => {
   let ctx;
   beforeEach(() => {
     jest.clearAllMocks();
-    ctx = { familyId: '1', events: [], setEvents: jest.fn(), setSummary: jest.fn(), members: [], birthdays: [], messages: {}, lang: 'en', weekStart: 'monday', demoMode: false, loadDashboard: jest.fn() };
+    ctx = { familyId: '1', events: [], setEvents: jest.fn(), setRangeEvents: jest.fn(), setSummary: jest.fn(), members: [], birthdays: [], messages: {}, lang: 'en', weekStart: 'monday', demoMode: false, loadDashboard: jest.fn() };
     useApp.mockImplementation(() => ctx);
     api.apiGetEvents.mockResolvedValue({ ok: true, data: [] });
   });
@@ -625,18 +626,18 @@ describe('calendar range and family isolation', () => {
     api.apiGetEvents.mockImplementationOnce(() => new Promise(resolve => { oldResolve = resolve; }));
     const { result } = renderHook(() => useCalendar());
     await act(async () => { result.current.setCalendarMonth(new Date(2027, 0, 1)); });
-    ctx.setEvents.mockClear();
+    ctx.setRangeEvents.mockClear();
     await act(async () => { oldResolve({ ok: true, data: [{ id: 99 }] }); });
-    expect(ctx.setEvents).not.toHaveBeenCalled();
+    expect(ctx.setRangeEvents).not.toHaveBeenCalled();
   });
   it('ignores a response after unmounting for a family switch', async () => {
     let oldResolve;
     api.apiGetEvents.mockImplementationOnce(() => new Promise(resolve => { oldResolve = resolve; }));
     const { unmount } = renderHook(() => useCalendar());
     unmount();
-    ctx.setEvents.mockClear();
+    ctx.setRangeEvents.mockClear();
     await act(async () => { oldResolve({ ok: true, data: [{ family_id: 1 }] }); });
-    expect(ctx.setEvents).not.toHaveBeenCalled();
+    expect(ctx.setRangeEvents).not.toHaveBeenCalled();
   });
   it('does not let a completed save refresh the old family after unmount', async () => {
     let resolveSave;

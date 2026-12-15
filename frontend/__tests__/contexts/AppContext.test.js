@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { AppProvider, useApp } from '../../contexts/AppContext';
+import { ToastProvider } from '../../contexts/ToastContext';
+import { useCalendar } from '../../hooks/useCalendar';
 import * as api from '../../lib/api';
 import { resetPendingClearForTests, startPendingClear, withoutPendingClear } from '../../lib/notificationClear';
 
@@ -35,6 +37,11 @@ function NotifProbe() {
       <button type="button" onClick={() => loadNotifications()}>Reload notifications</button>
     </div>
   );
+}
+
+function CalendarLoader() {
+  useCalendar();
+  return null;
 }
 
 describe('AppProvider bootstrap', () => {
@@ -471,6 +478,47 @@ describe('AppProvider bootstrap', () => {
       unmount();
       delete window.navigator.serviceWorker;
     }
+  });
+
+  const seriesEvent = { id: 10, family_id: 7, title: 'Weekly choir', starts_at: '2026-12-16T10:00:00', recurrence: 'weekly', is_recurring: true };
+  const secondOccurrence = { ...seriesEvent, starts_at: '2026-12-23T10:00:00', occurrence_date: '2026-12-23' };
+  const readEvents = () => JSON.parse(screen.getByTestId('household-data').textContent).events;
+
+  async function openCalendarDuringInitialLoad() {
+    const initial = Promise.withResolvers();
+    const range = Promise.withResolvers();
+    api.apiGetEvents.mockImplementation((_fid, start, end) => (start && end ? range.promise : initial.promise));
+    const tree = (showCalendar) => (
+      <AppProvider><ToastProvider><Probe />{showCalendar && <CalendarLoader />}</ToastProvider></AppProvider>
+    );
+    const { rerender } = render(tree(false));
+    await waitFor(() => expect(screen.getByTestId('family-id')).toHaveTextContent('7'));
+    expect(api.apiGetEvents).toHaveBeenCalledWith('7');
+    rerender(tree(true));
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalledWith('7', expect.any(String), expect.any(String)));
+    return { initial, range, leaveCalendar: () => rerender(tree(false)) };
+  }
+
+  test.each([
+    ['both recurring occurrences', [seriesEvent, secondOccurrence]],
+    ['an empty loaded range', []],
+  ])('keeps %s when the initial background events load resolves late', async (_label, rangeEvents) => {
+    const { initial, range } = await openCalendarDuringInitialLoad();
+
+    await act(async () => { range.resolve({ ok: true, data: rangeEvents }); await range.promise; });
+    expect(readEvents()).toEqual(rangeEvents);
+
+    await act(async () => { initial.resolve({ ok: true, data: [seriesEvent] }); await initial.promise; });
+    expect(readEvents()).toEqual(rangeEvents);
+  });
+
+  test('applies the initial events load if the calendar unmounts while its range request is pending', async () => {
+    const { initial, range, leaveCalendar } = await openCalendarDuringInitialLoad();
+
+    leaveCalendar();
+    await act(async () => { range.resolve({ ok: true, data: [] }); await range.promise; });
+    await act(async () => { initial.resolve({ ok: true, data: [seriesEvent] }); await initial.promise; });
+    expect(readEvents()).toEqual([seriesEvent]);
   });
 });
 
