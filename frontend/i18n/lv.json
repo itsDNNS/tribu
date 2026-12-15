@@ -1698,6 +1698,8 @@
   "module.tasks.actions": "Darbības: {title}",
   "module.tasks.edit": "Rediģēt",
   "module.tasks.all_done": "Viss ir paveikts.",
+  "module.tasks.filter_high_priority": "Tikai augsta prioritāte",
+  "module.tasks.no_high_priority": "Nav atvērtu augstas prioritātes uzdevumu",
   "module.duties.name": "Nedēļas pienākumi",
   "module.duties.badge": "Nedēļas pienākums",
   "module.duties.new": "Jauns pienākums",

@@ -1697,6 +1697,8 @@
   "module.tasks.actions": "Veiksmai: {title}",
   "module.tasks.edit": "Redaguoti",
   "module.tasks.all_done": "Viskas padaryta.",
+  "module.tasks.filter_high_priority": "Tik aukštas prioritetas",
+  "module.tasks.no_high_priority": "Nėra atvirų aukšto prioriteto užduočių",
   "module.duties.name": "Savaitės pareigos",
   "module.duties.badge": "Savaitės pareiga",
   "module.duties.new": "Nauja pareiga",

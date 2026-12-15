@@ -1698,6 +1698,8 @@
   "module.tasks.actions": "Radnje za {title}",
   "module.tasks.edit": "Uredi",
   "module.tasks.all_done": "Sve je obavljeno.",
+  "module.tasks.filter_high_priority": "Samo visoki prioritet",
+  "module.tasks.no_high_priority": "Nema otvorenih zadataka visokog prioriteta",
   "module.duties.name": "Tjedne obveze",
   "module.duties.badge": "Tjedna obveza",
   "module.duties.new": "Nova obveza",

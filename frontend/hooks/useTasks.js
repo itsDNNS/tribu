@@ -53,6 +53,7 @@ export function useTasks() {
   const { success: toastSuccess, error: toastError, dismiss: dismissToast } = useToast();
 
   const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [highPriorityOnly, setHighPriorityOnly] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [creating, setCreating] = useState(false);
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM);
@@ -124,8 +125,9 @@ export function useTasks() {
       if (overrides[task.id] === 'waiting') return { ...task, status: 'done', waiting: true };
       return task;
     })
-    .filter((task) => !assigneeFilter || String(task.assigned_to_user_id || '') === String(assigneeFilter)),
-  [tasks, overrides, assigneeFilter]);
+    .filter((task) => (!assigneeFilter || String(task.assigned_to_user_id || '') === String(assigneeFilter))
+      && (!highPriorityOnly || task.priority === 'high')),
+  [tasks, overrides, assigneeFilter, highPriorityOnly]);
 
   function schedule(task, kind, doneMessage) {
     if (demoMode) {
@@ -271,6 +273,7 @@ export function useTasks() {
 
   return {
     assigneeFilter, setAssigneeFilter,
+    highPriorityOnly, setHighPriorityOnly,
     visibleTasks,
     toggleTask, deleteTask, postponeTask,
     editingTask, creating, editForm, setEditForm,

@@ -1697,6 +1697,8 @@
   "module.tasks.actions": "Akce pro {title}",
   "module.tasks.edit": "Upravit",
   "module.tasks.all_done": "Vše hotovo.",
+  "module.tasks.filter_high_priority": "Pouze vysoká priorita",
+  "module.tasks.no_high_priority": "Žádné otevřené úkoly s vysokou prioritou",
   "module.duties.name": "Týdenní povinnosti",
   "module.duties.badge": "Týdenní povinnost",
   "module.duties.new": "Nová povinnost",

@@ -1701,6 +1701,8 @@
   "module.tasks.actions": "Действия за {title}",
   "module.tasks.edit": "Редактирай",
   "module.tasks.all_done": "Няма какво повече да се прави.",
+  "module.tasks.filter_high_priority": "Само с висок приоритет",
+  "module.tasks.no_high_priority": "Няма отворени задачи с висок приоритет",
   "module.duties.name": "Седмични задължения",
   "module.duties.badge": "Седмично задължение",
   "module.duties.new": "Ново задължение",

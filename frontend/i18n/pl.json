@@ -1698,6 +1698,8 @@
   "module.tasks.actions": "Działania dla {title}",
   "module.tasks.edit": "Edytuj",
   "module.tasks.all_done": "Wszystko zrobione.",
+  "module.tasks.filter_high_priority": "Tylko wysoki priorytet",
+  "module.tasks.no_high_priority": "Brak otwartych zadań o wysokim priorytecie",
   "module.duties.name": "Dyżury tygodniowe",
   "module.duties.badge": "Dyżur tygodniowy",
   "module.duties.new": "Nowy dyżur",

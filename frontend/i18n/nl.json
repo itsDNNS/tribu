@@ -1701,6 +1701,8 @@
   "module.tasks.actions": "Acties voor {title}",
   "module.tasks.edit": "Bewerken",
   "module.tasks.all_done": "Niets meer te doen.",
+  "module.tasks.filter_high_priority": "Alleen hoge prioriteit",
+  "module.tasks.no_high_priority": "Geen openstaande taken met hoge prioriteit",
   "module.duties.name": "Weektaken",
   "module.duties.badge": "Weektaak",
   "module.duties.new": "Nieuwe weektaak",

@@ -1702,6 +1702,8 @@
   "module.tasks.actions": "Handlinger for {title}",
   "module.tasks.edit": "Rediger",
   "module.tasks.all_done": "Intet tilbage at gøre.",
+  "module.tasks.filter_high_priority": "Kun høj prioritet",
+  "module.tasks.no_high_priority": "Ingen åbne opgaver med høj prioritet",
   "module.duties.name": "Ugentlige pligter",
   "module.duties.badge": "Ugentlig pligt",
   "module.duties.new": "Ny pligt",

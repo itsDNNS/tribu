@@ -1700,6 +1700,8 @@
   "module.tasks.actions": "Toimingud: {title}",
   "module.tasks.edit": "Muuda",
   "module.tasks.all_done": "Kõik on tehtud.",
+  "module.tasks.filter_high_priority": "Ainult kõrge prioriteet",
+  "module.tasks.no_high_priority": "Avatud kõrge prioriteediga ülesandeid pole",
   "module.duties.name": "Nädala kohustused",
   "module.duties.badge": "Nädala kohustus",
   "module.duties.new": "Uus kohustus",

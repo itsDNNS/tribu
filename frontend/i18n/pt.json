@@ -1702,6 +1702,8 @@
   "module.tasks.actions": "Ações para {title}",
   "module.tasks.edit": "Editar",
   "module.tasks.all_done": "Nada mais para fazer.",
+  "module.tasks.filter_high_priority": "Apenas prioridade alta",
+  "module.tasks.no_high_priority": "Sem tarefas abertas de prioridade alta",
   "module.duties.name": "Tarefas semanais",
   "module.duties.badge": "Tarefa semanal",
   "module.duties.new": "Nova tarefa semanal",

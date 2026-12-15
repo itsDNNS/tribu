@@ -1705,6 +1705,8 @@
   "module.tasks.actions": "Acțiuni pentru {title}",
   "module.tasks.edit": "Editează",
   "module.tasks.all_done": "Nu mai e nimic de făcut.",
+  "module.tasks.filter_high_priority": "Doar prioritate ridicată",
+  "module.tasks.no_high_priority": "Nu există sarcini deschise cu prioritate ridicată",
   "module.duties.name": "Sarcini săptămânale",
   "module.duties.badge": "Sarcină săptămânală",
   "module.duties.new": "Sarcină nouă",

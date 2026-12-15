@@ -146,6 +146,9 @@ export default function TasksView({ createRequest, onCreateHandled }) {
 
   const groups = groupTasks(tk.visibleTasks);
   const openCount = tk.visibleTasks.filter((task) => task.status !== 'done').length;
+  const emptyKey = tk.highPriorityOnly
+    ? 'module.tasks.no_high_priority'
+    : (tk.visibleTasks.length ? 'module.tasks.all_done' : 'module.tasks.no_tasks');
   const isOpen = (key) => openGroups[key] ?? (key === 'done'
     ? false
     : key !== 'overdue' || groups.overdue.length <= OVERDUE_FOLD_LIMIT);
@@ -214,22 +217,33 @@ export default function TasksView({ createRequest, onCreateHandled }) {
         )}
       </header>
 
-      {members.length > 1 && (
-        <div className="person-filter" role="group" aria-label={t(messages, 'module.tasks.filter_assignee')}>
-          {filters.map((filter) => (
-            <button
-              key={filter.key || 'all'}
-              type="button"
-              className={`person-filter-chip${tk.assigneeFilter === filter.key ? ' active' : ''}`}
-              aria-pressed={tk.assigneeFilter === filter.key}
-              onClick={() => tk.setAssigneeFilter(filter.key)}
-            >
-              {filter.member && <MemberAvatar member={filter.member} index={members.indexOf(filter.member)} size={22} />}
-              {filter.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="tasks-filters">
+        {members.length > 1 && (
+          <div className="person-filter" role="group" aria-label={t(messages, 'module.tasks.filter_assignee')}>
+            {filters.map((filter) => (
+              <button
+                key={filter.key || 'all'}
+                type="button"
+                className={`person-filter-chip${tk.assigneeFilter === filter.key ? ' active' : ''}`}
+                aria-pressed={tk.assigneeFilter === filter.key}
+                onClick={() => tk.setAssigneeFilter(filter.key)}
+              >
+                {filter.member && <MemberAvatar member={filter.member} index={members.indexOf(filter.member)} size={22} />}
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          className={`person-filter-chip tasks-priority-chip${tk.highPriorityOnly ? ' active' : ''}`}
+          aria-pressed={tk.highPriorityOnly}
+          onClick={() => tk.setHighPriorityOnly(!tk.highPriorityOnly)}
+        >
+          <Flag size={15} aria-hidden="true" />
+          {t(messages, 'module.tasks.filter_high_priority')}
+        </button>
+      </div>
 
       {openCount > 0 && canEdit && (
         <OnceHint id="tasks_swipe" text={t(messages, 'module.hints.tasks_swipe')} touchOnly />
@@ -237,8 +251,8 @@ export default function TasksView({ createRequest, onCreateHandled }) {
 
       {openCount === 0 && (
         <div className="tasks-empty">
-          <span>{t(messages, tk.visibleTasks.length ? 'module.tasks.all_done' : 'module.tasks.no_tasks')}</span>
-          {canEdit && tk.visibleTasks.length === 0 && (
+          <span>{t(messages, emptyKey)}</span>
+          {canEdit && !tk.highPriorityOnly && tk.visibleTasks.length === 0 && (
             <button className="bento-empty-action" type="button" onClick={tk.openCreate}>
               {t(messages, 'module.tasks.add_first')}
             </button>

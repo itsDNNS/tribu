@@ -1723,6 +1723,8 @@
   "module.tasks.actions": "Aktionen für {title}",
   "module.tasks.edit": "Bearbeiten",
   "module.tasks.all_done": "Alles erledigt.",
+  "module.tasks.filter_high_priority": "Nur hohe Priorität",
+  "module.tasks.no_high_priority": "Keine offenen Aufgaben mit hoher Priorität",
   "module.duties.name": "Wochendienste",
   "module.duties.badge": "Wochendienst",
   "module.duties.new": "Neuer Dienst",
