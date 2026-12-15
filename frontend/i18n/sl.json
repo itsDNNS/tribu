@@ -258,6 +258,7 @@
   "notification_settings": "Obvestila",
   "notification_reminders_enabled": "Opomniki omogočeni",
   "notification_reminder_minutes": "Opomni pred dogodki",
+  "notification_reminder_evening_before": "Opomni tudi večer prej (18:00)",
   "notification_quiet_hours": "Mirne ure",
   "notification_quiet_start": "Začetek",
   "notification_quiet_end": "Konec",

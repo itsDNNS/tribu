@@ -1567,6 +1567,7 @@ class NotificationPreferenceResponse(BaseModel):
 
     reminders_enabled: bool = Field(..., description="Whether event reminders are enabled")
     reminder_minutes: int = Field(..., description="Minutes before event to send reminder")
+    reminder_evening_before: bool = Field(False, description="Also remind me at 18:00 local time the day before timed events")
     quiet_start: Optional[str] = Field(None, description="Quiet hours start (HH:MM format)")
     quiet_end: Optional[str] = Field(None, description="Quiet hours end (HH:MM format)")
     push_enabled: bool = Field(False, description="Whether push notifications are enabled")
@@ -1582,6 +1583,7 @@ class NotificationPreferenceUpdate(BaseModel):
     """Update notification preferences (partial update)."""
     reminders_enabled: Optional[bool] = Field(None, description="Enable/disable event reminders")
     reminder_minutes: Optional[int] = Field(None, description="Minutes before event to send reminder")
+    reminder_evening_before: bool = Field(False, description="Also remind me at 18:00 local time the day before timed events")
     quiet_start: Optional[str] = Field(None, description="Quiet hours start (HH:MM)")
     quiet_end: Optional[str] = Field(None, description="Quiet hours end (HH:MM)")
     push_enabled: Optional[bool] = Field(None, description="Enable/disable push notifications")

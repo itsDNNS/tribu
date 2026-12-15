@@ -259,6 +259,7 @@
   "notification_settings": "Meddelelser",
   "notification_reminders_enabled": "Påmindelser aktiveret",
   "notification_reminder_minutes": "Påmind før begivenheder",
+  "notification_reminder_evening_before": "Påmind også aftenen før (18:00)",
   "notification_quiet_hours": "Stille timer",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "Slut",

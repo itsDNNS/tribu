@@ -26,6 +26,7 @@ describe('NotificationsTab push diagnostics', () => {
       data: {
         reminders_enabled: true,
         reminder_minutes: 30,
+        reminder_evening_before: true,
         quiet_start: null,
         quiet_end: null,
         push_enabled: false,
@@ -117,6 +118,11 @@ describe('NotificationsTab push diagnostics', () => {
     expect(screen.getByRole('heading', { name: 'Family' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
 
+    const eveningToggle = screen.getByLabelText(/evening before.*18:00/i);
+    await waitFor(() => expect(eveningToggle).toBeChecked());
+    fireEvent.click(eveningToggle);
+    expect(eveningToggle).not.toBeChecked();
+
     const assignmentToggle = screen.getByLabelText(/Event assignments/i);
     expect(screen.getByLabelText(/Calendar reminders/i)).toBeChecked();
     expect(assignmentToggle).not.toBeChecked();
@@ -128,6 +134,7 @@ describe('NotificationsTab push diagnostics', () => {
 
     await waitFor(() => expect(api.apiUpdateNotificationPreferences).toHaveBeenCalled());
     expect(api.apiUpdateNotificationPreferences).toHaveBeenCalledWith(expect.objectContaining({
+      reminder_evening_before: false,
       push_categories: expect.objectContaining({
         calendar_reminders: true,
         event_assignments: true,

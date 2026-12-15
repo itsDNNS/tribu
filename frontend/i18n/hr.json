@@ -259,6 +259,7 @@
   "notification_settings": "Obavijesti",
   "notification_reminders_enabled": "Podsjetnici omogućeni",
   "notification_reminder_minutes": "Podsjeti prije događaja",
+  "notification_reminder_evening_before": "Podsjeti i večer prije (18:00)",
   "notification_quiet_hours": "Tihi sati",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "Kraj",

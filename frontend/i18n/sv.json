@@ -259,6 +259,7 @@
   "notification_settings": "Aviseringar",
   "notification_reminders_enabled": "Påminnelser aktiverade",
   "notification_reminder_minutes": "Påminn före händelser",
+  "notification_reminder_evening_before": "Påminn även kvällen före (18:00)",
   "notification_quiet_hours": "Tysta timmar",
   "notification_quiet_start": "Starta",
   "notification_quiet_end": "Slut",

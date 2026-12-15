@@ -258,6 +258,7 @@
   "notification_settings": "Notifications",
   "notification_reminders_enabled": "Rappels activés",
   "notification_reminder_minutes": "Rappeler avant les événements",
+  "notification_reminder_evening_before": "Rappeler aussi la veille au soir (18:00)",
   "notification_quiet_hours": "Heures calmes",
   "notification_quiet_start": "Début",
   "notification_quiet_end": "Fin",

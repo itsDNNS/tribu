@@ -258,6 +258,7 @@
   "notification_settings": "Notificações",
   "notification_reminders_enabled": "Lembretes ativados",
   "notification_reminder_minutes": "Lembre antes dos eventos",
+  "notification_reminder_evening_before": "Lembrar também na véspera à noite (18:00)",
   "notification_quiet_hours": "Horas tranquilas",
   "notification_quiet_start": "Começar",
   "notification_quiet_end": "Fim",
