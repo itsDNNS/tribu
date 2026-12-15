@@ -15,6 +15,7 @@ jest.mock('../../contexts/ToastContext', () => ({
 }));
 
 jest.mock('../../lib/helpers', () => ({
+  ...jest.requireActual('../../lib/helpers'),
   copyTextToClipboard: jest.fn(async () => true),
   downloadBlob: jest.fn(),
 }));
@@ -63,12 +64,13 @@ function fillSubscriptionForm() {
   fireEvent.change(screen.getByPlaceholderText('Feed name (optional)'), { target: { value: MANAGED_SUB.name } });
 }
 
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockAppState = baseState();
+  api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [] });
+});
+
 describe('DataTab calendar subscriptions', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockAppState = baseState();
-    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [] });
-  });
 
   test('subscribes to an external ICS URL with a chosen color and renders the refresh summary', async () => {
     api.apiCreateCalendarSubscription.mockResolvedValue({
@@ -170,12 +172,7 @@ describe('DataTab calendar subscriptions', () => {
 });
 
 
-describe('DataTab calendar import previews', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockAppState = baseState();
-    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [] });
-  });
+describe('DataTab imports', () => {
 
   test('previews pasted ICS without importing it', async () => {
     api.apiPreviewImportCalendarIcs.mockResolvedValue({
@@ -220,5 +217,27 @@ describe('DataTab calendar import previews', () => {
     expect(api.apiCreateCalendarSubscription).not.toHaveBeenCalled();
     expect(await screen.findByText('Preview: would create 3, update 0, skip 1. No calendar changes yet.')).toBeInTheDocument();
     expect(await screen.findByText(/Dup/)).toBeInTheDocument();
+  });
+
+  test('states the 500-contact CSV limit, keeps input on overflow, and localizes birthday row warnings', async () => {
+    const csv = 'full_name,birthday_month,birthday_day\nApril Fool,4,31\n';
+    api.apiImportContactsCsv
+      .mockResolvedValueOnce({ ok: false, data: { detail: { code: 'CSV_TOO_MANY_ROWS', params: { limit: '500' } } } })
+      .mockResolvedValueOnce({ ok: true, data: { created: 1, merged: 0, row_errors: [{ row: 3, name: 'April Fool', errors: ['INVALID_BIRTHDAY'] }] } });
+
+    const { container } = render(<DataTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Import' })[1]);
+    expect(screen.getByText(/500/)).toBeInTheDocument();
+
+    const textarea = screen.getByLabelText(/CSV/i);
+    expect(textarea).toHaveAttribute('placeholder', 'full_name,email,phone,birthday_month,birthday_day,birthday_year');
+    fireEvent.change(textarea, { target: { value: csv } });
+    fireEvent.click(screen.getByRole('button', { name: 'Import contacts' }));
+    await waitFor(() => expect(container.querySelector('.set-data-msg')).toHaveTextContent(/no contacts were saved.*500/i));
+    expect(textarea).toHaveValue(csv);
+    expect(mockAppState.loadContacts).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import contacts' }));
+    expect(await screen.findByText(/Row 3 \(April Fool\): Birthday is not a valid calendar date/)).toBeInTheDocument();
   });
 });

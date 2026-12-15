@@ -1,6 +1,7 @@
 import csv
 import io
 from datetime import date
+from itertools import islice
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -8,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.core import cache
 from app.core.contact_birthdays import (
-    delete_synced_birthday_for_contact, sync_contact_birthday, sync_member_birthday, valid_birth_year,
+    delete_synced_birthday_for_contact, is_valid_birthday, sync_contact_birthday, sync_member_birthday,
+    validate_birthday_fields,
 )
 from app.core.contact_duplicates import fill_missing, find_duplicate_groups, find_match, find_member_matches, merge_contacts
 from app.core.deps import current_user, current_user_via_token_param, ensure_adult, ensure_family_membership
@@ -29,13 +31,11 @@ from app.schemas import (
     ContactUpdate,
     ContactsCsvImport,
 )
-from app.core.errors import error_detail, CONTACT_NOT_FOUND, CSV_MISSING_COLUMN, INVALID_YEAR, MEMBER_NOT_FOUND
+from app.core.errors import (
+    error_detail, CONTACT_NOT_FOUND, CSV_MISSING_COLUMN, CSV_TOO_MANY_ROWS, INVALID_BIRTHDAY, MEMBER_NOT_FOUND,
+)
 
 router = APIRouter(prefix="/contacts", tags=["contacts"], responses={**AUTH_RESPONSES})
-
-def _check_year(year) -> None:
-    if not valid_birth_year(year):
-        raise HTTPException(status_code=400, detail=error_detail(INVALID_YEAR))
 
 
 def _sync_birthday(db: Session, contact: Contact) -> None:
@@ -104,7 +104,7 @@ def create_contact(
     _scope=require_scope("contacts:write"),
 ):
     ensure_adult(db, user.id, payload.family_id)
-    _check_year(payload.birthday_year)
+    validate_birthday_fields(payload.birthday_month, payload.birthday_day, payload.birthday_year)
 
     contact = Contact(
         family_id=payload.family_id,
@@ -146,7 +146,11 @@ def update_contact(
     ensure_adult(db, user.id, contact.family_id)
 
     update_data = payload.model_dump(exclude_unset=True)
-    _check_year(update_data.get("birthday_year"))
+    if {"birthday_month", "birthday_day", "birthday_year"} & update_data.keys():
+        month = update_data.get("birthday_month", contact.birthday_month)
+        day = update_data.get("birthday_day", contact.birthday_day)
+        year = update_data.get("birthday_year", contact.birthday_year if month and day else None)
+        validate_birthday_fields(month, day, year)
     for key, value in update_data.items():
         setattr(contact, key, value)
     if not (contact.birthday_month and contact.birthday_day):
@@ -256,54 +260,38 @@ def import_contacts_csv(
         raise HTTPException(status_code=400, detail=error_detail(CSV_MISSING_COLUMN))
 
     MAX_ROWS = 500
+    rows = [(reader.line_num, row) for row in islice(reader, MAX_ROWS + 1)]
+    if len(rows) > MAX_ROWS:
+        raise HTTPException(status_code=400, detail=error_detail(CSV_TOO_MANY_ROWS, limit=MAX_ROWS))
+
     created = 0
     merged = 0
     skipped = 0
     row_errors = []
-    row_num = 1
-    for row in reader:
-        row_num += 1
-        if created + merged + skipped >= MAX_ROWS:
-            break
+    for row_num, row in rows:
         name = (row.get("full_name") or "").strip()
         errors_for_row = []
 
         if not name:
             skipped += 1
-            row_errors.append({"row": row_num, "name": name or "(empty)", "errors": ["Missing full_name"]})
+            row_errors.append({"row": row_num, "name": "(empty)", "errors": ["Missing full_name"]})
             continue
 
-        try:
-            month = int(row["birthday_month"]) if row.get("birthday_month") else None
-        except (ValueError, TypeError):
-            month = None
-            errors_for_row.append(f"Invalid birthday_month: {row.get('birthday_month')}")
-        try:
-            day = int(row["birthday_day"]) if row.get("birthday_day") else None
-        except (ValueError, TypeError):
-            day = None
-            errors_for_row.append(f"Invalid birthday_day: {row.get('birthday_day')}")
-
-        if month is not None and not (1 <= month <= 12):
-            errors_for_row.append(f"birthday_month out of range: {month}")
-            month = None
-        if day is not None and not (1 <= day <= 31):
-            errors_for_row.append(f"birthday_day out of range: {day}")
-            day = None
+        raw_bday = [(row.get(k) or "").strip() for k in ("birthday_month", "birthday_day", "birthday_year")]
+        month = day = year = None
+        if any(raw_bday):
+            try:
+                month, day, year = (int(v) if v else None for v in raw_bday)
+                if not is_valid_birthday(month, day, year):
+                    raise ValueError
+            except ValueError:
+                month = day = year = None
+                errors_for_row.append(INVALID_BIRTHDAY)
 
         email_raw = (row.get("email") or "").strip()
         if email_raw and "@" not in email_raw:
             errors_for_row.append(f"Invalid email: {email_raw}")
         email = email_raw if "@" in email_raw else None
-
-        try:
-            year = int(row["birthday_year"]) if row.get("birthday_year") else None
-        except (ValueError, TypeError):
-            year = None
-            errors_for_row.append(f"Invalid birthday_year: {row.get('birthday_year')}")
-        if year is not None and not (valid_birth_year(year) and month and day):
-            errors_for_row.append(f"birthday_year out of range: {year}")
-            year = None
 
         if errors_for_row:
             row_errors.append({"row": row_num, "name": name, "errors": errors_for_row})

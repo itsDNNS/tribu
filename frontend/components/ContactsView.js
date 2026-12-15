@@ -17,6 +17,7 @@ import {
   channels,
   groupByLetter,
   groupByMonth,
+  hasBirthday,
   initials,
   matchesQuery,
   monthName,
@@ -188,7 +189,7 @@ export default function ContactsView() {
             </span>
             {(extra || sub) && <span className="contact-row-sub">{extra || sub}</span>}
           </span>
-          {!extra && contact.birthday_month && contact.birthday_day && (
+          {!extra && hasBirthday(contact) && (
             <Cake size={14} className="contact-row-icon" aria-label={t(messages, 'module.contacts.form.birthday')} />
           )}
         </button>

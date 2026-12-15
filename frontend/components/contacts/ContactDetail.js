@@ -1,13 +1,13 @@
 import { ArrowLeft, Cake, Mail, MapPin, Pencil, Phone, RefreshCw, StickyNote, Unlink, Users } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import { avatarColor, birthdayDate, channels, daysUntil, initials, turningAge } from './contactUtils';
+import { avatarColor, birthdayDate, channels, daysUntil, hasBirthday, initials, turningAge } from './contactUtils';
 
 // Everything about one contact, with calling and writing one tap away.
 export default function ContactDetail({ contact, messages, locale, canEdit, onEdit, onBack, member = null, onUnlink }) {
   const { emails, phones } = channels(contact);
-  const hasBirthday = contact.birthday_month && contact.birthday_day;
-  const days = hasBirthday ? daysUntil(contact.birthday_month, contact.birthday_day) : null;
-  const turns = hasBirthday ? turningAge(contact.birthday_year, contact.birthday_month, contact.birthday_day) : null;
+  const showBirthday = hasBirthday(contact);
+  const days = showBirthday ? daysUntil(contact.birthday_month, contact.birthday_day) : null;
+  const turns = showBirthday ? turningAge(contact.birthday_year, contact.birthday_month, contact.birthday_day) : null;
 
   return (
     <section className="contact-detail-pane" aria-labelledby="contact-detail-name">
@@ -74,7 +74,7 @@ export default function ContactDetail({ contact, messages, locale, canEdit, onEd
             ))}
           </div>
         )}
-        {hasBirthday && (
+        {showBirthday && (
           <div className="contact-detail-field">
             <dt><Cake size={14} aria-hidden="true" /> {t(messages, 'module.contacts.form.birthday')}</dt>
             <dd>

@@ -5,8 +5,9 @@ import { buildMessages } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import { handOff } from '../../lib/viewHandoff';
 
+const mockToast = { success: jest.fn(), error: jest.fn() };
 jest.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ success: jest.fn(), error: jest.fn() }),
+  useToast: () => mockToast,
 }));
 jest.mock('../../lib/api', () => ({
   apiGetContactDuplicates: jest.fn(),
@@ -136,6 +137,29 @@ describe('ContactsView', () => {
     expect(dialog).toHaveTextContent('Same first name');
     fireEvent.click(within(dialog).getByRole('button', { name: /Link/ }));
     await waitFor(() => expect(api.apiLinkContactMember).toHaveBeenCalledWith(2, 7, 12));
+  });
+
+  it('hides impossible legacy birthday from display, blocks saving it, and lets users fix it in the modal', async () => {
+    api.apiUpdateContact.mockResolvedValue({ ok: true, data: { id: 4 } });
+    setup({ contacts: [{ id: 4, full_name: 'Legacy Person', birthday_month: 4, birthday_day: 31, birthday_year: null }] });
+    expect(screen.getByRole('region', { name: 'Coming birthdays' })).not.toHaveTextContent('Legacy Person');
+
+    fireEvent.click(screen.getByRole('button', { name: /Legacy Person/ }));
+    const detail = screen.getByRole('region', { name: 'Legacy Person' });
+    expect(detail).not.toHaveTextContent(/May\s+1\b/i);
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Edit Contact' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Contact' });
+    expect(within(dialog).getByRole('option', { name: '31' })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(api.apiUpdateContact).not.toHaveBeenCalled();
+    expect(mockToast.error).toHaveBeenCalledWith('Birthday is not a valid calendar date');
+
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Day' }), { target: { value: '30' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.apiUpdateContact).toHaveBeenCalledWith(
+      4, expect.objectContaining({ birthday_month: 4, birthday_day: 30, birthday_year: null }),
+    ));
   });
 });
 

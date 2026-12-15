@@ -6,12 +6,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core import cache
+from app.core.contact_birthdays import family_birthdays
 from app.core.deps import current_user, ensure_family_membership, next_birthday_date
 from app.core.event_reminders import series_reminder_owners, with_series_reminder_owner
 from app.core.recurrence import family_occurrences
 from app.core.scopes import require_scope
 from app.database import get_db
-from app.models import FamilyBirthday, User
+from app.models import User
 from app.schemas import AUTH_RESPONSES, DashboardEventResponse, DashboardSummary
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"], responses={**AUTH_RESPONSES})
@@ -43,7 +44,7 @@ def dashboard_summary(
             for o in all_occurrences[:8]
         ]
 
-        birthdays = db.query(FamilyBirthday).filter(FamilyBirthday.family_id == family_id).all()
+        birthdays = family_birthdays(db, family_id)
         today = local_today()
         upcoming = []
         for b in birthdays:

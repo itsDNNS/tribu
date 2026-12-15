@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.clock import local_today, local_wall_now, to_local_wall_naive, utcnow
+from app.core.contact_birthdays import family_birthdays
 from app.core.deps import current_display_device, current_user, ensure_family_admin, next_birthday_date
 from app.core.errors import DISPLAY_DEVICE_NOT_FOUND, WEATHER_SEARCH_UNAVAILABLE, error_detail
 from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
@@ -38,7 +39,6 @@ from app.models import (
     CalendarEvent,
     DisplayDevice,
     Family,
-    FamilyBirthday,
     MealPlan,
     Membership,
     Reward,
@@ -617,7 +617,7 @@ def _school_week(timetable: SchoolTimetable, membership_by_user_id: dict) -> Dis
 
 def _upcoming_birthdays(db: Session, family_id: int, today: date) -> list[DisplayDashboardBirthday]:
     upcoming: list[DisplayDashboardBirthday] = []
-    for birthday in db.query(FamilyBirthday).filter(FamilyBirthday.family_id == family_id).all():
+    for birthday in family_birthdays(db, family_id):
         occurs_on = next_birthday_date(birthday.month, birthday.day, today)
         days_until = (occurs_on - today).days
         if days_until <= 28:
