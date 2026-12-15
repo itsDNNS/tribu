@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, Minus, Pencil, Plus, ShoppingCart, Star, Users } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Pencil, ShoppingCart, Star } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { t, tc } from '../../lib/i18n';
+import { t } from '../../lib/i18n';
 import { formatIngredientAmount, recipeSteps, scaleRecipeIngredients } from '../../lib/recipes';
 import { SuggestIngredients } from '../responsive/SuggestSheet';
+import ServingsStepper from './ServingsStepper';
 
 function safeHttpUrl(value) {
   if (!value) return null;
@@ -108,15 +109,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
           <div className="recipe-panel-head">
             <h3>{t(messages, 'module.recipes.ingredients')}</h3>
             {recipe.servings && servings && (
-              <div className="recipe-servings" role="group" aria-label={t(messages, 'module.recipes.servings')}>
-                <button type="button" onClick={() => setServings(Math.max(1, servings - 1))} disabled={servings <= 1} aria-label={t(messages, 'module.recipes.servings_less')}>
-                  <Minus size={14} aria-hidden="true" />
-                </button>
-                <span><Users size={14} aria-hidden="true" /> {tc(messages, 'module.recipes.servings_count', servings)}</span>
-                <button type="button" onClick={() => setServings(Math.min(999, servings + 1))} aria-label={t(messages, 'module.recipes.servings_more')}>
-                  <Plus size={14} aria-hidden="true" />
-                </button>
-              </div>
+              <ServingsStepper servings={servings} onChange={setServings} messages={messages} />
             )}
           </div>
           {ingredients.length === 0 ? (
