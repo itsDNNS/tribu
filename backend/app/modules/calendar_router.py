@@ -39,6 +39,7 @@ from app.core.errors import error_detail, ASSIGNEE_NOT_FAMILY_MEMBER, EVENT_EXTE
 from app.core.event_reminders import (
     ReminderMuteError,
     clear_reminder_mute,
+    event_link,
     reminder_mute_states,
     reminder_settings_row,
     series_reminder_owners,
@@ -1179,7 +1180,7 @@ def _create_assignment_notifications(db: Session, event: CalendarEvent, actor_us
             type="event_assigned",
             title=event.title,
             body=None,
-            link=f"/calendar?event={event.id}",
+            link=event_link(event.id, event.family_id, event.starts_at),
             expires_at=expires_at,
         )
         db.add(notification)

@@ -22,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { useToast } from '../../contexts/ToastContext';
 import { useCalendar } from '../../hooks/useCalendar';
 import { t, tc } from '../../lib/i18n';
 import { parseDate } from '../../lib/helpers';
@@ -36,7 +37,7 @@ import EventEditor from './EventEditor';
 import { calendarEventStyle } from '../../lib/calendar-colors';
 import EventDetails, { calendarDateKey as dateKey, isReadonlyEvent as readonly } from './EventDetails';
 import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
-import { EVENT_LINK_EVENT, EVENT_LINK_HANDOFF, occurrenceStartOf, parseEventLink } from '../../lib/reminderMute';
+import { CALENDAR_FOCUS_HANDOFF, EVENT_LINK_EVENT, EVENT_LINK_HANDOFF, occurrenceStartOf, parseEventLink } from '../../lib/reminderMute';
 export { retargetCreateDraft } from './draftDates';
 
 
@@ -49,8 +50,10 @@ export default function CalendarView(props) {
     members = [],
     timeFormat,
     weekStart,
+    demoMode,
     me,
   } = useApp();
+  const { error: toastError } = useToast();
   const cal = useCalendar();
   const { ref: plannerRef, compact } = usePlannerLayout();
   // Phones (Tribu 2.0, K1): the agenda under a week strip; the month opens
@@ -79,7 +82,10 @@ export default function CalendarView(props) {
     takeHandoff(EVENT_LINK_HANDOFF);
     const take = () => {
       const target = parseEventLink(takeHandoff(EVENT_LINK_HANDOFF));
-      if (target) setEventLink(target);
+      if (target) {
+        takeHandoff(CALENDAR_FOCUS_HANDOFF);
+        setEventLink(target);
+      }
     };
     window.addEventListener(EVENT_LINK_EVENT, take);
     return () => window.removeEventListener(EVENT_LINK_EVENT, take);
@@ -316,8 +322,8 @@ export default function CalendarView(props) {
     );
   };
   // Go to the linked occurrence's day (openEventLink switched to its family
-  // already), open it once the range has it, and give up quietly when it is
-  // not there (deleted, moved away, or another family after all).
+  // already), wait for its range load so deleted events neither open stale
+  // data nor fail early, and cancel if the user navigates away meanwhile.
   useEffect(() => {
     if (!eventLink) return;
     if (eventLink.familyId != null && String(eventLink.familyId) !== String(familyId)) {
@@ -325,27 +331,41 @@ export default function CalendarView(props) {
       return;
     }
     const day = parseDate(eventLink.at);
-    if (!day) {
+    if (!day || Number.isNaN(day.getTime())) {
       setEventLink(null);
       return;
     }
-    if (!eventLink.requested) {
-      selectDate(day);
-      setEventLink({ ...eventLink, requested: true });
+    if (!eventLink.targetDate) {
+      const reuseMountLoad =
+        !demoMode &&
+        !cal.loadedForDate &&
+        dateKey(selected) === dateKey(day) &&
+        cal.calendarMonth.getFullYear() === day.getFullYear() &&
+        cal.calendarMonth.getMonth() === day.getMonth();
+      if (!reuseMountLoad) selectDate(day);
+      setEventLink({ ...eventLink, targetDate: reuseMountLoad ? cal.selectedDate : day });
+      return;
+    }
+    if (cal.selectedDate !== eventLink.targetDate) {
+      setEventLink(null);
+      return;
+    }
+    if (!demoMode && (cal.rangeLoading || cal.loadedForDate !== eventLink.targetDate)) return;
+    if (!demoMode && cal.rangeError) {
+      setEventLink(null);
       return;
     }
     const found = cal.allEvents.find(
       (ev) => String(ev.id) === String(eventLink.eventId) && occurrenceStartOf(ev) === eventLink.at,
     );
     if (found) {
+      if (!matches(found)) setMemberFilter(null);
       setModal({ kind: 'event', event: found, focusReminder: Boolean(eventLink.choose) });
-      setEventLink(null);
-    } else if (eventLink.loading && !cal.rangeLoading) {
-      setEventLink(null);
-    } else if (cal.rangeLoading && !eventLink.loading) {
-      setEventLink({ ...eventLink, loading: true });
+    } else {
+      toastError(t(messages, 'error.EVENT_NOT_FOUND'));
     }
-  }, [eventLink, cal.allEvents, cal.rangeLoading, familyId]);
+    setEventLink(null);
+  }, [eventLink, cal.allEvents, cal.loadedForDate, cal.rangeError, cal.rangeLoading, cal.selectedDate, demoMode, familyId, messages]);
   useEffect(() => {
     if (modal?.kind !== 'event' || !modal.focusReminder) return;
     const section = reminderRef.current;

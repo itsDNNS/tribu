@@ -565,6 +565,7 @@ dialog:not([open]) { display: none; }
 .search-group-header { display: flex; align-items: center; gap: 6px; padding: 8px 16px 4px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 .search-result-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 16px; background: none; border: none; color: var(--text-primary); font-size: 0.88rem; text-align: left; cursor: pointer; }
 .search-result-item:hover { background: var(--glass-border); }
+.search-result-meta { margin-left: auto; color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
 .search-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 

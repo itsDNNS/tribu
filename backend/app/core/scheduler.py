@@ -12,6 +12,7 @@ from app.core.backup import create_backup, enforce_retention
 from app.core.clock import local_day_bounds_as_utc_naive, local_wall_now, local_wall_to_utc_naive, utcnow
 from app.core.duties import sync_all_duties, week_summary
 from app.core.event_reminders import (
+    event_link,
     is_muted,
     is_part_of_series,
     load_reminder_mutes,
@@ -135,15 +136,6 @@ def _in_quiet_hours(quiet_start: str | None, quiet_end: str | None, now: datetim
 def _event_trigger_key(event_id: int, starts_at: datetime) -> str:
     # Include the occurrence timestamp so a rescheduled event re-alerts.
     return f"event:{event_id}:{starts_at.replace(microsecond=0).isoformat()}"
-
-
-def event_reminder_link(event_id: int, family_id: int, starts_at: datetime, repeats: bool) -> str:
-    """Where an event reminder leads: the event, its family (someone in
-    several families may have another one open), its occurrence (local wall
-    time, as the calendar API lists it) and whether it is part of a series,
-    so the app can offer "Don't remind me" for this one or all of them."""
-    link = f"/calendar?event={event_id}&family={family_id}&at={starts_at.replace(microsecond=0).isoformat()}"
-    return f"{link}&repeats=1" if repeats else link
 
 
 def _task_trigger_key(task_id: int, due_date: datetime) -> str:
@@ -545,7 +537,7 @@ def _check_notifications():
                         uid, ev.family_id, "event_reminder",
                         ev.title,
                         localized_body,
-                        event_reminder_link(ev.id, ev.family_id, starts_at, is_part_of_series(ev, settings_row_of(ev))),
+                        event_link(ev.id, ev.family_id, starts_at, repeats=is_part_of_series(ev, settings_row_of(ev))),
                         "event", ev.id,
                         trigger_key,
                         event_starts_at=starts_at,
