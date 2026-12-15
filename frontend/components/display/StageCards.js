@@ -189,11 +189,29 @@ function RemindersCard({ dashboard, members, t, ahead }) {
   );
 }
 
+export function SchoolLessonList({ lessons, locale, timeFormat, now, t, className = 'stage-lessons' }) {
+  const clock = (value) => formatClock(new Date(`2000-01-01T${value}`), locale, timeFormat);
+  const nowTime = now ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` : '';
+  return (
+    <ol className={className}>
+      {lessons.map((lesson, index) => {
+        const current = Boolean(nowTime) && lesson.start_time.slice(0, 5) <= nowTime && nowTime < lesson.end_time.slice(0, 5);
+        return lesson.kind === 'break' ? (
+          <li key={index} className="is-break">{lesson.break_label || t('display.stage.school_break')}</li>
+        ) : (
+          <li key={index} className={current ? 'is-now' : undefined}>
+            <b>{clock(lesson.start_time)}</b>
+            {lesson.subject}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function SchoolCard({ dashboard, members, t, ahead, locale, timeFormat, now }) {
   const groups = (ahead ? dashboard.tomorrow_school_timetables : dashboard.today_school_timetables) || [];
   const group = groups[0];
-  const clock = (value) => formatClock(new Date(`2000-01-01T${value}`), locale, timeFormat);
-  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   return (
     <div className="stage-card-body">
       <CardTitle icon={GraduationCap}>{t(ahead ? 'display.stage.school_tomorrow' : 'display.stage.school_today')}</CardTitle>
@@ -207,19 +225,13 @@ function SchoolCard({ dashboard, members, t, ahead, locale, timeFormat, now }) {
             <b>{group.children.map((child) => child.display_name).join(' & ') || group.name}</b>
             {group.class_label && <span>· {group.class_label}</span>}
           </p>
-          <ol className="stage-lessons">
-            {group.lessons.slice(0, 6).map((lesson, index) => {
-              const current = !ahead && lesson.start_time.slice(0, 5) <= nowTime && nowTime < lesson.end_time.slice(0, 5);
-              return lesson.kind === 'break' ? (
-                <li key={index} className="is-break">{lesson.break_label || t('display.stage.school_break')}</li>
-              ) : (
-                <li key={index} className={current ? 'is-now' : undefined}>
-                  <b>{clock(lesson.start_time)}</b>
-                  {lesson.subject}
-                </li>
-              );
-            })}
-          </ol>
+          <SchoolLessonList
+            lessons={group.lessons.slice(0, 6)}
+            locale={locale}
+            timeFormat={timeFormat}
+            now={ahead ? null : now}
+            t={t}
+          />
         </>
       ) : (
         <Empty text={t('display.stage.school_empty')} />

@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 
 from app.main import app
-from app.models import FamilyBirthday, User
+from app.models import FamilyBirthday, Membership, User
 from tests.support import TestSession, auth, engine, seed_member
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -693,6 +693,46 @@ class TestSchoolTimetables:
         listed = client.get(f"/school-timetables?family_id={family_id}", headers=auth(admin_token))
         assert listed.status_code == 200, listed.text
         assert listed.json()[0]["lessons"][0]["subject"] == "Math"
+
+    def test_child_only_lists_own_assigned_plans_without_sibling_or_foreign_data(self):
+        admin_token, _, family_a = _seed_member_with_pat("schoolScopeAdmA", role="admin", is_adult=True)
+        leo_avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+        mia_token, mia_id, _ = _seed_member_with_pat("schoolScopeMia", role="member", is_adult=False, family_id=family_a)
+        _, leo_id, _ = _seed_member_with_pat(
+            "schoolScopeLeo", role="member", is_adult=False, family_id=family_a, color="#f43f5e", profile_image=leo_avatar
+        )
+        unassigned_token, _, _ = _seed_member_with_pat("schoolScopeNone", role="member", is_adult=False, family_id=family_a)
+        admin_b_token, _, family_b = _seed_member_with_pat("schoolScopeAdmB", role="admin", is_adult=True)
+        _, _, family_c = _seed_member_with_pat("schoolScopeAdmC", role="admin", is_adult=True)
+        with TestSession() as db:
+            db.add(Membership(user_id=mia_id, family_id=family_b, role="member", is_adult=False))
+            db.commit()
+
+        for token, name, fam, members in [
+            (admin_token, "Class 4b", family_a, [mia_id, leo_id]),
+            (admin_token, "Music school", family_a, [mia_id]),
+            (admin_token, "Leo only", family_a, [leo_id]),
+            (admin_token, "Unassigned", family_a, []),
+            (admin_b_token, "Family B", family_b, [mia_id]),
+        ]:
+            assert client.post("/school-timetables", json={**_school_payload(fam, members), "name": name}, headers=auth(token)).status_code == 200
+
+        mia_plans = client.get(f"/school-timetables?family_id={family_a}", headers=auth(mia_token)).json()
+        assert [p["name"] for p in mia_plans] == ["Class 4b", "Music school"]
+        assert all(p["assigned_member_user_ids"] == [mia_id] for p in mia_plans)
+        assert all([m["display_name"] for m in p["assigned_members"]] == ["User schoolScopeMia"] for p in mia_plans)
+        rendered = json_module.dumps(mia_plans)
+        for hidden in ("schoolScopeLeo", leo_avatar, "#f43f5e", "Family B"):
+            assert hidden not in rendered
+
+        assert client.get(f"/school-timetables?family_id={family_a}", headers=auth(unassigned_token)).json() == []
+        assert client.get(f"/school-timetables?family_id={family_c}", headers=auth(mia_token)).status_code == 403
+        assert client.post("/school-timetables", json=_school_payload(family_a, [mia_id]), headers=auth(mia_token)).status_code == 403
+
+        adult_plans = client.get(f"/school-timetables?family_id={family_a}", headers=auth(admin_token)).json()
+        assert [p["name"] for p in adult_plans] == ["Class 4b", "Leo only", "Music school", "Unassigned"]
+        assert adult_plans[0]["assigned_member_user_ids"] == [mia_id, leo_id]
+        assert adult_plans[0]["assigned_members"][1]["profile_image"] == leo_avatar
 
     def test_list_avoids_cartesian_join_for_assigned_member_avatars(self):
         admin_token, _, family_id = _seed_member_with_pat(
