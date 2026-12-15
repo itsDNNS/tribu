@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SuggestSheet from '../../components/responsive/SuggestSheet';
+import RecipeDetail from '../../components/recipes/RecipeDetail';
 import { buildMessages } from '../../lib/i18n';
 
 let mockApp;
@@ -45,4 +46,37 @@ test('what did not arrive stays in the field', async () => {
   await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
   expect(field).toHaveValue('Cinema');
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test('children get prefilled suggestions instead of direct shopping push in recipes', () => {
+  mockApp.isChild = true;
+  const onPushToShopping = jest.fn();
+  render(
+    <RecipeDetail
+      recipe={{
+        id: 5,
+        title: 'Pancakes',
+        servings: 2,
+        ingredients: [
+          { name: 'Flour', amount: 250, unit: 'g' },
+          { name: 'Salt', amount: null, unit: null },
+        ],
+      }}
+      messages={mockApp.messages}
+      shoppingLists={[{ id: 9, name: 'Groceries' }]}
+      onBack={() => {}}
+      onEdit={() => {}}
+      onToggleFavorite={() => {}}
+      onPushToShopping={onPushToShopping}
+    />,
+  );
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /To shopping list/ })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('checkbox', { name: /Salt/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest something' }));
+
+  expect(screen.getByRole('textbox', { name: 'Suggest something' })).toHaveValue('250 g Flour');
+  expect(onPushToShopping).not.toHaveBeenCalled();
+  expect(api.apiCreateQuickCapture).not.toHaveBeenCalled();
 });

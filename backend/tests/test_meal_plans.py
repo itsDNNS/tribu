@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models import MealPlan
-from tests.recipe_support import ingredient
+from tests.recipe_support import create_recipe, ingredient
 from tests.support import TestSession, auth, seed_member, seed_shopping_list
 
 
@@ -85,6 +85,37 @@ class TestMealPlanAccess:
         )
         assert listed.status_code == 200
         assert len(listed.json()) == 1
+
+    @pytest.mark.parametrize("target", ["week", "meal", "recipe"])
+    def test_child_cannot_push_ingredients_to_shopping(self, target):
+        token, family_id = _seed_member("*", "child-push", is_adult=False)
+        list_id = seed_shopping_list(family_id)
+        payload = {"shopping_list_id": list_id}
+
+        if target == "recipe":
+            resource = f"/recipes/{create_recipe(client, token, family_id)['id']}"
+        else:
+            meal = {
+                "family_id": family_id,
+                "plan_date": "2026-04-13",
+                "slot": "noon",
+                "meal_name": "Pancakes",
+                "ingredients": [ingredient("Flour", 250, "g"), ingredient("Milk", 300, "ml")],
+            }
+            plan = client.post("/meal-plans", json=meal, headers=auth(token))
+            assert plan.status_code == 200, plan.json()
+            if target == "week":
+                resource = "/meal-plans/week"
+                payload.update(family_id=family_id, week_start="2026-04-13")
+            else:
+                resource = f"/meal-plans/{plan.json()['id']}"
+
+        resp = client.post(f"{resource}/add-to-shopping", json=payload, headers=auth(token))
+        assert resp.status_code == 403, resp.json()
+        assert resp.json()["detail"]["code"] == "ADULT_REQUIRED"
+        items = client.get(f"/shopping/lists/{list_id}/items", headers=auth(token))
+        assert items.status_code == 200
+        assert items.json() == []
 
     def test_outsider_gets_404_when_viewing_entry(self):
         """Callers outside the family see 404 rather than 403 so existence stays private."""

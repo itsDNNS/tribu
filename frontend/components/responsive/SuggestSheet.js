@@ -68,3 +68,23 @@ export default function SuggestSheet({ onClose, initialText = '' }) {
     </BottomSheet>
   );
 }
+
+export function SuggestIngredients({ ingredients, className = 'btn btn-secondary' }) {
+  const { messages } = useApp();
+  const [open, setOpen] = useState(false);
+  const initialText = ingredients
+    .map(({ name, amount, unit, amounts }) => [amounts ? amounts.join(' + ') : amount, unit, name]
+      .map((value) => String(value ?? '').trim())
+      .filter(Boolean)
+      .join(' '))
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <>
+      <button type="button" className={className} aria-haspopup="dialog" disabled={!ingredients.length} onClick={() => setOpen(true)}>
+        {t(messages, 'module.capture.suggest_title')}
+      </button>
+      {open && <SuggestSheet initialText={initialText} onClose={() => setOpen(false)} />}
+    </>
+  );
+}

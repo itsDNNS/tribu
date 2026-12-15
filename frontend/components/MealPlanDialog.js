@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, History, Star, X, Plus, Trash2, ShoppingCart } from 'lucide-react';
+import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { createEmptyMealIngredient, MEAL_SLOTS } from '../lib/meal-plans';
 import { inBody } from './inBody';
 import ModalDialog from './ModalDialog';
+import { SuggestIngredients } from './responsive/SuggestSheet';
 
 function slotLabel(messages, slot) {
   return t(messages, `module.meal_plans.slot.${slot}`);
@@ -24,6 +26,7 @@ export default function MealPlanDialog({
   recipes = [],
   suggestions = [],
 }) {
+  const isChild = useApp()?.isChild;
   const firstFieldRef = useRef(null);
   const [submitting, setSubmitting] = useState(false);
   const [pushing, setPushing] = useState(false);
@@ -39,6 +42,8 @@ export default function MealPlanDialog({
   }, [open, shoppingLists, selectedListId]);
 
   if (!open) return null;
+
+  const mealIngredients = (form.ingredients || []).filter((i) => (i.name || '').trim());
 
   function updateIngredient(index, patch) {
     setForm((prev) => {
@@ -268,7 +273,9 @@ export default function MealPlanDialog({
           onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
         />
 
-        {isEditing && onPushToShopping && (form.ingredients || []).some((i) => (i.name || '').trim()) && shoppingLists.length > 0 && (
+        {isEditing && onPushToShopping && mealIngredients.length > 0 && (isChild ? (
+          <SuggestIngredients ingredients={mealIngredients} className="btn btn-secondary meal-push-btn" />
+        ) : shoppingLists.length > 0 && (
           <div className="meal-push">
             <div className="meal-push-label">
               <ShoppingCart size={14} aria-hidden="true" />
@@ -307,7 +314,7 @@ export default function MealPlanDialog({
               </button>
             </div>
           </div>
-        )}
+        ))}
 
         </div><div className="meal-form-actions">
           {isEditing && onDelete && (

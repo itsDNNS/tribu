@@ -16,7 +16,7 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
-from app.core.deps import current_user, ensure_family_membership
+from app.core.deps import current_user, ensure_adult, ensure_family_membership
 from app.core.errors import (
     RECIPE_IMPORT_NO_RECIPE,
     RECIPE_IMPORT_NOT_ALLOWED,
@@ -379,7 +379,7 @@ def delete_recipe(
     description=(
         "Append recipe ingredients onto the given shopping list. Each "
         "ingredient's amount + unit become the shopping item's spec. "
-        "Scope: `recipes:write`."
+        "Adult only. Scope: `recipes:write`."
     ),
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -391,6 +391,7 @@ def add_recipe_ingredients_to_shopping(
     _scope=require_scope("recipes:write"),
 ):
     recipe = _load_for_caller(db, user, recipe_id)
+    ensure_adult(db, user.id, recipe.family_id)
     shopping_list = db.query(ShoppingList).filter(ShoppingList.id == payload.shopping_list_id).first()
     if shopping_list is None or shopping_list.family_id != recipe.family_id:
         raise HTTPException(status_code=404, detail=error_detail(SHOPPING_LIST_NOT_FOUND))
