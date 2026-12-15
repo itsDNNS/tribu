@@ -26,7 +26,7 @@ describe('SearchOverlay', () => {
       familyId: 3, lang, messages: buildTestMessages({}, lang), setActiveView, setPendingEventLink,
     });
 
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Zahnarzt Mia.*${expectedDate.replace(/\./g, '\\.')}`) }));
+    fireEvent.click(await screen.findByRole('button', { name: (name) => name.includes('Zahnarzt Mia') && name.includes(expectedDate) }));
     expect(setPendingEventLink).toHaveBeenCalledWith({ eventId: 42, familyId: 3, at: '2027-03-16T09:00:00' });
     expect(onClose).toHaveBeenCalled();
 
