@@ -109,9 +109,19 @@ export function errorText(detail, fallback, messages) {
     }
     if (detail.message) return detail.message;
   }
-  const typed = Array.isArray(detail) && messages?.[`error.${detail[0]?.type}`];
-  if (typed) return typed;
-  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg;
+  const first = Array.isArray(detail) ? detail[0] : null;
+  if (first && messages) {
+    const field = first.loc?.at(-1);
+    const key = messages[`error.${first.type}`]
+      ? `error.${first.type}`
+      : field === 'email' && first.type === 'value_error'
+        ? 'error.INVALID_EMAIL'
+        : (field === 'password' || field === 'new_password') && first.type === 'string_too_long'
+          ? 'error.PASSWORD_TOO_LONG'
+          : '';
+    if (key && messages[key]) return messages[key];
+  }
+  if (first?.msg) return first.msg;
   if (typeof detail === 'object' && detail.msg) return detail.msg;
   if (typeof detail === 'object' && detail.message) return detail.message;
   try { return JSON.stringify(detail); } catch { return fallback; }

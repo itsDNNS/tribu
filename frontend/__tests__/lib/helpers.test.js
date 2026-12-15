@@ -1,4 +1,5 @@
 import { toIsoOrNull, prettyDate, parseDate, parseServerInstant, serverTimeAgo, errorText, copyTextToClipboard, errorField, meetsPasswordRule, isImeComposing } from '../../lib/helpers';
+import { buildMessages } from '../../lib/i18n';
 
 describe('toIsoOrNull', () => {
   it('returns null for falsy values', () => {
@@ -71,6 +72,19 @@ describe('errorText', () => {
 
   it('translates a typed validation error', () => {
     expect(errorText([{ type: 'INVALID_LOGIN_NAME', msg: 'raw' }], 'fallback', { 'error.INVALID_LOGIN_NAME': 'translated' })).toBe('translated');
+  });
+
+  it.each([
+    [{ type: 'value_error', loc: ['body', 'email'], msg: 'value is not a valid email address: example.test is reserved' }, 'Bitte gib eine gültige E-Mail-Adresse ein', 'email'],
+    [{ type: 'string_too_long', loc: ['body', 'password'], msg: 'Too long' }, 'Das Passwort darf höchstens 128 Zeichen lang sein', 'password'],
+    [{ type: 'string_too_long', loc: ['body', 'new_password'], msg: 'Too long' }, 'Das Passwort darf höchstens 128 Zeichen lang sein', 'new_password'],
+    [{ type: 'INVALID_LOGIN_NAME', loc: ['body', 'email'], msg: 'raw' }, null, 'email'],
+    [{ type: 'value_error', loc: ['body', 'title'], msg: 'Invalid title' }, 'Invalid title', 'title'],
+    [{ type: 'string_too_short', loc: ['body', 'password'], msg: 'Too short' }, 'Too short', 'password'],
+  ])('maps Pydantic validation error %j', (item, expected, expectedField) => {
+    const de = buildMessages('de');
+    expect(errorText([item], 'fallback', de)).toBe(expected ?? de['error.INVALID_LOGIN_NAME']);
+    expect(errorField([item])).toBe(expectedField);
   });
 
   it('extracts msg from object', () => {

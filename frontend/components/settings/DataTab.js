@@ -61,7 +61,7 @@ export default function DataTab() {
 
   function subscriptionStatusLabel(subscription) {
     const status = subscription?.last_sync_status || 'pending';
-    return t(messages, `module.calendar.subscription_status_${status}`) || status;
+    return t(messages, `module.calendar.subscription_status_${status}`, status);
   }
 
   async function loadCalendarSubscriptions() {
@@ -72,7 +72,7 @@ export default function DataTab() {
     if (res.ok) {
       setCalendarSubscriptions(res.data || []);
     } else {
-      setIcsSubMsg(t(messages, 'module.calendar.subscription_loaded_error') || 'Could not load saved feeds');
+      setIcsSubMsg(t(messages, 'module.calendar.subscription_loaded_error'));
     }
   }
 
@@ -83,7 +83,7 @@ export default function DataTab() {
   async function handleCreateSubToken() {
     setSubCreating(true);
     const res = await api.apiCreateToken({
-      name: `Feed subscription (${new Date().toLocaleDateString()})`,
+      name: `${t(messages, 'subscriptions')} (${new Date().toLocaleDateString()})`,
       scopes: ['calendar:read', 'contacts:read'],
     });
     setSubCreating(false);
@@ -106,11 +106,11 @@ export default function DataTab() {
   async function handleExportIcs() {
     try {
       const res = await api.apiExportCalendarIcs(familyId);
-      if (!res.ok) return toastError(t(messages, 'module.calendar.export_error') || 'Export failed');
+      if (!res.ok) return toastError(t(messages, 'module.calendar.export_error'));
       const blob = await res.blob();
       downloadBlob(blob, 'tribu-calendar.ics');
     } catch {
-      toastError(t(messages, 'module.calendar.export_error') || 'Export failed');
+      toastError(t(messages, 'module.calendar.export_error'));
     }
   }
 
@@ -150,7 +150,7 @@ export default function DataTab() {
     const { ok, data } = await api.apiPreviewSubscribeCalendarIcs(Number(familyId), icsSubUrl, icsSubName);
     if (!ok) {
       const detail = data?.detail ? `: ${data.detail}` : '';
-      return setIcsSubMsg(`${t(messages, 'module.calendar.preview_error') || 'Preview failed'}${detail}`);
+      return setIcsSubMsg(`${t(messages, 'module.calendar.preview_error')}${detail}`);
     }
     setIcsSubMsg(formatPreviewMessage(data));
     if (data.errors?.length) setIcsSubErrors(data.errors);
@@ -158,7 +158,7 @@ export default function DataTab() {
 
   function setSubscriptionError(data) {
     const detail = data?.detail ? `: ${data.detail}` : '';
-    setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error') || 'Subscription failed'}${detail}`);
+    setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error')}${detail}`);
   }
 
   function applySubscriptionSyncResult(ok, data) {
@@ -231,7 +231,7 @@ export default function DataTab() {
     await withSubscriptionBusy(async () => {
       const { ok, data } = await api.apiDeleteCalendarSubscription(subscriptionId);
       if (!ok) return setSubscriptionError(data);
-      setIcsSubMsg(t(messages, 'module.calendar.subscription_deleted') || 'Feed removed. Existing events stay in the calendar.');
+      setIcsSubMsg(t(messages, 'module.calendar.subscription_deleted'));
       await reloadCalendarData();
     });
   }
@@ -247,12 +247,22 @@ export default function DataTab() {
   async function handleExportCsv() {
     try {
       const res = await api.apiExportContactsCsv(familyId);
-      if (!res.ok) return toastError(t(messages, 'module.contacts.export_error') || 'Export failed');
+      if (!res.ok) return toastError(t(messages, 'module.contacts.export_error'));
       const blob = await res.blob();
       downloadBlob(blob, 'tribu-contacts.csv');
     } catch {
-      toastError(t(messages, 'module.contacts.export_error') || 'Export failed');
+      toastError(t(messages, 'module.contacts.export_error'));
     }
+  }
+
+  function formatCsvRowError(err) {
+    if (messages[`error.${err}`]) return messages[`error.${err}`];
+    if (err === 'Missing full_name') return t(messages, 'module.contacts.import_missing_name');
+    if (typeof err === 'string' && err.startsWith('Invalid email: ')) {
+      const value = err.slice('Invalid email: '.length);
+      return t(messages, 'module.contacts.import_invalid_email').replace('{email}', () => value);
+    }
+    return err;
   }
 
   async function handleImportCsv(e) {
@@ -260,7 +270,7 @@ export default function DataTab() {
     setRowErrors([]);
     setContactsMsg('');
     const { ok, data } = await api.apiImportContactsCsv(Number(familyId), csvText);
-    if (!ok) return setContactsMsg(errorText(data?.detail, t(messages, 'module.contacts.import_error') || 'Import failed', messages));
+    if (!ok) return setContactsMsg(errorText(data?.detail, t(messages, 'module.contacts.import_error'), messages));
     setCsvText('');
     await Promise.all([loadContacts(), loadDashboard()]);
     // People already in Tribu are completed, not added twice.
@@ -320,7 +330,7 @@ export default function DataTab() {
                   {t(messages, 'module.calendar.preview_subscription_submit')}
                 </button>
                 <button className="btn-primary" type="submit" disabled={subscriptionBusy || !icsSubUrl.trim()}>
-                  {t(messages, 'module.calendar.subscription_create_submit') || t(messages, 'module.calendar.subscription_submit')}
+                  {t(messages, 'module.calendar.subscription_create_submit')}
                 </button>
               </div>
             </form>
@@ -450,9 +460,16 @@ export default function DataTab() {
                 <div className="set-data-warning">
                   <strong>{t(messages, 'module.contacts.import_warnings')}:</strong>
                   <ul className="set-data-warning-list">
-                    {rowErrors.map((re, i) => (
-                      <li key={i}>{t(messages, 'module.contacts.row')} {re.row} ({re.name}): {re.errors.map((err) => messages[`error.${err}`] || err).join(', ')}</li>
-                    ))}
+                    {rowErrors.map((re, i) => {
+                      const name = re.errors.includes('Missing full_name')
+                        ? t(messages, 'module.contacts.import_empty_name')
+                        : re.name;
+                      return (
+                        <li key={i}>
+                          {t(messages, 'module.contacts.row')} {re.row} ({name}): {re.errors.map(formatCsvRowError).join(', ')}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
