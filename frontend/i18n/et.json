@@ -605,6 +605,7 @@
   "error.EVENT_NOT_FOUND": "Sündmust ei leitud",
   "error.END_BEFORE_START": "Lõpp peab olema pärast algust",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Ainult sündmuse looja saab muuta, kes meeldetuletuse saab.",
+  "error.EVENT_EXTERNAL_READONLY": "Väliste kalendrisündmuste puhul saab muuta ainult määramist ja meeldetuletuste seadeid.",
   "error.BIRTHDAY_NOT_FOUND": "Sünnipäeva ei leitud",
   "error.INVALID_MONTH": "Kuu peab jääma 1 ja 12 vahele",
   "error.INVALID_DAY": "Päev peab olema vahemikus 1 kuni 31",

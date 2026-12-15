@@ -16,7 +16,7 @@ from sqlalchemy import event as sa_event
 from app.core.calendar_subscriptions import IcsSubscriptionError, fetch_ics_text
 from app.core.clock import local_wall_now, utcnow
 from app.main import app
-from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync
+from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync, Notification
 from app.modules import calendar_router
 from tests.calendar_feed_support import (
     events_with_uid,
@@ -26,7 +26,7 @@ from tests.calendar_feed_support import (
     seed_calendar_admin,
     seed_calendar_event,
 )
-from tests.support import TestSession, auth, engine, seed_member
+from tests.support import TestSession, add_member, auth, engine, seed_member
 
 
 pytestmark = pytest.mark.usefixtures("app_db")
@@ -659,3 +659,94 @@ def test_fetch_refuses_a_feed_above_the_byte_limit(monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --- Feed event assignment & write restrictions (#677 PR 3) -----------------
+
+
+class TestFeedEventAssignment:
+    @pytest.mark.parametrize("source_type", ["import", "subscription"])
+    @pytest.mark.parametrize("patch_body", [
+        {"title": "Renamed"},
+        {"starts_at": "2026-03-11T09:00:00"},
+        {"ends_at": None},
+        {"description": "Changed"},
+        {"location": "Gym"},
+        {"all_day": True},
+        {"recurrence": "weekly"},
+        {"recurrence_end": None},
+        {"recurrence_weekdays": [0]},
+        {"color": "#759c5d"},
+        {"category": "School"},
+        {"icon": "soccer"},
+        {"assigned_to": "all", "title": "Mixed"},
+        {"remind_only_creator": True, "color": "#759c5d"},
+    ])
+    def test_rejects_core_and_mixed_patches(self, source_type, patch_body):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        uid = f"ro-{source_type}@example.com"
+        seed_calendar_event(adult.family_id, "School trip", uid, source_type=source_type)
+        [row] = events_with_uid(adult.family_id, uid)
+
+        resp = client.patch(f"/calendar/events/{row.id}", json=patch_body, headers=adult.headers)
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["detail"]["code"] == "EVENT_EXTERNAL_READONLY"
+        [after] = events_with_uid(adult.family_id, uid)
+        assert (after.title, after.assigned_to, after.remind_only_creator, after.color) == ("School trip", None, False, None)
+        with TestSession() as db:
+            assert db.query(Notification).count() == 0
+
+    @pytest.mark.parametrize("source_type", ["import", "subscription"])
+    def test_permissions_validation_notification_clear_and_sync_preserve(self, monkeypatch, source_type):
+        with TestSession() as db:
+            adult = add_member(db, scopes="calendar:read,calendar:write", display_name="Anna")
+            partner = add_member(db, family_id=adult.family_id, scopes="calendar:read,calendar:write", display_name="Ben")
+            child = add_member(db, family_id=adult.family_id, scopes="calendar:read,calendar:write", is_adult=False, display_name="Lena")
+            outsider = add_member(db, scopes="calendar:read,calendar:write", display_name="Other")
+            db.commit()
+        uid = f"assign-{source_type}@example.com"
+        if source_type == "subscription":
+            patch_ics_fetch(monkeypatch, lambda url, **kw: ics_event(uid, summary="School trip"))
+            sub_id = client.post(
+                "/calendar/subscriptions",
+                json={"family_id": adult.family_id, "source_url": "https://feed.example.com/assign.ics", "source_name": "School"},
+                headers=adult.headers,
+            ).json()["id"]
+        else:
+            assert client.post(
+                "/calendar/events/import-ics",
+                json={"family_id": adult.family_id, "ics_text": ics_event(uid, summary="School trip"), "source_name": "School"},
+                headers=adult.headers,
+            ).status_code == 200
+            sub_id = None
+        [row] = events_with_uid(adult.family_id, uid)
+
+        # Child forbidden; non-family assignee rejected without mutating or notifying.
+        assert client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [child.user_id]}, headers=child.headers).json()["detail"]["code"] == "ADULT_REQUIRED"
+        bad = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [outsider.user_id]}, headers=adult.headers)
+        assert bad.status_code == 400 and bad.json()["detail"]["code"] == "ASSIGNEE_NOT_FAMILY_MEMBER"
+        assert events_with_uid(adult.family_id, uid)[0].assigned_to is None
+
+        # Adult assigns; partner gets notification (not actor); sync/reimport preserves assignment.
+        ok = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": [adult.user_id, partner.user_id]}, headers=adult.headers)
+        assert ok.status_code == 200 and ok.json()["assigned_to"] == [adult.user_id, partner.user_id]
+        with TestSession() as db:
+            assert [n.user_id for n in db.query(Notification).filter(Notification.type == "event_assigned").all()] == [partner.user_id]
+
+        if source_type == "subscription":
+            patch_ics_fetch(monkeypatch, lambda url, **kw: ics_event(uid, summary="School trip (updated)"))
+            assert client.post(f"/calendar/subscriptions/{sub_id}/refresh", headers=adult.headers).status_code == 200
+        else:
+            assert client.post(
+                "/calendar/events/import-ics",
+                json={"family_id": adult.family_id, "ics_text": ics_event(uid, summary="School trip (updated)"), "source_name": "School"},
+                headers=adult.headers,
+            ).status_code == 200
+        [synced] = events_with_uid(adult.family_id, uid)
+        assert (synced.title, synced.assigned_to) == ("School trip (updated)", [adult.user_id, partner.user_id])
+
+        # Clearing via [] works without extra notifications.
+        cleared = client.patch(f"/calendar/events/{row.id}", json={"assigned_to": []}, headers=adult.headers)
+        assert cleared.status_code == 200 and cleared.json()["assigned_to"] == []
+        with TestSession() as db:
+            assert db.query(Notification).filter(Notification.type == "event_assigned").count() == 1

@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Událost nenalezena",
   "error.END_BEFORE_START": "Konec musí následovat po začátku",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Kdo dostane připomenutí, může změnit jen ten, kdo událost vytvořil.",
+  "error.EVENT_EXTERNAL_READONLY": "U externích událostí kalendáře lze měnit pouze přiřazení a nastavení připomenutí.",
   "error.BIRTHDAY_NOT_FOUND": "Narozeniny nenalezeny",
   "error.INVALID_MONTH": "Měsíc musí být mezi 1 a 12",
   "error.INVALID_DAY": "Den musí být mezi 1 a 31",

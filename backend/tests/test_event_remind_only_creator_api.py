@@ -380,7 +380,7 @@ def test_a_changed_occurrence_from_a_reimport_keeps_the_series_owner(client, fam
     """Anna imports a series and has only herself reminded. Ben re-imports
     the feed, which now changes one occurrence. That occurrence is part of
     Anna's event: the API shows Anna and the setting for it, and Ben can
-    still edit its title."""
+    still change its local assignment."""
     anna, ben = family["anna"], family["ben"]
     series = (
         "BEGIN:VEVENT\r\nUID:club-remind@example.com\r\nDTSTAMP:20260101T000000Z\r\n"
@@ -412,7 +412,7 @@ def test_a_changed_occurrence_from_a_reimport_keeps_the_series_owner(client, fam
             (item["created_by_user_id"], item["remind_only_creator"]) == (anna["id"], True) for item in moved
         ), moved
 
-    edited = client.patch(f"/calendar/events/{changed_row.id}", json={"title": "Club (hall B)"}, headers=_auth(ben))
+    edited = client.patch(f"/calendar/events/{changed_row.id}", json={"assigned_to": [ben["id"]]}, headers=_auth(ben))
     assert edited.status_code == 200, edited.text
     assert (edited.json()["created_by_user_id"], edited.json()["remind_only_creator"]) == (anna["id"], True)
 
@@ -478,6 +478,29 @@ def test_a_put_through_tribu_href_never_touches_a_lone_changed_occurrence(client
     assert refused.status_code == 400, refused.text
     assert _snapshot(family["family_id"]) == before
     assert client.get(path, headers=auth).text == got.text
+
+
+@pytest.mark.parametrize("source_type", ["import", "subscription"])
+def test_dav_put_refuses_external_feed_events(client, family, source_type):
+    anna = family["anna"]
+    db = SessionLocal()
+    try:
+        row = CalendarEvent(
+            family_id=family["family_id"], title="School trip", starts_at=datetime(2026, 12, 3, 8, 0),
+            ends_at=datetime(2026, 12, 3, 9, 0), all_day=False, ical_uid="school-remind@example.com",
+            source_type=source_type, created_by_user_id=anna["id"],
+        )
+        db.add(row)
+        db.commit()
+        row_id = row.id
+    finally:
+        db.close()
+
+    before = _snapshot(family["family_id"])
+    path = f"/dav/{anna['email']}/cal-{family['family_id']}/tribu-event-{row_id}.ics"
+    refused = client.put(path, headers=_basic(anna), content=_ics("Renamed over DAV"))
+    assert refused.status_code == 400, refused.text
+    assert _snapshot(family["family_id"]) == before
 
 
 def test_occurrence_cleanup_never_removes_the_row_being_written(client, family):

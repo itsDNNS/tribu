@@ -605,6 +605,7 @@
   "error.EVENT_NOT_FOUND": "Događaj nije pronađen",
   "error.END_BEFORE_START": "Kraj mora biti nakon početka",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Samo osoba koja je stvorila ovaj događaj može promijeniti tko dobiva podsjetnik.",
+  "error.EVENT_EXTERNAL_READONLY": "Za vanjske kalendarske događaje mogu se mijenjati samo dodjela i postavke podsjetnika.",
   "error.BIRTHDAY_NOT_FOUND": "Rođendan nije pronađen",
   "error.INVALID_MONTH": "Mjesec mora biti između 1 i 12",
   "error.INVALID_DAY": "Dan mora biti između 1 i 31",

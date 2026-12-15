@@ -625,6 +625,7 @@
   "error.EVENT_NOT_FOUND": "Termin nicht gefunden",
   "error.END_BEFORE_START": "Ende muss nach dem Start liegen",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Nur wer den Termin angelegt hat, kann ändern, wer erinnert wird.",
+  "error.EVENT_EXTERNAL_READONLY": "Bei externen Kalenderterminen lassen sich nur Zuständigkeit und Erinnerungseinstellungen ändern.",
   "error.BIRTHDAY_NOT_FOUND": "Geburtstag nicht gefunden",
   "error.INVALID_MONTH": "Monat muss zwischen 1 und 12 liegen",
   "error.INVALID_DAY": "Tag muss zwischen 1 und 31 liegen",

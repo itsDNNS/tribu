@@ -13,6 +13,17 @@ from app.core.utils import utcnow
 from dateutil.rrule import rrulestr
 from icalendar import Calendar, Event, Timezone, vCalAddress, vText
 
+EXTERNAL_EVENT_SOURCES = frozenset({"import", "subscription"})
+EVENT_SCHEDULE_FIELDS = (
+    "location",
+    "starts_at",
+    "ends_at",
+    "all_day",
+    "recurrence",
+    "recurrence_end",
+    "recurrence_weekdays",
+)
+
 RECURRENCE_MAP = {
     "daily": "DAILY",
     "weekly": "WEEKLY",

@@ -605,6 +605,7 @@
   "error.EVENT_NOT_FOUND": "Evento non trovato",
   "error.END_BEFORE_START": "La fine deve essere successiva all'inizio",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Solo chi ha creato questo evento può cambiare chi riceve il promemoria.",
+  "error.EVENT_EXTERNAL_READONLY": "Per gli eventi di calendari esterni è possibile modificare solo l'assegnazione e le impostazioni di promemoria.",
   "error.BIRTHDAY_NOT_FOUND": "Compleanno non trovato",
   "error.INVALID_MONTH": "Il mese deve essere compreso tra 1 e 12",
   "error.INVALID_DAY": "Il giorno deve essere compreso tra 1 e 31",

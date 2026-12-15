@@ -288,6 +288,34 @@ class TestSubscriptionImport:
         assert db.query(CalendarSubscription).count() == 1
         db.close()
 
+    def test_new_changed_occurrence_inherits_series_assignment_while_existing_keeps_own(self, monkeypatch):
+        token, family_id = seed_calendar_admin()
+        _patch_fetch(monkeypatch, _calendar(SERIES))
+        subscription = _subscribe(client, token, family_id)
+        [series] = _rows()
+        owner_id = series.created_by_user_id
+
+        assert client.patch(f"/calendar/events/{series.id}", json={"assigned_to": [owner_id]}, headers=auth(token)).status_code == 200
+        ranged = client.get(
+            "/calendar/events",
+            params={"family_id": family_id, "range_start": "2026-10-05T00:00:00", "range_end": "2026-10-31T00:00:00"},
+            headers=auth(token),
+        ).json()["items"]
+        assert len(ranged) >= 3 and all(item["assigned_to"] == [owner_id] for item in ranged)
+
+        # A newly imported exception inherits the series' assignment.
+        _patch_fetch(monkeypatch, _calendar(SERIES, BOWLING))
+        assert client.post(f"/calendar/subscriptions/{subscription['id']}/refresh", headers=auth(token)).status_code == 200
+        bowling = next(r for r in _rows() if r.recurrence_id is not None)
+        assert bowling.assigned_to == [owner_id]
+
+        # Reassigning the series updates regular occurrences; existing exception keeps its own (as in local series).
+        assert client.patch(f"/calendar/events/{bowling.id}", json={"assigned_to": []}, headers=auth(token)).status_code == 200
+        assert client.patch(f"/calendar/events/{series.id}", json={"assigned_to": "all"}, headers=auth(token)).status_code == 200
+        _patch_fetch(monkeypatch, _calendar(SERIES, BOWLING.replace("Bowling Outing", "Bowling (hall 2)"), DINNER))
+        assert client.post(f"/calendar/subscriptions/{subscription['id']}/refresh", headers=auth(token)).status_code == 200
+        assert {r.title: r.assigned_to for r in _rows()} == {"Pack Meeting": "all", "Bowling (hall 2)": [], "Dinner": "all"}
+
 
 class TestDeleting:
     def _import(self, client: TestClient, token: str, family_id: int):

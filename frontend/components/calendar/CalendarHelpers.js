@@ -40,8 +40,9 @@ export function eventSourceMeta(ev, messages) {
   return { sourceType: ev.source_type, label, Icon: subscription ? Rss : Download };
 }
 
-export function AssignChips({ members, assignedTo, setAssignedTo, messages }) {
+export function AssignChips({ members, assignedTo, setAssignedTo, messages, disabled = false }) {
   const toggle = (id) => {
+    if (disabled) return;
     if (id === 'all') {
       setAssignedTo((prev) => prev.includes('all') ? [] : ['all']);
       return;
@@ -57,19 +58,24 @@ export function AssignChips({ members, assignedTo, setAssignedTo, messages }) {
       <button
         type="button"
         className={`assign-chip${assignedTo.includes('all') ? ' assign-chip-active' : ''}`}
+        aria-pressed={assignedTo.includes('all')}
+        disabled={disabled}
         onClick={() => toggle('all')}
       >
         {t(messages, 'module.calendar.assign_all')}
       </button>
       {members.map((m, i) => {
-        const selected = assignedTo.includes('all') || assignedTo.includes(m.user_id);
+        const memberId = Number(m.user_id);
+        const selected = assignedTo.includes('all') || assignedTo.includes(memberId);
         const color = getMemberColor(m, i);
         return (
           <button
             key={m.user_id}
             type="button"
             className={`assign-chip${selected ? ' assign-chip-active' : ''}`}
-            onClick={() => toggle(m.user_id)}
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={() => toggle(memberId)}
             style={{ borderColor: color, ...(selected && { background: color }) }}
           >
             {m.display_name}

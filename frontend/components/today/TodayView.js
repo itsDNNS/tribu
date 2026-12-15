@@ -465,7 +465,16 @@ export default function TodayView({ onOpenCapture } = {}) {
             </>
           )}
         >
-          <EventDetails event={eventSheet.event} members={members} messages={messages} locale={locale} timeFormat={timeFormat} />
+          <EventDetails
+            event={eventSheet.event}
+            members={members}
+            messages={messages}
+            locale={locale}
+            timeFormat={timeFormat}
+            onAssigned={!isChild ? (assigned_to) => setEventSheet((cur) => (
+              cur?.event === eventSheet.event ? { ...cur, event: { ...cur.event, assigned_to } } : cur
+            )) : undefined}
+          />
         </CalendarDialog>
       )}
     </div>

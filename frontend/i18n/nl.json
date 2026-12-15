@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Evenement niet gevonden",
   "error.END_BEFORE_START": "Het einde moet na het begin liggen",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Alleen wie dit evenement heeft aangemaakt, kan wijzigen wie een herinnering krijgt.",
+  "error.EVENT_EXTERNAL_READONLY": "Voor externe agenda-afspraken kunnen alleen toewijzing en herinneringsinstellingen worden gewijzigd.",
   "error.BIRTHDAY_NOT_FOUND": "Verjaardag niet gevonden",
   "error.INVALID_MONTH": "Maand moet tussen 1 en 12 liggen",
   "error.INVALID_DAY": "De dag moet tussen 1 en 31 liggen",

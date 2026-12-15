@@ -604,6 +604,7 @@
   "error.EVENT_NOT_FOUND": "Nie znaleziono wydarzenia",
   "error.END_BEFORE_START": "Koniec musi być po początku",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Tylko osoba, która utworzyła to wydarzenie, może zmienić, kto dostaje przypomnienie.",
+  "error.EVENT_EXTERNAL_READONLY": "W zewnętrznych wydarzeniach kalendarza można zmieniać tylko przypisanie i ustawienia przypomnień.",
   "error.BIRTHDAY_NOT_FOUND": "Nie znaleziono urodzin",
   "error.INVALID_MONTH": "Miesiąc musi być od 1 do 12",
   "error.INVALID_DAY": "Dzień musi być od 1 do 31",

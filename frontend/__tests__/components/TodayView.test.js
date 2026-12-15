@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import messages from '../../i18n/en.json';
 import TodayView from '../../components/today/TodayView';
 import { handOff, peekHandOff } from '../../lib/handoff';
-import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans } from '../../lib/api';
+import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiUpdateEvent } from '../../lib/api';
 import { peekHandoff } from '../../lib/viewHandoff';
 
 let mockApp = {};
@@ -18,6 +18,7 @@ jest.mock('../../hooks/useTasks', () => ({
 }));
 jest.mock('../../lib/api', () => ({
   apiGetEvents: jest.fn(() => Promise.resolve({ ok: true, data: [] })),
+  apiUpdateEvent: jest.fn(() => Promise.resolve({ ok: true, data: {} })),
   apiListMealPlans: jest.fn(() => Promise.resolve({ ok: true, data: [] })),
   apiGetSetupChecklist: jest.fn(() => Promise.resolve({ ok: false })),
   apiCompleteSetupChecklistStep: jest.fn(),
@@ -313,11 +314,41 @@ describe('TodayView', () => {
     const dialog = screen.getByRole('dialog', { name: 'A family moment' });
     expect(dialog).toHaveTextContent('Football');
     expect(dialog).toHaveTextContent('Lena');
+    expect(within(dialog).queryByRole('group', { name: messages['module.calendar.assign_to'] })).not.toBeInTheDocument();
     expect(mockApp.setActiveView).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Show in calendar' }));
     expect(mockApp.setActiveView).toHaveBeenCalledWith('calendar');
     expect(new Date(peekHandoff('tribu_calendar_focus')).getHours()).toBe(15);
+  });
+
+  it('lets adults change and clear assignment on a feed event over Today', async () => {
+    const feedEvent = {
+      id: 4, title: 'School assembly', starts_at: '2026-09-30T11:00:00', ends_at: '2026-09-30T12:00:00',
+      all_day: false, assigned_to: [3], source_type: 'subscription', source_name: 'School',
+    };
+    apiGetEvents.mockImplementation(() => Promise.resolve({ ok: true, data: [feedEvent] }));
+    const loadDashboard = jest.fn();
+    const setEvents = jest.fn();
+    await renderToday({ loadDashboard, setEvents });
+    fireEvent.click(screen.getByRole('button', { name: /^School assembly/ }));
+    const dialog = within(screen.getByRole('dialog', { name: 'A family moment' }));
+    expect(dialog.getByText(messages['module.calendar.source_readonly_hint'])).toBeVisible();
+    const group = dialog.getByRole('group', { name: messages['module.calendar.assign_to'] });
+    const save = dialog.getByRole('button', { name: 'Save', exact: true });
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Anna', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(apiUpdateEvent).toHaveBeenLastCalledWith(4, { assigned_to: [3, 2] });
+    expect(save).toBeDisabled();
+    expect(setEvents).toHaveBeenCalled();
+    expect(loadDashboard).toHaveBeenCalled();
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Anna', exact: true }));
+    fireEvent.click(within(group).getByRole('button', { name: 'Lena', exact: true }));
+    await act(async () => { fireEvent.click(save); });
+    expect(apiUpdateEvent).toHaveBeenLastCalledWith(4, { assigned_to: [] });
+    expect(save).toBeDisabled();
   });
 
   it('colors event dots with explicit color first, then member color, then default', async () => {

@@ -606,6 +606,7 @@
   "error.EVENT_NOT_FOUND": "Evenimentul nu a fost găsit",
   "error.END_BEFORE_START": "Sfârșitul trebuie să fie după început",
   "error.EVENT_REMINDER_CREATOR_ONLY": "Doar persoana care a creat acest eveniment poate schimba cine primește memento.",
+  "error.EVENT_EXTERNAL_READONLY": "Pentru evenimentele din calendare externe pot fi modificate doar atribuirea și setările de memento.",
   "error.BIRTHDAY_NOT_FOUND": "Ziua de naștere nu a fost găsită",
   "error.INVALID_MONTH": "Luna trebuie să fie între 1 și 12",
   "error.INVALID_DAY": "Ziua trebuie să fie între 1 și 31",

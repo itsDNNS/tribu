@@ -92,6 +92,14 @@ export default function CalendarView(props) {
     cal.cancelDuplicate();
     setError('');
   };
+  const patchSelectedEvent = (target, patch) =>
+    setModal((current) =>
+      current?.kind === 'event' &&
+      current.event?.id === target.id &&
+      current.event?.starts_at === target.starts_at
+        ? { ...current, event: { ...current.event, ...patch } }
+        : current,
+    );
   useEffect(() => {
     setModal(null);
     setMemberFilter(null);
@@ -856,15 +864,10 @@ export default function CalendarView(props) {
             reminderRef={reminderRef}
             onReminderChange={async (state) => {
               const next = await cal.changeReminderMute(selectedEvent, state);
-              if (next !== undefined) {
-                setModal((current) =>
-                  current?.kind === 'event' && current.event === selectedEvent
-                    ? { ...current, event: { ...selectedEvent, reminder_muted: next } }
-                    : current,
-                );
-              }
+              if (next !== undefined) patchSelectedEvent(selectedEvent, { reminder_muted: next });
               return next;
             }}
+            onAssigned={!isChild ? (assigned_to) => patchSelectedEvent(selectedEvent, { assigned_to }) : undefined}
           />
         </CalendarDialog>
       )}
