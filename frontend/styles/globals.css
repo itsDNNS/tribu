@@ -1922,6 +1922,7 @@ button.contact-row:hover { background: var(--surface-soft); }
 .set-data-managed-feed { min-width: 0; overflow-wrap: anywhere; }
 .set-data-managed-feed-url { overflow-wrap: anywhere; }
 .set-data-managed-feed-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
+.set-data-feed-color { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-xs); }
 .set-data-hints-btn { font-size: 0.85rem; }
 .set-data-hints-content { margin-top: var(--space-sm); display: grid; gap: var(--space-md); font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
 .set-data-hint-para { margin: 4px 0 0; }
@@ -2885,7 +2886,7 @@ button.contact-row:hover { background: var(--surface-soft); }
   background: var(--color-accent-fill);
   opacity: 0.72;
 }
-.weekly-plan-item-events::before { background: #6f5fa7; }
+.weekly-plan-item-events::before { background: var(--event-stripe, var(--event-color, #6f5fa7)); }
 .weekly-plan-item-tasks::before { background: #5f8a4c; }
 .weekly-plan-item-meals::before { background: #b97826; }
 .weekly-plan-item-birthdays::before { background: #c46d3b; }
@@ -3088,17 +3089,17 @@ button.contact-row:hover { background: var(--surface-soft); }
 .week-day-add-menu button:hover { background: var(--weekly-plan-surface-soft); }
 .week-day-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .week-entry { display: grid; gap: 4px; --week-kind: var(--color-accent-fill); }
-.week-entry-events { --week-kind: #6f5fa7; }
+.week-entry-events { --week-kind: var(--event-color, #6f5fa7); }
 .week-entry-tasks { --week-kind: #5f8a4c; }
 .week-entry-meals { --week-kind: #b97826; }
 .week-entry-birthdays { --week-kind: #c46d3b; }
 .week-entry-open {
   display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 7px 8px; border: 0;
   border-left: 3px solid var(--week-kind); border-radius: 8px;
-  background: color-mix(in srgb, var(--week-kind) 9%, var(--weekly-plan-surface));
+  background-color: color-mix(in srgb, var(--week-kind) 9%, var(--weekly-plan-surface));
   color: var(--weekly-plan-text-primary); font: inherit; text-align: left; cursor: pointer;
 }
-.week-entry-open:hover { background: color-mix(in srgb, var(--week-kind) 16%, var(--weekly-plan-surface)); }
+.week-entry-open:hover { background-color: color-mix(in srgb, var(--week-kind) 16%, var(--weekly-plan-surface)); }
 .week-entry-open:focus-visible { outline: 2px solid var(--color-accent-fill); outline-offset: 2px; }
 .week-entry-open svg { flex: none; margin-top: 2px; color: var(--week-kind); }
 .week-entry-text { display: grid; gap: 1px; min-width: 0; }
@@ -3106,6 +3107,11 @@ button.contact-row:hover { background: var(--surface-soft); }
 .week-entry-title { font-size: 0.84rem; font-weight: 750; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
 .week-board .week-entry-open > svg { display: none; }
 .week-board .week-entry-open { padding: 7px 8px 7px 9px; }
+.week-entry-events .week-entry-open {
+  border-left: 0; padding-left: 11px;
+  background-image: var(--event-stripe, linear-gradient(var(--week-kind), var(--week-kind)));
+  background-position: left; background-size: 3px 100%; background-repeat: no-repeat;
+}
 .week-entry .weekly-plan-recipe-link { margin: 0 0 0 11px; }
 .week-day-free { margin: 0; color: var(--weekly-plan-text-secondary); font-size: 0.8rem; }
 .week-glance-days { display: grid; gap: 10px; }

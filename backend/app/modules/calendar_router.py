@@ -22,12 +22,19 @@ from app.core.deps import current_user, current_user_via_token_param, ensure_adu
 from app.core.ics_utils import _all_day_end, events_to_ics, ics_to_event_dicts
 from app.core.notification_preferences import should_push_notification_type
 from app.core.push import send_push_for_user
-from app.core.recurrence import VALID_RECURRENCES, WEEKLY_RECURRENCES, family_occurrences, normalize_weekdays
+from app.core.recurrence import (
+    VALID_RECURRENCES,
+    WEEKLY_RECURRENCES,
+    family_occurrences,
+    normalize_weekdays,
+    resolved_event_color,
+    with_subscription_color,
+)
 from app.core.scopes import require_scope
 from app.core.webhooks import dispatch_webhook_event
 from app.database import get_db
 from app.models import CalendarEvent, CalendarSubscription, CalendarSubscriptionSync, Membership, Notification, NotificationPreference, User
-from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, CalendarEventCreate, CalendarEventResponse, CalendarEventUpdate, CalendarIcsImport, CalendarIcsSubscribe, CalendarSubscriptionCreate, CalendarSubscriptionResponse, EventReminderMuteRequest, EventReminderMuteResponse, PaginatedCalendarEvents
+from app.schemas import AUTH_RESPONSES, NOT_FOUND_RESPONSE, CalendarEventCreate, CalendarEventResponse, CalendarEventUpdate, CalendarIcsImport, CalendarIcsSubscribe, CalendarSubscriptionCreate, CalendarSubscriptionResponse, CalendarSubscriptionUpdate, EventReminderMuteRequest, EventReminderMuteResponse, PaginatedCalendarEvents
 from app.core.errors import error_detail, EVENT_NOT_FOUND, EVENT_REMINDER_CREATOR_ONLY, END_BEFORE_START, INVALID_RECURRENCE
 from app.core.event_reminders import (
     ReminderMuteError,
@@ -80,7 +87,13 @@ def list_calendar_events(
 
     base = db.query(CalendarEvent).filter(CalendarEvent.family_id == family_id)
     total = base.count()
-    rows = base.order_by(CalendarEvent.starts_at.asc()).offset(offset).limit(limit).all()
+    rows = (
+        base.options(with_subscription_color())
+        .order_by(CalendarEvent.starts_at.asc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     owners = series_reminder_owners(db, rows)
     muted = reminder_mute_states(db, user.id, rows)
     items = [_event_response(row, owners, state) for row, state in zip(rows, muted)]
@@ -93,7 +106,7 @@ def _event_response(
     """The API view of ``event``; a changed occurrence of a series shows the
     series' creator and reminder setting, which are the ones that apply."""
     response = CalendarEventResponse.model_validate(event)
-    update: dict = {"reminder_muted": reminder_muted}
+    update: dict = {"reminder_muted": reminder_muted, "color": resolved_event_color(event)}
     owner = owners.get(event.id)
     if owner is not None:
         update.update(created_by_user_id=owner[0], remind_only_creator=owner[1])
@@ -322,6 +335,7 @@ def _subscription_response(subscription: CalendarSubscription) -> CalendarSubscr
         family_id=subscription.family_id,
         name=subscription.name,
         source_url=subscription.source_url,
+        color=subscription.color,
         status=subscription.status,
         last_synced_at=subscription.last_synced_at,
         last_sync_status=subscription.last_sync_status,
@@ -341,6 +355,7 @@ def _refresh_calendar_subscription(
     *,
     subscription: CalendarSubscription,
     user_id: int,
+    invalidate_dashboard: bool = False,
 ) -> tuple[int, int, int, list[dict]]:
     """Fetch the feed and store its events.
 
@@ -424,7 +439,7 @@ def _refresh_calendar_subscription(
     ))
     db.commit()
     db.refresh(subscription)
-    if created or updated or removed:
+    if invalidate_dashboard or created or updated or removed:
         cache.invalidate_pattern(f"tribu:dashboard:{subscription.family_id}:*")
     return created, updated, skipped, errors
 
@@ -693,6 +708,14 @@ def list_calendar_subscriptions(
     return [_subscription_response(subscription) for subscription in subscriptions]
 
 
+def _require_managed_subscription(db: Session, subscription_id: int, user_id: int) -> CalendarSubscription:
+    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
+    if not subscription:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    ensure_adult(db, user_id, subscription.family_id)
+    return subscription
+
+
 @router.post(
     "/subscriptions",
     response_model=CalendarSubscriptionResponse,
@@ -719,21 +742,53 @@ def create_calendar_subscription(
         )
         .first()
     )
+    color_changed = False
     if subscription:
         subscription.name = _subscription_label(payload.source_name or subscription.name, normalized_url)
         subscription.status = "active"
+        if "color" in payload.model_fields_set and subscription.color != payload.color:
+            subscription.color = payload.color
+            color_changed = True
         subscription.updated_at = utcnow()
     else:
         subscription = CalendarSubscription(
             family_id=payload.family_id,
             name=_subscription_label(payload.source_name, normalized_url),
             source_url=normalized_url,
+            color=payload.color,
             status="active",
             created_by_user_id=user.id,
         )
         db.add(subscription)
     db.commit()
-    _refresh_calendar_subscription(db, subscription=subscription, user_id=user.id)
+    _refresh_calendar_subscription(
+        db,
+        subscription=subscription,
+        user_id=user.id,
+        invalidate_dashboard=color_changed,
+    )
+    return _subscription_response(subscription)
+
+
+@router.patch(
+    "/subscriptions/{subscription_id}",
+    response_model=CalendarSubscriptionResponse,
+    summary="Update a managed calendar subscription",
+    description="Update settings (such as display color) of a stored external ICS feed without refetching it. Adult only. Scope: `calendar:write`.",
+    responses={**NOT_FOUND_RESPONSE},
+)
+def update_calendar_subscription(
+    subscription_id: int,
+    payload: CalendarSubscriptionUpdate,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    _scope=require_scope("calendar:write"),
+):
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
+    if subscription.color != payload.color:
+        subscription.color = payload.color
+        db.commit()
+        cache.invalidate_pattern(f"tribu:dashboard:{subscription.family_id}:*")
     return _subscription_response(subscription)
 
 
@@ -750,10 +805,7 @@ def refresh_calendar_subscription(
     db: Session = Depends(get_db),
     _scope=require_scope("calendar:write"),
 ):
-    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
-    if not subscription:
-        raise HTTPException(status_code=404, detail="Subscription not found")
-    ensure_adult(db, user.id, subscription.family_id)
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
     _refresh_calendar_subscription(db, subscription=subscription, user_id=user.id)
     return _subscription_response(subscription)
 
@@ -770,14 +822,12 @@ def delete_calendar_subscription(
     db: Session = Depends(get_db),
     _scope=require_scope("calendar:write"),
 ):
-    subscription = db.query(CalendarSubscription).filter(CalendarSubscription.id == subscription_id).first()
-    if not subscription:
-        raise HTTPException(status_code=404, detail="Subscription not found")
-    ensure_adult(db, user.id, subscription.family_id)
+    subscription = _require_managed_subscription(db, subscription_id, user.id)
     family_id = subscription.family_id
     db.query(CalendarEvent).filter(CalendarEvent.subscription_id == subscription.id).update({CalendarEvent.subscription_id: None})
     db.delete(subscription)
     db.commit()
+    cache.invalidate_pattern(f"tribu:dashboard:{family_id}:*")
     return {"status": "deleted", "subscription_id": subscription_id, "family_id": family_id}
 
 

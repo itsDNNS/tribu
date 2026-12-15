@@ -5,9 +5,10 @@ import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, downloadBlob } from '../../lib/helpers';
 import { t, tc } from '../../lib/i18n';
 import * as api from '../../lib/api';
+import CalendarColorPicker from '../calendar/CalendarColorPicker';
 
 export default function DataTab() {
-  const { messages, familyId, loadContacts, loadDashboard } = useApp();
+  const { messages, familyId, loadContacts, loadDashboard, loadEvents } = useApp();
   const id = useId();
   const { error: toastError } = useToast();
 
@@ -18,10 +19,11 @@ export default function DataTab() {
   const [calErrors, setCalErrors] = useState([]);
   const [icsSubUrl, setIcsSubUrl] = useState('');
   const [icsSubName, setIcsSubName] = useState('');
+  const [icsSubColor, setIcsSubColor] = useState('');
   const [icsSubMsg, setIcsSubMsg] = useState('');
   const [icsSubErrors, setIcsSubErrors] = useState([]);
   const [calendarSubscriptions, setCalendarSubscriptions] = useState([]);
-  const [subscriptionBusyId, setSubscriptionBusyId] = useState(null);
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(false);
   const [showContactsImport, setShowContactsImport] = useState(false);
   const [csvText, setCsvText] = useState('');
@@ -145,14 +147,15 @@ export default function DataTab() {
     if (data.errors?.length) setIcsSubErrors(data.errors);
   }
 
-  async function handleSubscribeIcs(e) {
-    e.preventDefault();
-    setIcsSubMsg('');
-    setIcsSubErrors([]);
-    const { ok, data } = await api.apiCreateCalendarSubscription(Number(familyId), icsSubUrl, icsSubName);
+  function setSubscriptionError(data) {
+    const detail = data?.detail ? `: ${data.detail}` : '';
+    setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error') || 'Subscription failed'}${detail}`);
+  }
+
+  function applySubscriptionSyncResult(ok, data) {
     if (!ok) {
-      const detail = data?.detail ? `: ${data.detail}` : '';
-      return setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error') || 'Subscription failed'}${detail}`);
+      setSubscriptionError(data);
+      return false;
     }
     const template = t(messages, 'module.calendar.subscription_success') || 'Created {created}, updated {updated}, skipped {skipped}.';
     setIcsSubMsg(template
@@ -161,41 +164,71 @@ export default function DataTab() {
       .replace('{skipped}', data.last_skipped ?? 0));
     const latestErrors = data.sync_history?.[0]?.error_summary ? [{ index: 0, summary: data.name, error: data.sync_history[0].error_summary }] : [];
     if (latestErrors.length) setIcsSubErrors(latestErrors);
-    setIcsSubUrl('');
-    setIcsSubName('');
-    await Promise.all([loadCalendarSubscriptions(), loadDashboard()]);
+    return true;
+  }
+
+  function reloadCalendarData(includeSubscriptions = true) {
+    return Promise.all([
+      ...(includeSubscriptions ? [loadCalendarSubscriptions()] : []),
+      loadEvents(),
+      loadDashboard(),
+    ]);
+  }
+
+  async function withSubscriptionBusy(fn) {
+    if (subscriptionBusy) return;
+    setSubscriptionBusy(true);
+    setIcsSubMsg('');
+    setIcsSubErrors([]);
+    try {
+      await fn();
+    } catch {
+      setSubscriptionError(null);
+    } finally {
+      setSubscriptionBusy(false);
+    }
+  }
+
+  async function handleSubscribeIcs(e) {
+    e.preventDefault();
+    await withSubscriptionBusy(async () => {
+      const { ok, data } = await api.apiCreateCalendarSubscription(
+        Number(familyId), icsSubUrl, icsSubName, icsSubColor || undefined,
+      );
+      if (!applySubscriptionSyncResult(ok, data)) return;
+      setIcsSubUrl('');
+      setIcsSubName('');
+      setIcsSubColor('');
+      await reloadCalendarData();
+    });
+  }
+
+  async function handleUpdateSubscriptionColor(subscription, nextColor) {
+    const color = nextColor || null;
+    if ((subscription.color?.toLowerCase() || null) === color) return;
+    await withSubscriptionBusy(async () => {
+      const { ok, data } = await api.apiUpdateCalendarSubscription(subscription.id, { color });
+      if (!ok) return setSubscriptionError(data);
+      setCalendarSubscriptions((list) => list.map((item) => (item.id === subscription.id ? { ...item, ...data } : item)));
+      await reloadCalendarData(false);
+    });
   }
 
   async function handleRefreshManagedSubscription(subscriptionId) {
-    setSubscriptionBusyId(subscriptionId);
-    setIcsSubMsg('');
-    setIcsSubErrors([]);
-    const { ok, data } = await api.apiRefreshCalendarSubscription(subscriptionId);
-    setSubscriptionBusyId(null);
-    if (!ok) {
-      const detail = data?.detail ? `: ${data.detail}` : '';
-      return setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error') || 'Subscription failed'}${detail}`);
-    }
-    const template = t(messages, 'module.calendar.subscription_success') || 'Created {created}, updated {updated}, skipped {skipped}.';
-    setIcsSubMsg(template
-      .replace('{created}', data.last_created ?? 0)
-      .replace('{updated}', data.last_updated ?? 0)
-      .replace('{skipped}', data.last_skipped ?? 0));
-    const latestErrors = data.sync_history?.[0]?.error_summary ? [{ index: 0, summary: data.name, error: data.sync_history[0].error_summary }] : [];
-    if (latestErrors.length) setIcsSubErrors(latestErrors);
-    await Promise.all([loadCalendarSubscriptions(), loadDashboard()]);
+    await withSubscriptionBusy(async () => {
+      const { ok, data } = await api.apiRefreshCalendarSubscription(subscriptionId);
+      if (!applySubscriptionSyncResult(ok, data)) return;
+      await reloadCalendarData();
+    });
   }
 
   async function handleDeleteManagedSubscription(subscriptionId) {
-    setSubscriptionBusyId(subscriptionId);
-    const { ok, data } = await api.apiDeleteCalendarSubscription(subscriptionId);
-    setSubscriptionBusyId(null);
-    if (!ok) {
-      const detail = data?.detail ? `: ${data.detail}` : '';
-      return setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error') || 'Subscription failed'}${detail}`);
-    }
-    setIcsSubMsg(t(messages, 'module.calendar.subscription_deleted') || 'Feed removed. Existing events stay in the calendar.');
-    await loadCalendarSubscriptions();
+    await withSubscriptionBusy(async () => {
+      const { ok, data } = await api.apiDeleteCalendarSubscription(subscriptionId);
+      if (!ok) return setSubscriptionError(data);
+      setIcsSubMsg(t(messages, 'module.calendar.subscription_deleted') || 'Feed removed. Existing events stay in the calendar.');
+      await reloadCalendarData();
+    });
   }
 
   function handleIcsFile(e) {
@@ -273,11 +306,15 @@ export default function DataTab() {
                 placeholder={t(messages, 'module.calendar.subscription_name_placeholder')}
                 aria-label={t(messages, 'module.calendar.subscription_name_placeholder')}
               />
+              <div className="set-data-feed-color">
+                <span className="set-data-form-hint">{t(messages, 'module.calendar.mockup.color')}</span>
+                <CalendarColorPicker value={icsSubColor} onChange={setIcsSubColor} messages={messages} disabled={subscriptionBusy} />
+              </div>
               <div className="set-data-btn-row">
-                <button className="btn-ghost" type="button" disabled={!icsSubUrl.trim()} onClick={handlePreviewSubscribeIcs}>
+                <button className="btn-ghost" type="button" disabled={subscriptionBusy || !icsSubUrl.trim()} onClick={handlePreviewSubscribeIcs}>
                   {t(messages, 'module.calendar.preview_subscription_submit')}
                 </button>
-                <button className="btn-primary" type="submit" disabled={!icsSubUrl.trim()}>
+                <button className="btn-primary" type="submit" disabled={subscriptionBusy || !icsSubUrl.trim()}>
                   {t(messages, 'module.calendar.subscription_create_submit') || t(messages, 'module.calendar.subscription_submit')}
                 </button>
               </div>
@@ -321,11 +358,21 @@ export default function DataTab() {
                       </ul>
                     </details>
                   )}
+                  <div className="set-data-feed-color">
+                    <span className="set-data-form-hint">{t(messages, 'module.calendar.mockup.color')}</span>
+                    <CalendarColorPicker
+                      value={subscription.color || ''}
+                      onChange={(nextColor) => handleUpdateSubscriptionColor(subscription, nextColor)}
+                      messages={messages}
+                      disabled={subscriptionBusy}
+                      label={`${subscription.name} ${t(messages, 'module.calendar.mockup.color')}`}
+                    />
+                  </div>
                   <div className="set-data-managed-feed-actions">
-                    <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusyId === subscription.id} onClick={() => handleRefreshManagedSubscription(subscription.id)}>
+                    <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusy} onClick={() => handleRefreshManagedSubscription(subscription.id)}>
                       <RefreshCw size={14} /> {t(messages, 'module.calendar.subscription_refresh')}
                     </button>
-                    <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusyId === subscription.id} onClick={() => handleDeleteManagedSubscription(subscription.id)}>
+                    <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusy} onClick={() => handleDeleteManagedSubscription(subscription.id)}>
                       <Trash2 size={14} /> {t(messages, 'module.calendar.subscription_delete')}
                     </button>
                   </div>
@@ -431,31 +478,22 @@ export default function DataTab() {
 
         {subToken ? (
           <div className="set-data-sub-grid">
-            {/* Calendar Feed URL */}
-            <div>
-              <label className="set-data-sub-heading--block">
-                {t(messages, 'sub_calendar_feed')}
-              </label>
-              <div className="set-data-flex-row">
-                <code className="token-display set-data-flex-grow">{subCalendarUrl}</code>
-                <button className="btn-ghost set-data-no-shrink" onClick={() => handleCopySubUrl(subCalendarUrl, 'calendar')}>
-                  {subCopiedCal ? <><Check size={14} /> {t(messages, 'sub_copied')}</> : <><Copy size={14} /> {t(messages, 'sub_copy')}</>}
-                </button>
+            {[
+              { type: 'calendar', labelKey: 'sub_calendar_feed', url: subCalendarUrl, copied: subCopiedCal },
+              { type: 'contacts', labelKey: 'sub_contacts_feed', url: subContactsUrl, copied: subCopiedContacts },
+            ].map(({ type, labelKey, url, copied }) => (
+              <div key={type}>
+                <label className="set-data-sub-heading--block">
+                  {t(messages, labelKey)}
+                </label>
+                <div className="set-data-flex-row">
+                  <code className="token-display set-data-flex-grow">{url}</code>
+                  <button className="btn-ghost set-data-no-shrink" onClick={() => handleCopySubUrl(url, type)}>
+                    {copied ? <><Check size={14} /> {t(messages, 'sub_copied')}</> : <><Copy size={14} /> {t(messages, 'sub_copy')}</>}
+                  </button>
+                </div>
               </div>
-            </div>
-
-            {/* Contacts Feed URL */}
-            <div>
-              <label className="set-data-sub-heading--block">
-                {t(messages, 'sub_contacts_feed')}
-              </label>
-              <div className="set-data-flex-row">
-                <code className="token-display set-data-flex-grow">{subContactsUrl}</code>
-                <button className="btn-ghost set-data-no-shrink" onClick={() => handleCopySubUrl(subContactsUrl, 'contacts')}>
-                  {subCopiedContacts ? <><Check size={14} /> {t(messages, 'sub_copied')}</> : <><Copy size={14} /> {t(messages, 'sub_copy')}</>}
-                </button>
-              </div>
-            </div>
+            ))}
 
             {/* Setup Hints */}
             <div>

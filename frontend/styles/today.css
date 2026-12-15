@@ -150,7 +150,7 @@
   height: 24px;
   color: var(--color-text-muted);
 }
-.today-row-dot { width: 10px; height: 10px; border-radius: 50%; }
+.today-row-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--event-stripe, var(--color-accent)); }
 .today-row-birthday .today-row-mark { color: var(--color-rose); }
 .today-row-main {
   min-width: 0;

@@ -655,11 +655,20 @@ class CalendarIcsSubscribe(BaseModel):
     )
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$"), AfterValidator(str.lower)]
+
+
 class CalendarSubscriptionCreate(BaseModel):
     """Create or refresh a managed external ICS subscription feed."""
     family_id: int = Field(..., description="Target family ID")
     source_url: str = Field(..., max_length=500, description="External http(s) URL of the ICS feed")
     source_name: Optional[str] = Field(None, max_length=200, description="Optional human-readable feed label")
+    color: Optional[HexColor] = Field(None, description="Optional feed color as hex string (e.g. '#71a4dc')")
+
+
+class CalendarSubscriptionUpdate(BaseModel):
+    """Update a managed external ICS subscription feed."""
+    color: Optional[HexColor] = Field(..., description="Feed color as hex string (e.g. '#71a4dc'), or null to reset")
 
 
 class CalendarSubscriptionSyncResponse(BaseModel):
@@ -687,6 +696,7 @@ class CalendarSubscriptionResponse(BaseModel):
     family_id: int
     name: str
     source_url: str
+    color: Optional[str] = None
     status: str
     last_synced_at: Optional[datetime] = None
     last_sync_status: Optional[str] = None

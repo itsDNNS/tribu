@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.clock import local_today, local_wall_now, to_local_wall_naive, utcnow
 from app.core.deps import current_display_device, current_user, ensure_family_admin, next_birthday_date
 from app.core.errors import DISPLAY_DEVICE_NOT_FOUND, WEATHER_SEARCH_UNAVAILABLE, error_detail
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.core.scopes import require_scope
 from app.core.display_layouts import ARRANGEMENT_TIMETABLE, normalize_config
 from app.core import weather as weather_service
@@ -446,6 +446,7 @@ def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: 
     """Expanded event occurrences that overlap [start, end), sorted by start."""
     candidates = (
         db.query(CalendarEvent)
+        .options(with_subscription_color())
         .filter(CalendarEvent.family_id == family_id)
         .filter(
             CalendarEvent.recurrence.isnot(None)

@@ -27,7 +27,7 @@ from app.core.notification_housekeeping import purge_notifications
 from app.core.reminder_text import event_start_text, reminder_text, short_date, user_language
 from app.core.notification_preferences import should_push_notification_type
 from app.core.notification_destinations import EligibleReminderUser, dispatch_family_notification
-from app.core.recurrence import expand_event, load_series_changes
+from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.database import SessionLocal
 from app.models import (
     CalendarEvent, CalendarSubscription, FamilyBirthday, MealPlan, Membership, Notification,
@@ -482,6 +482,7 @@ def _check_notifications():
             window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
             events = (
                 db.query(CalendarEvent)
+                .options(with_subscription_color())
                 .filter(
                     CalendarEvent.family_id.in_(fam_ids),
                     CalendarEvent.all_day.is_(False),

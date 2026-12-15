@@ -14,16 +14,7 @@ import {
   weekdayLabel,
 } from '../../lib/calendar-recurrence';
 import { calendarEventStyle } from '../../lib/calendar-colors';
-import { colorName } from '../../lib/member-colors';
-
-export const CALENDAR_COLORS = [
-  '#79529e',
-  '#759c5d',
-  '#d8a245',
-  '#71a4dc',
-  '#b98aa1',
-  '#d67e70',
-];
+import CalendarColorPicker from './CalendarColorPicker';
 
 export default function EventEditor({
   cal,
@@ -265,40 +256,15 @@ export default function EventEditor({
           </label>
           <div className="tc-field full">
             <span>{copy('color')}</span>
-            <div className="tc-colors">
-              <button
-                type="button"
-                className="tc-color-auto"
-                aria-label={copy('automatic_color')}
-                aria-pressed={!color}
-                onClick={() => setColor('')}
-              >
-                <span
-                  style={calendarEventStyle(
-                    {
-                      assigned_to: assigned.includes('all') ? 'all' : assigned,
-                    },
-                    members,
-                  )}
-                />
-                {copy('automatic_color')}
-              </button>
-              {[
-                ...new Set([
-                  ...CALENDAR_COLORS,
-                  ...(color && !CALENDAR_COLORS.includes(color) ? [color] : []),
-                ]),
-              ].map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  aria-label={colorName(c, messages)}
-                  aria-pressed={color === c}
-                  style={{ '--swatch': c }}
-                  onClick={() => setColor(c)}
-                />
-              ))}
-            </div>
+            <CalendarColorPicker
+              value={color}
+              onChange={setColor}
+              messages={messages}
+              autoStyle={calendarEventStyle(
+                { assigned_to: assigned.includes('all') ? 'all' : assigned },
+                members,
+              )}
+            />
           </div>
           <label className="tc-field full">
             {copy('notes')}
