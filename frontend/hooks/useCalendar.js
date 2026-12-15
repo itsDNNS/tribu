@@ -17,6 +17,15 @@ function formatLocalDateTimeInput(date, hour = date.getHours(), minute = date.ge
   return new Date(local.getTime() - offset * 60000).toISOString().slice(0, 16);
 }
 
+// Stored datetimes are naive local ("YYYY-MM-DDTHH:mm:ss"); slice to the
+// first 16 chars for <input type="datetime-local">.
+const toInputDateTime = (value) => (value ? String(value).slice(0, 16) : '');
+const editBaseTimes = (ev) => ({
+  startsAt: toInputDateTime(ev.series_starts_at ?? ev.starts_at),
+  endsAt: toInputDateTime(ev.series_starts_at ? ev.series_ends_at : ev.ends_at),
+  recurrenceEnd: ev.recurrence_end?.slice(0, 10) || '',
+});
+
 export function useCalendar() {
   const { events, setEvents, familyId, loadDashboard, demoMode, setSummary, lang, messages, members, birthdays, weekStart, me } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -307,8 +316,8 @@ export function useCalendar() {
     setTitle(ev.title || '');
     setDescription(ev.description || '');
     setLocation(ev.location || '');
-    setStartsAt(ev.starts_at ? String(ev.starts_at).slice(0, 16) : '');
-    setEndsAt(ev.ends_at ? String(ev.ends_at).slice(0, 16) : '');
+    setStartsAt(toInputDateTime(ev.starts_at));
+    setEndsAt(toInputDateTime(ev.ends_at));
     setAllDay(ev.all_day || false);
     setRecurrence('');
     setRecurrenceEnd('');
@@ -351,6 +360,11 @@ export function useCalendar() {
     cancelEdit();
   }, [familyId]);
 
+  function reportSaveResult({ ok, data }) {
+    if (!ok) toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
+    return ok;
+  }
+
   async function createEvent(e) {
     e.preventDefault();
     if (creatingRef.current || !isCurrentFamily()) return;
@@ -384,11 +398,7 @@ export function useCalendar() {
             .slice(0, 5),
         }));
       } else {
-        const { ok, data } = await api.apiCreateEvent(payload);
-        if (!ok) {
-          toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-          return;
-        }
+        if (!reportSaveResult(await api.apiCreateEvent(payload))) return;
         if (!isCurrentFamily()) return true;
         await Promise.allSettled([loadEventsForRange(), loadDashboard()]);
       }
@@ -408,19 +418,16 @@ export function useCalendar() {
 
   function startEdit(ev) {
     if (ev._isBirthday) return;
+    const baseTimes = editBaseTimes(ev);
     setEditingEvent(ev);
     setEditTitle(ev.title || '');
-    // Stored datetime is naive local ("YYYY-MM-DDTHH:mm:ss"), slice to the
-    // first 16 chars for <input type="datetime-local">.
-    const sa = ev.starts_at ? String(ev.starts_at).slice(0, 16) : '';
-    setEditStartsAt(sa);
-    const ea = ev.ends_at ? String(ev.ends_at).slice(0, 16) : '';
-    setEditEndsAt(ea);
+    setEditStartsAt(baseTimes.startsAt);
+    setEditEndsAt(baseTimes.endsAt);
     setEditDescription(ev.description || '');
     setEditLocation(ev.location || '');
     setEditAllDay(ev.all_day || false);
     setEditRecurrence(ev.recurrence || '');
-    setEditRecurrenceEnd(ev.recurrence_end ? String(ev.recurrence_end).slice(0, 10) : '');
+    setEditRecurrenceEnd(baseTimes.recurrenceEnd);
     setEditRecurrenceWeekdays(Array.isArray(ev.recurrence_weekdays) ? ev.recurrence_weekdays : []);
     const assigned = ev.assigned_to;
     if (assigned === 'all') setEditAssignedTo(['all']);
@@ -450,17 +457,22 @@ export function useCalendar() {
     // no-change semantics instead of writing stale state back.
     const payload = {
       title: editTitle,
-      starts_at: toIsoOrNull(editStartsAt),
-      ends_at: toIsoOrNull(editEndsAt),
       description: editDescription,
       location: editLocation || null,
       recurrence: editRecurrence || '',
-      recurrence_end: editRecurrence && editRecurrenceEnd ? `${editRecurrenceEnd}T00:00:00` : null,
       recurrence_weekdays: weekdaysPayload(editRecurrence, editRecurrenceWeekdays),
       assigned_to: assignedPayload ?? [],
       color: editColor,
       icon: editIcon || null,
     };
+    const baseTimes = editBaseTimes(editingEvent);
+    const series = isSeriesEvent(editingEvent);
+    if (!series || editStartsAt !== baseTimes.startsAt) payload.starts_at = toIsoOrNull(editStartsAt);
+    if (!series || editEndsAt !== baseTimes.endsAt) payload.ends_at = toIsoOrNull(editEndsAt);
+    const nextRecurrenceEnd = editRecurrence ? editRecurrenceEnd : '';
+    if (!series || nextRecurrenceEnd !== baseTimes.recurrenceEnd) {
+      payload.recurrence_end = nextRecurrenceEnd ? `${nextRecurrenceEnd}T00:00:00` : null;
+    }
     // Sent only when the (series') creator changed it: anyone else leaves
     // it alone, and an unchanged value is never written back.
     if (ownsEditingEvent && editRemindOnlyCreator !== Boolean(editingEvent.remind_only_creator)) {
@@ -469,8 +481,7 @@ export function useCalendar() {
     if (demoMode) {
       setEvents(prev => prev.map(ev => ev.id === eventId ? { ...ev, ...payload } : ev));
     } else {
-      const { ok, data } = await api.apiUpdateEvent(eventId, payload);
-      if (!ok) { toastError(errorText(data?.detail, t(messages, 'toast.error'), messages)); return; }
+      if (!reportSaveResult(await api.apiUpdateEvent(eventId, payload))) return;
       if (!isCurrentFamily()) return true;
       await Promise.allSettled([loadEventsForRange(), loadDashboard()]);
     }
