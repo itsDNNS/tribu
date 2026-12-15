@@ -64,6 +64,33 @@ export function turningAge(year, month, day, now = new Date()) {
   return (thisYear < today ? now.getFullYear() + 1 : now.getFullYear()) - year;
 }
 
+const LEAP_REF_YEAR = 2000;
+
+function parseYear(year) {
+  if (year == null || String(year).trim() === '') return null;
+  const y = Number(year);
+  return Number.isInteger(y) && y > 0 ? y : NaN;
+}
+
+export function daysInMonth(month, year = null) {
+  const m = Number(month);
+  if (!Number.isInteger(m) || m < 1 || m > 12) return 31;
+  const y = parseYear(year);
+  return new Date(Number.isInteger(y) ? y : LEAP_REF_YEAR, m, 0).getDate();
+}
+
+function isValidBirthday(month, day, year = null) {
+  const m = Number(month);
+  const d = Number(day);
+  const y = parseYear(year);
+  return Number.isInteger(m) && Number.isInteger(d) && m >= 1 && m <= 12 && d >= 1
+    && !Number.isNaN(y) && d <= daysInMonth(m, y);
+}
+
+export function hasBirthday({ birthday_month, birthday_day, birthday_year } = {}) {
+  return isValidBirthday(birthday_month, birthday_day, birthday_year);
+}
+
 const MEMBER_BIRTH = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 
 // Everyone with a birthday: contacts, and members from their profiles. A
@@ -73,7 +100,7 @@ export function birthdayPeople({ contacts = [], members = [] }) {
   const withBirthday = new Set(members.filter((m) => MEMBER_BIRTH.test(String(m?.date_of_birth || ''))).map((m) => m.user_id));
   const linked = new Map(contacts.filter((c) => c.member_user_id).map((c) => [c.member_user_id, c]));
   for (const contact of contacts) {
-    if (!contact.birthday_month || !contact.birthday_day) continue;
+    if (!hasBirthday(contact)) continue;
     if (contact.member_user_id && withBirthday.has(contact.member_user_id)) continue;
     people.push({
       key: `contact-${contact.id}`,
@@ -121,9 +148,13 @@ export function groupByMonth(people, now = new Date()) {
 }
 
 export function birthdayDate(month, day, locale) {
-  return new Date(2000, month - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  if (isValidBirthday(month, day)) {
+    return new Date(LEAP_REF_YEAR, month - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  }
+  const m = Number(month);
+  return Number.isInteger(m) && m >= 1 && m <= 12 ? `${day} ${monthName(m, locale)}` : `${day}.${month}.`;
 }
 
 export function monthName(month, locale) {
-  return new Date(2000, month - 1, 1).toLocaleDateString(locale, { month: 'long' });
+  return new Date(LEAP_REF_YEAR, month - 1, 1).toLocaleDateString(locale, { month: 'long' });
 }

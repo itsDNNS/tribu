@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Database, Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Check, RefreshCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
-import { copyTextToClipboard, downloadBlob } from '../../lib/helpers';
+import { copyTextToClipboard, downloadBlob, errorText } from '../../lib/helpers';
 import { t, tc } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import CalendarColorPicker from '../calendar/CalendarColorPicker';
@@ -255,7 +255,7 @@ export default function DataTab() {
     setRowErrors([]);
     setContactsMsg('');
     const { ok, data } = await api.apiImportContactsCsv(Number(familyId), csvText);
-    if (!ok) return setContactsMsg(t(messages, 'module.contacts.import_error') || 'Import failed');
+    if (!ok) return setContactsMsg(errorText(data?.detail, t(messages, 'module.contacts.import_error') || 'Import failed', messages));
     setCsvText('');
     await Promise.all([loadContacts(), loadDashboard()]);
     // People already in Tribu are completed, not added twice.
@@ -446,7 +446,7 @@ export default function DataTab() {
                   <strong>{t(messages, 'module.contacts.import_warnings')}:</strong>
                   <ul className="set-data-warning-list">
                     {rowErrors.map((re, i) => (
-                      <li key={i}>{t(messages, 'module.contacts.row')} {re.row} ({re.name}): {re.errors.join(', ')}</li>
+                      <li key={i}>{t(messages, 'module.contacts.row')} {re.row} ({re.name}): {re.errors.map((err) => messages[`error.${err}`] || err).join(', ')}</li>
                     ))}
                   </ul>
                 </div>
@@ -458,7 +458,7 @@ export default function DataTab() {
                   className="form-input set-data-textarea-csv"
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
-                  placeholder={t(messages, 'contacts_csv_hint')}
+                  placeholder="full_name,email,phone,birthday_month,birthday_day,birthday_year"
                 />
                 <button className="btn-primary" type="submit" disabled={!csvText.trim()}>
                   {t(messages, 'contacts_import')}

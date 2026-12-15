@@ -674,6 +674,7 @@ def _gift_trigger_key(birthday_id: int, on) -> str:
 def deliver_gift_reminders(db, *, on, user_families: dict[int, list[int]], deliver) -> None:
     """A week before a birthday, tells the grown-ups (not the birthday
     person) when nobody takes care of a gift yet."""
+    from app.core.contact_birthdays import is_valid_birthday
     from app.core.deps import next_birthday_date
     from app.modules.gifts_router import birthday_recipient, gift_under_way
 
@@ -691,6 +692,8 @@ def deliver_gift_reminders(db, *, on, user_families: dict[int, list[int]], deliv
         .all()
     )
     for birthday in birthdays:
+        if not is_valid_birthday(birthday.month, birthday.day, birthday.year):
+            continue
         if next_birthday_date(birthday.month, birthday.day, on) != on:
             continue
         member, recipient = birthday_recipient(db, birthday)
