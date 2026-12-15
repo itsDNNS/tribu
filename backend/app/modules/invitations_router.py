@@ -23,7 +23,7 @@ from app.schemas import (
     InviteInfoResponse, MfaPolicy, RegisterWithInviteRequest,
 )
 from app.security import hash_password
-from app.core.errors import error_detail, INVALID_ROLE, ONLY_ADULTS_ADMIN, INVITATION_NOT_FOUND, INVITATION_INVALID, INVITATION_REVOKED, INVITATION_EXPIRED, INVITATION_FULLY_USED, EMAIL_ALREADY_EXISTS, MFA_SET_UP_YOURSELF_FIRST, PASSWORD_LOGIN_DISABLED
+from app.core.errors import error_detail, NO_FAMILY_ACCESS, INVALID_ROLE, ONLY_ADULTS_ADMIN, INVITATION_NOT_FOUND, INVITATION_INVALID, INVITATION_REVOKED, INVITATION_EXPIRED, INVITATION_FULLY_USED, EMAIL_ALREADY_EXISTS, MFA_SET_UP_YOURSELF_FIRST, PASSWORD_LOGIN_DISABLED
 
 from fastapi.responses import JSONResponse
 
@@ -318,7 +318,8 @@ def set_base_url(
 
 @settings_router.get("/time-format")
 def get_time_format(user: User = Depends(current_user), db: Session = Depends(get_db), _scope=require_scope("admin:read")):
-    ensure_any_admin(db, user.id)
+    if not db.query(Membership.id).filter(Membership.user_id == user.id).first():
+        raise HTTPException(status_code=403, detail=error_detail(NO_FAMILY_ACCESS))
     return {"time_format": get_setting(db, "time_format", "24h")}
 
 
