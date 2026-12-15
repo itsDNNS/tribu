@@ -203,18 +203,19 @@ describe('RecipesView', () => {
     });
   });
 
-  test('only the ingredients still missing go on the shopping list', async () => {
+  test('only the ingredients still missing go on the shopping list with scaled servings', async () => {
     const loadShoppingLists = jest.fn();
     mockAppState = baseState({ loadShoppingLists });
     apiListRecipes.mockResolvedValueOnce({ ok: true, data: [recipe] });
 
     render(<RecipesView />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pancakes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More servings' }));
     // Milk is at home already.
     fireEvent.click(screen.getByRole('checkbox', { name: /Milk/ }));
     fireEvent.click(screen.getByRole('button', { name: 'To shopping list (1)' }));
 
-    await waitFor(() => expect(apiAddRecipeIngredientsToShopping).toHaveBeenCalledWith(5, 9, ['Flour']));
+    await waitFor(() => expect(apiAddRecipeIngredientsToShopping).toHaveBeenCalledWith(5, 9, ['Flour'], 5));
     await waitFor(() => expect(loadShoppingLists).toHaveBeenCalled());
   });
 

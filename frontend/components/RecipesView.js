@@ -499,8 +499,8 @@ export default function RecipesView() {
     return true;
   }
 
-  async function pushToShopping(recipeId, shoppingListId, ingredientNames = null) {
-    const { ok, data } = await api.apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames);
+  async function pushToShopping(recipeId, shoppingListId, ingredientNames = null, servings = null) {
+    const { ok, data } = await api.apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames, servings);
     if (!ok) {
       toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
       return { ok: false };

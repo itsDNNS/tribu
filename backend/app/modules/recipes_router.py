@@ -7,6 +7,8 @@ the same item formatting as meal plans.
 """
 from collections.abc import Mapping
 from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
+from math import isfinite
 from typing import Optional, TypeAlias, TypedDict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -159,10 +161,18 @@ def _clean_text(value: Optional[str]) -> str | None:
     return stripped or None
 
 
-def _format_spec(amount: Optional[float], unit: Optional[str]) -> Optional[str]:
+def _format_spec(amount: Optional[float], unit: Optional[str], factor: Optional[float] = None) -> Optional[str]:
     parts: list[str] = []
     if amount is not None:
-        if float(amount) == int(amount):
+        if factor is not None:
+            # Matches JS scaleRecipeIngredients (Number((amount * (target / base)).toFixed(2))).
+            scaled = float(amount) * factor
+            if scaled.is_integer() or not isfinite(scaled):
+                parts.append(format(Decimal(str(scaled)), "f").removesuffix(".0"))
+            else:
+                rounded = Decimal.from_float(scaled).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                parts.append(format(rounded, "f").rstrip("0").rstrip("."))
+        elif float(amount) == int(amount):
             parts.append(str(int(amount)))
         else:
             parts.append(f"{amount:g}")
@@ -410,13 +420,14 @@ def add_recipe_ingredients_to_shopping(
                 )
             selected.append(match)
 
+    scale_factor = payload.servings / recipe.servings if payload.servings and recipe.servings else None
     transitions: list[ShoppingItemTransition] = []
     for entry in selected:
         transitions.append(add_or_merge_shopping_item(
             db,
             shopping_list=shopping_list,
             name=entry["name"].strip(),
-            spec=_format_spec(entry["amount"], entry["unit"]),
+            spec=_format_spec(entry["amount"], entry["unit"], scale_factor),
             added_by_user_id=user.id,
             source=recipe.title,
         ))

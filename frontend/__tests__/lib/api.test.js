@@ -524,12 +524,15 @@ describe('Recipes API', () => {
     expect(opts.method).toBe('DELETE');
   });
 
-  it('apiAddRecipeIngredientsToShopping sends selected ingredient names', async () => {
+  it('apiAddRecipeIngredientsToShopping sends selected ingredient names and optional servings', async () => {
     await apiAddRecipeIngredientsToShopping(5, 9, ['Flour']);
     const [url, opts] = lastCall();
     expect(url).toBe('/api/recipes/5/add-to-shopping');
     expect(opts.method).toBe('POST');
     expect(JSON.parse(opts.body)).toEqual({ shopping_list_id: 9, ingredient_names: ['Flour'] });
+
+    await apiAddRecipeIngredientsToShopping(5, 9, ['Flour'], 6);
+    expect(JSON.parse(lastCall()[1].body)).toEqual({ shopping_list_id: 9, ingredient_names: ['Flour'], servings: 6 });
   });
 });
 
