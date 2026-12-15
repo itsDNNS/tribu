@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import messages from '../../i18n/en.json';
 import TodayView from '../../components/today/TodayView';
 import { handOff, peekHandOff } from '../../lib/handoff';
-import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiUpdateEvent } from '../../lib/api';
+import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiListSchoolTimetables, apiUpdateEvent } from '../../lib/api';
 import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
 
 let mockApp = {};
@@ -20,6 +20,7 @@ jest.mock('../../lib/api', () => ({
   apiGetEvents: jest.fn(() => Promise.resolve({ ok: true, data: [] })),
   apiUpdateEvent: jest.fn(() => Promise.resolve({ ok: true, data: {} })),
   apiListMealPlans: jest.fn(() => Promise.resolve({ ok: true, data: [] })),
+  apiListSchoolTimetables: jest.fn(() => Promise.resolve({ ok: true, data: [] })),
   apiGetSetupChecklist: jest.fn(() => Promise.resolve({ ok: false })),
   apiCompleteSetupChecklistStep: jest.fn(),
   apiDismissSetupChecklist: jest.fn(() => Promise.resolve({ ok: true })),
@@ -79,6 +80,7 @@ async function renderToday(overrides = {}, props = {}) {
   await act(async () => {
     await Promise.all(apiGetEvents.mock.results.map((result) => result.value));
     await Promise.all(apiListMealPlans.mock.results.map((result) => result.value));
+    await Promise.all(apiListSchoolTimetables.mock.results.map((result) => result.value));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   return view;
@@ -105,6 +107,7 @@ describe('TodayView', () => {
       { id: 14, title: 'Tax return', status: 'open', due_date: '2026-09-27T00:00:00', due_is_date: true, assigned_to_user_id: 1 },
     ];
     apiGetEvents.mockImplementation(() => Promise.resolve({ ok: true, data: events }));
+    apiListSchoolTimetables.mockImplementation(() => Promise.resolve({ ok: true, data: [] }));
   });
 
   it('shows the day in time order with a now marker', async () => {
@@ -123,6 +126,7 @@ describe('TodayView', () => {
     expect(familyId).toBe(7);
     expect(new Date(start)).toEqual(new Date(2026, 8, 30));
     expect(new Date(end)).toEqual(new Date(2026, 9, 7));
+    expect(apiListSchoolTimetables).not.toHaveBeenCalled();
   });
 
   it('folds overdue tasks away and lists the week ahead', async () => {
@@ -199,6 +203,7 @@ describe('TodayView', () => {
       expect(screen.getByText('6')).toBeInTheDocument();
       expect(screen.getByText('4 more for Cinema')).toBeInTheDocument();
       expect(screen.getByRole('progressbar', { name: 'Cinema' })).toHaveAttribute('aria-valuenow', '6');
+      expect(screen.queryByRole('region', { name: /School/ })).not.toBeInTheDocument();
     });
 
     it('cheers when a task is done and names the stars it earns', async () => {
@@ -231,6 +236,87 @@ describe('TodayView', () => {
     it('leaves the stars out when the family hides rewards', async () => {
       await renderToday({ ...child, hiddenAreas: ['rewards'] });
       expect(screen.queryByText('4 more for Cinema')).not.toBeInTheDocument();
+    });
+
+    const schoolPlan = (lessons, overrides = {}) => ({
+      id: 1,
+      family_id: 7,
+      assigned_member_user_ids: [2],
+      include_saturday: false,
+      periods: [
+        { position: 1, start_time: '08:00:00', end_time: '08:45:00', kind: 'lesson' },
+        { position: 2, start_time: '08:45:00', end_time: '09:00:00', kind: 'break', break_label: 'Recess' },
+        { position: 3, start_time: '09:50:00', end_time: '10:35:00', kind: 'lesson' },
+      ],
+      lessons,
+      ...overrides,
+    });
+
+    it('shows own lessons chronologically, read-only, filtering breaks and foreign plans', async () => {
+      mockTasks = [];
+      apiGetEvents.mockResolvedValue({ ok: true, data: [] });
+      apiListSchoolTimetables.mockResolvedValue({
+        ok: true,
+        data: [
+          schoolPlan([{ weekday: 3, period_position: 1, subject: 'Math' }, { weekday: 3, period_position: 3, subject: 'Art' }]),
+          schoolPlan([{ weekday: 3, period_position: 1, subject: 'Flute' }], {
+            id: 2,
+            periods: [{ position: 1, start_time: '09:00:00', end_time: '09:45:00', kind: 'lesson' }],
+          }),
+          schoolPlan([{ weekday: 3, period_position: 1, subject: 'Sibling' }], { id: 3, assigned_member_user_ids: [3] }),
+          schoolPlan([{ weekday: 3, period_position: 1, subject: 'OtherFamily' }], { id: 4, family_id: 9 }),
+        ],
+      });
+      await renderToday(child);
+      expect(screen.queryByRole('region', { name: 'Your day' })).not.toBeInTheDocument();
+      const school = screen.getByRole('region', { name: 'School today · Wednesday, September 30' });
+      expect(rowTitles(within(school).getByRole('list'))).toEqual(['08:00Math', '09:00Flute', '09:50Art']);
+      expect(within(school).getAllByRole('listitem')[2]).toHaveClass('is-now');
+      expect(within(school).queryByText(/Recess|Sibling|OtherFamily/)).not.toBeInTheDocument();
+      expect(within(school).queryAllByRole('button')).toHaveLength(0);
+    });
+
+    it('shows tomorrow after lessons end and hides when the area is hidden', async () => {
+      mockNow = new Date(2026, 8, 30, 15, 0);
+      apiListSchoolTimetables.mockResolvedValue({
+        ok: true,
+        data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Math' }, { weekday: 4, period_position: 1, subject: 'Music' }])],
+      });
+      const first = await renderToday(child);
+      const school = screen.getByRole('region', { name: 'School tomorrow · Thursday, October 1' });
+      expect(rowTitles(within(school).getByRole('list'))).toEqual(['08:00Music']);
+      first.unmount();
+
+      apiListSchoolTimetables.mockClear();
+      await renderToday({ ...child, hiddenAreas: ['school_timetables'] });
+      expect(apiListSchoolTimetables).not.toHaveBeenCalled();
+      expect(screen.queryByRole('region', { name: /School/ })).not.toBeInTheDocument();
+    });
+
+    it('clears stale lessons on account or family switch even with a pending response', async () => {
+      let resolvePending;
+      apiListSchoolTimetables
+        .mockResolvedValueOnce({ ok: true, data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Math' }])] })
+        .mockImplementationOnce(() => new Promise((resolve) => { resolvePending = resolve; }))
+        .mockResolvedValueOnce({ ok: true, data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Geo' }], { family_id: 8 })] });
+
+      const { rerender } = await renderToday(child);
+      expect(screen.getByRole('region', { name: 'School timetable · Wednesday, October 7' })).toHaveTextContent('Math');
+
+      mockApp = baseApp({ ...child, me: { user_id: 3, display_name: 'Lena' } });
+      rerender(<TodayView />);
+      expect(screen.queryByText('Math')).not.toBeInTheDocument();
+
+      mockApp = baseApp({ ...child, familyId: 8 });
+      rerender(<TodayView />);
+      await waitFor(() => expect(screen.getByText('Geo')).toBeInTheDocument());
+
+      await act(async () => {
+        resolvePending({ ok: true, data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Stale' }], { assigned_member_user_ids: [3] })] });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.queryByText('Stale')).not.toBeInTheDocument();
+      expect(screen.getByText('Geo')).toBeInTheDocument();
     });
   });
 

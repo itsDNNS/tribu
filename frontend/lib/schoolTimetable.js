@@ -30,6 +30,34 @@ export function schoolToday(weekdays, now) {
   return weekdays.includes(today) ? today : null;
 }
 
+// Today when at least one lesson is running or ahead, else the next occupied
+// school day across all plans (including optional Saturday, up to +7).
+export function nextSchoolDay(plans, now) {
+  const entries = (plans || []).flatMap((plan) => {
+    const periods = new Map((plan.periods || []).map((p) => [p.position, p]));
+    const maxDay = plan.include_saturday ? 6 : 5;
+    return (plan.lessons || []).flatMap((lesson) => {
+      const subject = lesson.subject?.trim();
+      const period = periods.get(lesson.period_position);
+      if (!subject || lesson.weekday < 1 || lesson.weekday > maxDay || period?.kind !== 'lesson') return [];
+      return [{ weekday: lesson.weekday, subject, start_time: period.start_time, end_time: period.end_time }];
+    });
+  });
+  if (!entries.length) return null;
+  const at = now.getHours() * 60 + now.getMinutes();
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const weekday = date.getDay() || 7;
+    const lessons = entries
+      .filter((entry) => entry.weekday === weekday)
+      .sort((a, b) => a.start_time.localeCompare(b.start_time));
+    if (!lessons.length) continue;
+    if (offset === 0 && !lessons.some((lesson) => at < minutes(lesson.end_time))) continue;
+    return { date, offset, lessons };
+  }
+  return null;
+}
+
 // A calm colour per subject, the same on the page and the display.
 const SUBJECT_PALETTE = [
   { bg: 'rgba(124, 58, 237, 0.12)', fg: '#7c3aed' },

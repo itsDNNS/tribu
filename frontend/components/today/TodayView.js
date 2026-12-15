@@ -5,7 +5,7 @@ import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
 import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
-import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans } from '../../lib/api';
+import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
 import { t, tc } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
 import { calendarEventStyle } from '../../lib/calendar-colors';
@@ -202,7 +202,11 @@ export default function TodayView({ onOpenCapture } = {}) {
   const [setupOpen, setSetupOpen] = useState(false);
   const [range, setRange] = useState({ key: null, events: [] });
   const [meals, setMeals] = useState({ key: null, items: [] });
+  const [school, setSchool] = useState({ key: null, plans: [] });
   const rangeKey = `${familyId}:${today}`;
+  const schoolKey = isChild && !demoMode && familyId && me?.user_id != null && !hiddenAreas.includes('school_timetables')
+    ? `${familyId}:${me.user_id}`
+    : null;
 
   // The week's occurrences, reloaded when the family's events change.
   useEffect(() => {
@@ -226,8 +230,24 @@ export default function TodayView({ onOpenCapture } = {}) {
     return () => { cancelled = true; };
   }, [familyId, demoMode, today, rangeKey]);
 
+  useEffect(() => {
+    if (!schoolKey) return undefined;
+    let cancelled = false;
+    apiListSchoolTimetables(familyId).then((res) => {
+      if (cancelled || !res?.ok || !Array.isArray(res.data)) return;
+      const plans = res.data.filter((plan) => (
+        Number(plan.family_id) === Number(familyId)
+        && Array.isArray(plan.assigned_member_user_ids)
+        && plan.assigned_member_user_ids.map(Number).includes(Number(me.user_id))
+      ));
+      setSchool({ key: schoolKey, plans });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [schoolKey, familyId, me?.user_id]);
+
   const dayEvents = demoMode ? events : range.key === rangeKey ? range.events : events;
   const dayMeals = demoMode ? mealPlans : meals.key === rangeKey ? meals.items : [];
+  const schoolPlans = schoolKey && school.key === schoolKey ? school.plans : [];
 
   const day = useMemo(() => buildToday({
     now,
@@ -312,6 +332,7 @@ export default function TodayView({ onOpenCapture } = {}) {
         timeFormat={timeFormat}
         messages={messages}
         showRewards={!hiddenAreas.includes('rewards')}
+        schoolPlans={schoolPlans}
         onOpenRewards={() => setActiveView('rewards')}
         onSuggest={onOpenCapture}
       />
