@@ -258,6 +258,7 @@
   "notification_settings": "Powiadomienia",
   "notification_reminders_enabled": "Przypomnienia włączone",
   "notification_reminder_minutes": "Przypomnij przed wydarzeniami",
+  "notification_reminder_evening_before": "Przypomnij też wieczorem poprzedniego dnia (18:00)",
   "notification_quiet_hours": "Godziny ciszy",
   "notification_quiet_start": "Początek",
   "notification_quiet_end": "Koniec",

@@ -258,6 +258,7 @@
   "notification_settings": "Fógraí",
   "notification_reminders_enabled": "Meabhrúcháin cumasaithe",
   "notification_reminder_minutes": "Cuir i gcuimhne roimh imeachtaí",
+  "notification_reminder_evening_before": "Cuir i gcuimhne an tráthnóna roimhe freisin (18:00)",
   "notification_quiet_hours": "Uaireanta ciúin",
   "notification_quiet_start": "Tosaigh",
   "notification_quiet_end": "Deireadh",

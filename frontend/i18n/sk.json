@@ -258,6 +258,7 @@
   "notification_settings": "Upozornenia",
   "notification_reminders_enabled": "Pripomenutia sú povolené",
   "notification_reminder_minutes": "Pripomeňte pred udalosťami",
+  "notification_reminder_evening_before": "Pripomenúť aj večer vopred (18:00)",
   "notification_quiet_hours": "Tiché hodiny",
   "notification_quiet_start": "Štart",
   "notification_quiet_end": "Koniec",

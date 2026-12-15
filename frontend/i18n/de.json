@@ -279,6 +279,7 @@
   "notification_settings": "Benachrichtigungen",
   "notification_reminders_enabled": "Erinnerungen aktiviert",
   "notification_reminder_minutes": "Erinnerung vor Terminen",
+  "notification_reminder_evening_before": "Auch am Vorabend erinnern (18 Uhr)",
   "notification_quiet_hours": "Ruhezeiten",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "Ende",

@@ -259,6 +259,7 @@
   "notification_settings": "Ilmoitukset",
   "notification_reminders_enabled": "Muistutukset käytössä",
   "notification_reminder_minutes": "Muistuta ennen tapahtumia",
+  "notification_reminder_evening_before": "Muistuta myös edellisenä iltana (18:00)",
   "notification_quiet_hours": "Hiljaisia tunteja",
   "notification_quiet_start": "Aloita",
   "notification_quiet_end": "Loppu",

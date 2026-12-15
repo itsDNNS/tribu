@@ -856,6 +856,7 @@ class NotificationPreference(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     reminders_enabled = Column(Boolean, nullable=False, default=True)
     reminder_minutes = Column(Integer, nullable=False, default=30)
+    reminder_evening_before = Column(Boolean, nullable=False, default=False, server_default=false())
     quiet_start = Column(String, nullable=True)
     quiet_end = Column(String, nullable=True)
     push_enabled = Column(Boolean, nullable=False, default=False, server_default="false")

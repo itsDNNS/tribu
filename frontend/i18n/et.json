@@ -259,6 +259,7 @@
   "notification_settings": "Märguanded",
   "notification_reminders_enabled": "Meeldetuletused lubatud",
   "notification_reminder_minutes": "Tuletage meelde enne sündmusi",
+  "notification_reminder_evening_before": "Tuleta meelde ka eelmisel õhtul (18:00)",
   "notification_quiet_hours": "Vaiksed tunnid",
   "notification_quiet_start": "Alusta",
   "notification_quiet_end": "Lõpp",

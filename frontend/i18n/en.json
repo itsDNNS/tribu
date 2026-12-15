@@ -280,6 +280,7 @@
   "notification_settings": "Notifications",
   "notification_reminders_enabled": "Reminders enabled",
   "notification_reminder_minutes": "Remind before events",
+  "notification_reminder_evening_before": "Also remind me the evening before (18:00)",
   "notification_quiet_hours": "Quiet hours",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "End",

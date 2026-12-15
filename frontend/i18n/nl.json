@@ -258,6 +258,7 @@
   "notification_settings": "Meldingen",
   "notification_reminders_enabled": "Herinneringen ingeschakeld",
   "notification_reminder_minutes": "Herinner vóór evenementen",
+  "notification_reminder_evening_before": "Ook de avond ervoor herinneren (18:00)",
   "notification_quiet_hours": "Rustige uren",
   "notification_quiet_start": "Begin",
   "notification_quiet_end": "Einde",

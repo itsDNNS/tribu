@@ -258,6 +258,7 @@
   "notification_settings": "Értesítések",
   "notification_reminders_enabled": "Az emlékeztetők engedélyezve",
   "notification_reminder_minutes": "Emlékeztessen az események előtt",
+  "notification_reminder_evening_before": "Emlékeztessen előző este is (18:00)",
   "notification_quiet_hours": "Csendes órák",
   "notification_quiet_start": "Indítsa el",
   "notification_quiet_end": "Vége",

@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -51,6 +51,8 @@ LEGACY_SNOOZE_LIFETIME = timedelta(days=1)
 # this many missing ingredients.
 MEAL_REMINDER_HOUR = 17
 MEAL_REMINDER_ITEMS = 4
+# Optional personal evening-before event reminder (local wall time).
+EVENING_REMINDER_HOUR = 18
 # A week before a birthday without a gift, in the morning.
 GIFT_REMINDER_DAYS = 7
 GIFT_REMINDER_HOUR = 9
@@ -176,8 +178,12 @@ def _check_notifications():
         def get_pref(uid: int) -> NotificationPreference:
             if uid in prefs_map:
                 return prefs_map[uid]
-            default = NotificationPreference(user_id=uid, reminders_enabled=True, reminder_minutes=30)
-            return default
+            return NotificationPreference(
+                user_id=uid,
+                reminders_enabled=True,
+                reminder_minutes=30,
+                reminder_evening_before=False,
+            )
 
         def get_log(uid: int, trigger_key: str) -> NotificationSentLog | None:
             return (
@@ -467,11 +473,14 @@ def _check_notifications():
                 occurrence,
             )
 
+        tomorrow_end = datetime.combine(tomorrow, time.max)
         for uid, fam_ids in user_families.items():
             pref = get_pref(uid)
             if not pref.reminders_enabled:
                 continue
-            window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
+            normal_window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
+            evening_active = bool(pref.reminder_evening_before) and now.hour >= EVENING_REMINDER_HOUR
+            window = max(normal_window, tomorrow_end) if evening_active else normal_window
             events = (
                 db.query(CalendarEvent)
                 .options(with_subscription_color())
@@ -505,7 +514,10 @@ def _check_notifications():
                     starts_at = occurrence["starts_at"]
                     if starts_at <= now or starts_at > window:
                         continue
-                    if not _reminder_due_for_pref(starts_at, pref):
+                    normal_due = starts_at <= normal_window and _reminder_due_for_pref(starts_at, pref)
+                    # Normal lead time takes precedence (e.g. near midnight or after quiet hours end) to avoid duplicate alerts.
+                    evening_due = not normal_due and evening_active and starts_at.date() == tomorrow
+                    if not (normal_due or evening_due):
                         continue
                     muted, occurrence_key = muted_for(ev, starts_at)
                     if muted(uid):
@@ -522,13 +534,15 @@ def _check_notifications():
                     )
                     dedup_id = settings_row_of(ev).id if same_start_override else ev.id
                     trigger_key = _event_trigger_key(dedup_id, starts_at)
+                    if evening_due:
+                        trigger_key = f"{trigger_key}:evening"
                     # Notification destinations are household channels (a
                     # family Telegram or ntfy topic, set up by an admin),
                     # not anyone's own: an event that reminds only its
                     # creator stays out of them. Members who took themselves
                     # off the reminder do not count as recipients, so when
                     # everyone did, the household channel stays quiet too.
-                    if only_user is None:
+                    if normal_due and only_user is None:
                         dispatch_destination_once(
                             event_type="calendar.reminder",
                             fid=ev.family_id,
