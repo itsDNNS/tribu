@@ -580,6 +580,8 @@ class CalendarEventBaseResponse(BaseModel):
 class CalendarEventResponse(CalendarEventBaseResponse):
     """Calendar event with recurrence metadata and the signed-in user's reminder state."""
     reminder_muted: Optional[Literal["series", "occurrence"]] = Field(None, description="Whether the signed-in user took themselves off the reminder for this event or occurrence: 'series' for the whole series (or the whole single event), 'occurrence' for this occurrence only, null when they get it. Only reminders are affected, not who takes part.")
+    series_starts_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="Start of the first occurrence stored on a local recurring series")
+    series_ends_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="End of the first occurrence stored on a local recurring series (not recurrence_end)")
 
 
 class DashboardEventResponse(CalendarEventBaseResponse):

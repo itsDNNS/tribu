@@ -65,30 +65,39 @@ describe('buildBirthdayEvents', () => {
   });
 });
 
+function setupAppContext(overrides = {}) {
+  const { useApp } = require('../../contexts/AppContext');
+  const ctx = {
+    familyId: '1',
+    events: [],
+    setEvents: jest.fn(),
+    setSummary: jest.fn(),
+    summary: { next_events: [] },
+    messages: {},
+    lang: 'en',
+    weekStart: 'monday',
+    timeFormat: '24h',
+    members: [{ user_id: 7, display_name: 'Max' }],
+    birthdays: [],
+    loadEventsForRange: jest.fn(() => Promise.resolve()),
+    loadDashboard: jest.fn(() => Promise.resolve()),
+    demoMode: true,
+    ...overrides,
+  };
+  useApp.mockReturnValue(ctx);
+  return ctx;
+}
+
+function renderCalendar(overrides = {}) {
+  const { renderHook } = require('@testing-library/react');
+  const ctx = setupAppContext(overrides);
+  const { useCalendar } = require('../../hooks/useCalendar');
+  const api = require('../../lib/api');
+  return { ...renderHook(() => useCalendar()), ctx, api };
+}
+
 describe('useCalendar edit flow', () => {
   const { renderHook, act } = require('@testing-library/react');
-
-  function setupAppContext(overrides = {}) {
-    const { useApp } = require('../../contexts/AppContext');
-    const ctx = {
-      familyId: '1',
-      events: [],
-      setEvents: jest.fn(),
-      setSummary: jest.fn(),
-      summary: { next_events: [] },
-      messages: {},
-      lang: 'en',
-      weekStart: 'monday',
-      timeFormat: '24h',
-      members: [{ user_id: 7, display_name: 'Max' }],
-      loadEventsForRange: jest.fn(() => Promise.resolve()),
-      loadDashboard: jest.fn(() => Promise.resolve()),
-      demoMode: true,
-      ...overrides,
-    };
-    useApp.mockReturnValue(ctx);
-    return ctx;
-  }
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -193,10 +202,7 @@ describe('useCalendar edit flow', () => {
   });
 
   it('createEvent sends an optional location and resets it after save', async () => {
-    setupAppContext({ demoMode: false });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
-    const { result } = renderHook(() => useCalendar());
+    const { result, api } = renderCalendar({ demoMode: false });
 
     act(() => {
       result.current.setTitle('Football practice');
@@ -254,31 +260,91 @@ describe('useCalendar edit flow', () => {
     expect(result.current.editingEvent).toEqual(expect.objectContaining({ id: 2 }));
     expect(result.current.editTitle).toBe('B');
   });
+
+  const weeklyOccurrence = {
+    id: 10,
+    title: 'Weekly standup',
+    location: 'Room A',
+    source_type: 'local',
+    starts_at: '2026-04-28T09:00:30',
+    ends_at: '2026-04-28T09:30:45',
+    series_starts_at: '2026-04-21T09:00:30',
+    series_ends_at: '2026-04-21T09:30:45',
+    recurrence: 'weekly',
+    recurrence_end: '2026-12-31T23:59:59',
+    is_recurring: true,
+  };
+
+  it.each([
+    [
+      'omits unchanged time fields on location edit',
+      (cal) => cal.setEditLocation('Room B'),
+      { location: 'Room B' },
+    ],
+    [
+      'applies time and duration edits on the series date',
+      (cal) => {
+        cal.setEditStartsAt(`${cal.editStartsAt.slice(0, 10)}T10:00`);
+        cal.setEditEndsAt(`${cal.editEndsAt.slice(0, 10)}T11:15`);
+      },
+      { starts_at: '2026-04-21T10:00:00', ends_at: '2026-04-21T11:15:00' },
+    ],
+    [
+      'uses a changed date as the new series start',
+      (cal) => {
+        cal.setEditStartsAt('2026-05-05T09:00');
+        cal.setEditEndsAt('2026-05-05T09:30');
+      },
+      { starts_at: '2026-05-05T09:00:00', ends_at: '2026-05-05T09:30:00' },
+    ],
+    [
+      'clears optional end time',
+      (cal) => cal.setEditEndsAt(''),
+      { ends_at: null },
+    ],
+    [
+      'clears recurrence_end',
+      (cal) => cal.setEditRecurrenceEnd(''),
+      { recurrence_end: null },
+    ],
+  ])('generated occurrence edit %s', async (_label, mutate, expected) => {
+    const { result, api } = renderCalendar({ demoMode: false });
+    act(() => result.current.startEdit(weeklyOccurrence));
+    expect(result.current.editStartsAt).toBe('2026-04-21T09:00');
+    expect(result.current.editEndsAt).toBe('2026-04-21T09:30');
+    act(() => mutate(result.current));
+    await act(async () => {
+      await result.current.saveEdit({ preventDefault: () => {} });
+    });
+    const payload = api.apiUpdateEvent.mock.calls[0][1];
+    expect(api.apiUpdateEvent).toHaveBeenCalledWith(10, expect.objectContaining(expected));
+    for (const key of ['starts_at', 'ends_at', 'recurrence_end']) {
+      if (!(key in expected)) expect(payload).not.toHaveProperty(key);
+    }
+  });
 });
 
 describe('useCalendar duplicate flow', () => {
   const { renderHook, act } = require('@testing-library/react');
 
-  function setupAppContext(overrides = {}) {
-    const { useApp } = require('../../contexts/AppContext');
-    const ctx = {
-      familyId: '1',
-      events: [],
-      setEvents: jest.fn(),
-      setSummary: jest.fn(),
-      summary: { next_events: [] },
-      messages: {},
-      lang: 'en',
-      weekStart: 'monday',
-      timeFormat: '24h',
-      members: [{ user_id: 7, display_name: 'Max' }],
-      birthdays: [],
-      loadDashboard: jest.fn(() => Promise.resolve()),
-      demoMode: true,
-      ...overrides,
+  async function submitDuplicate(result) {
+    act(() => result.current.startDuplicate(sourceEvent()));
+    await act(async () => {
+      await result.current.createEvent({ preventDefault: jest.fn() });
+    });
+  }
+
+  function setupPendingCreate() {
+    const rendered = renderCalendar({ demoMode: false });
+    let resolve;
+    const pending = new Promise((r) => {
+      resolve = r;
+    });
+    rendered.api.apiCreateEvent.mockReturnValueOnce(pending);
+    return {
+      ...rendered,
+      resolveCreate: () => resolve({ ok: true, data: {} }),
     };
-    useApp.mockReturnValue(ctx);
-    return ctx;
   }
 
   function sourceEvent(overrides = {}) {
@@ -379,15 +445,9 @@ describe('useCalendar duplicate flow', () => {
   });
 
   it('submits only curated create fields once and clears the completed draft', async () => {
-    setupAppContext({ demoMode: false });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
-    const { result } = renderHook(() => useCalendar());
+    const { result, api } = renderCalendar({ demoMode: false });
 
-    act(() => result.current.startDuplicate(sourceEvent()));
-    await act(async () => {
-      await result.current.createEvent({ preventDefault: jest.fn() });
-    });
+    await submitDuplicate(result);
 
     expect(api.apiCreateEvent).toHaveBeenCalledTimes(1);
     const payload = api.apiCreateEvent.mock.calls[0][0];
@@ -412,16 +472,10 @@ describe('useCalendar duplicate flow', () => {
   });
 
   it('retains the draft and its fields when create fails', async () => {
-    setupAppContext({ demoMode: false });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
+    const { result, api } = renderCalendar({ demoMode: false });
     api.apiCreateEvent.mockResolvedValueOnce({ ok: false, data: { detail: 'failed' } });
-    const { result } = renderHook(() => useCalendar());
 
-    act(() => result.current.startDuplicate(sourceEvent()));
-    await act(async () => {
-      await result.current.createEvent({ preventDefault: jest.fn() });
-    });
+    await submitDuplicate(result);
 
     expect(result.current.duplicateSource).not.toBeNull();
     expect(result.current.title).toBe('Family dinner');
@@ -429,14 +483,7 @@ describe('useCalendar duplicate flow', () => {
   });
 
   it('prevents duplicate create calls while the first request is pending', async () => {
-    setupAppContext({ demoMode: false });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
-    let resolveCreate;
-    api.apiCreateEvent.mockImplementationOnce(() => new Promise((resolve) => {
-      resolveCreate = () => resolve({ ok: true, data: {} });
-    }));
-    const { result } = renderHook(() => useCalendar());
+    const { result, api, resolveCreate } = setupPendingCreate();
     act(() => result.current.startDuplicate(sourceEvent()));
 
     let first;
@@ -456,14 +503,7 @@ describe('useCalendar duplicate flow', () => {
   });
 
   it('does not clear a newer draft made from the same source object', async () => {
-    setupAppContext({ demoMode: false });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
-    let resolveCreate;
-    api.apiCreateEvent.mockImplementationOnce(() => new Promise((resolve) => {
-      resolveCreate = () => resolve({ ok: true, data: {} });
-    }));
-    const { result } = renderHook(() => useCalendar());
+    const { result, resolveCreate } = setupPendingCreate();
     const source = sourceEvent();
 
     act(() => result.current.startDuplicate(source));
@@ -483,10 +523,7 @@ describe('useCalendar duplicate flow', () => {
   });
 
   it('cancels to pristine fields and demo save never calls the API', async () => {
-    const ctx = setupAppContext();
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const api = require('../../lib/api');
-    const { result } = renderHook(() => useCalendar());
+    const { result, ctx, api } = renderCalendar();
 
     act(() => result.current.startDuplicate(sourceEvent()));
     act(() => result.current.cancelDuplicate());
@@ -499,10 +536,7 @@ describe('useCalendar duplicate flow', () => {
     expect(result.current.allDay).toBe(false);
     expect(result.current.assignedTo).toEqual([]);
 
-    act(() => result.current.startDuplicate(sourceEvent()));
-    await act(async () => {
-      await result.current.createEvent({ preventDefault: jest.fn() });
-    });
+    await submitDuplicate(result);
     expect(api.apiCreateEvent).not.toHaveBeenCalled();
     expect(ctx.setEvents).toHaveBeenCalledTimes(1);
   });
@@ -526,30 +560,10 @@ describe('useCalendar duplicate flow', () => {
 });
 
 describe('useCalendar week-start preference', () => {
-  const { renderHook, act } = require('@testing-library/react');
-
-  function setupAppContext(overrides = {}) {
-    const { useApp } = require('../../contexts/AppContext');
-    useApp.mockReturnValue({
-      familyId: '1',
-      events: [],
-      setEvents: jest.fn(),
-      setSummary: jest.fn(),
-      messages: {},
-      lang: 'en',
-      weekStart: 'monday',
-      members: [],
-      birthdays: [],
-      loadDashboard: jest.fn(() => Promise.resolve()),
-      demoMode: true,
-      ...overrides,
-    });
-  }
+  const { act } = require('@testing-library/react');
 
   function renderForWeek(weekStart, events = []) {
-    setupAppContext({ weekStart, events });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const rendered = renderHook(() => useCalendar());
+    const rendered = renderCalendar({ members: [], weekStart, events });
     act(() => rendered.result.current.setSelectedDate(new Date(2026, 5, 10)));
     act(() => rendered.result.current.setCalendarView('week'));
     return rendered;
@@ -560,25 +574,16 @@ describe('useCalendar week-start preference', () => {
     window.sessionStorage.clear();
   });
 
-  it('keeps a month beginning on Monday aligned to the first column by default', () => {
-    setupAppContext();
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const { result } = renderHook(() => useCalendar());
+  it.each([
+    ['default Monday', {}, 0, false],
+    ['Sunday', { weekStart: 'sunday' }, 1, true],
+  ])('aligns a Monday-starting month for %s week start', (_label, overrides, dayIndex, leadingEmpty) => {
+    const { result } = renderCalendar({ members: [], ...overrides });
 
     act(() => result.current.setCalendarMonth(new Date(2026, 5, 1)));
 
-    expect(result.current.monthCells[0]).toEqual(expect.objectContaining({ day: 1 }));
-  });
-
-  it('moves a month beginning on Monday to the second column for Sunday start', () => {
-    setupAppContext({ weekStart: 'sunday' });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    const { result } = renderHook(() => useCalendar());
-
-    act(() => result.current.setCalendarMonth(new Date(2026, 5, 1)));
-
-    expect(result.current.monthCells[0].empty).toBe(true);
-    expect(result.current.monthCells[1].day).toBe(1);
+    if (leadingEmpty) expect(result.current.monthCells[0].empty).toBe(true);
+    expect(result.current.monthCells[dayIndex]).toEqual(expect.objectContaining({ day: 1 }));
   });
 
   it.each([
@@ -667,26 +672,14 @@ describe('calendar range and family isolation', () => {
 });
 
 describe('useCalendar remind only me', () => {
-  const { renderHook, act } = require('@testing-library/react');
+  const { act } = require('@testing-library/react');
 
   function setup() {
-    const { useApp } = require('../../contexts/AppContext');
-    useApp.mockReturnValue({
-      familyId: '1',
-      events: [],
-      setEvents: jest.fn(),
-      setSummary: jest.fn(),
-      messages: {},
-      lang: 'en',
-      weekStart: 'monday',
+    return renderCalendar({
       members: [{ user_id: 7, display_name: 'Max' }, { user_id: 8, display_name: 'Mia' }],
-      birthdays: [],
-      loadDashboard: jest.fn(() => Promise.resolve()),
       demoMode: false,
       me: { user_id: 7, display_name: 'Max' },
-    });
-    const { useCalendar } = require('../../hooks/useCalendar');
-    return renderHook(() => useCalendar()).result;
+    }).result;
   }
 
   const event = (overrides = {}) => ({
@@ -732,26 +725,15 @@ describe('useCalendar remind only me', () => {
     expect(api.apiUpdateEvent).toHaveBeenCalledWith(42, expect.objectContaining({ remind_only_creator: true }));
   });
 
-  it('leaves it out when the creator edits something else', async () => {
+  it.each([
+    ['when the creator edits something else', { remind_only_creator: true }, true],
+    ['of an edit by anyone else', { created_by_user_id: 8, remind_only_creator: true }, false],
+  ])('leaves it out %s', async (_label, overrides, owns) => {
     const result = setup();
     const api = require('../../lib/api');
 
-    act(() => result.current.startEdit(event({ remind_only_creator: true })));
-    act(() => result.current.setEditTitle('Dentist (moved)'));
-    await act(async () => {
-      await result.current.saveEdit({ preventDefault: () => {} });
-    });
-
-    expect(api.apiUpdateEvent.mock.calls[0][1]).toEqual(expect.objectContaining({ title: 'Dentist (moved)' }));
-    expect(api.apiUpdateEvent.mock.calls[0][1]).not.toHaveProperty('remind_only_creator');
-  });
-
-  it('leaves it out of an edit by anyone else', async () => {
-    const result = setup();
-    const api = require('../../lib/api');
-
-    act(() => result.current.startEdit(event({ created_by_user_id: 8, remind_only_creator: true })));
-    expect(result.current.ownsEditingEvent).toBe(false);
+    act(() => result.current.startEdit(event(overrides)));
+    expect(result.current.ownsEditingEvent).toBe(owns);
     expect(result.current.editRemindOnlyCreator).toBe(true);
     act(() => result.current.setEditTitle('Dentist (moved)'));
     await act(async () => {

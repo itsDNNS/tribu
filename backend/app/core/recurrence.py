@@ -312,6 +312,10 @@ def expand_event(
         base["occurrence_date"] = None
         return [base]
 
+    if event.source_type == "local":
+        base["series_starts_at"] = event.starts_at
+        base["series_ends_at"] = event.ends_at
+
     duration = timedelta(0)
     if event.ends_at and event.starts_at:
         duration = event.ends_at - event.starts_at
