@@ -2333,6 +2333,7 @@ class RecipeAddToShoppingRequest(BaseModel):
             "on the recipe. Defaults to all ingredients when omitted."
         ),
     )
+    servings: Optional[int] = Field(None, strict=True, ge=1, le=999, description="Target servings for shopping")
 
 
 class RecipeAddToShoppingResponse(BaseModel):

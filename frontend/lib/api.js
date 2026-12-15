@@ -985,9 +985,10 @@ export function apiDeleteRecipe(recipeId) {
   return del(`/recipes/${recipeId}`);
 }
 
-export function apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames = null) {
+export function apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames = null, servings = null) {
   const body = { shopping_list_id: shoppingListId };
   if (ingredientNames) body.ingredient_names = ingredientNames;
+  if (servings != null) body.servings = servings;
   return post(`/recipes/${recipeId}/add-to-shopping`, body);
 }
 

@@ -149,7 +149,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
                 onClick={async () => {
                   setPushing(true);
                   try {
-                    await onPushToShopping(recipe.id, Number(listId), missing);
+                    await onPushToShopping(recipe.id, Number(listId), missing, servings);
                   } finally {
                     setPushing(false);
                   }
