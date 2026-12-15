@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.deps import current_user, ensure_family_membership
+from app.core.deps import current_user, ensure_adult, ensure_family_membership
 from app.core.errors import (
     INVALID_MEAL_RANGE,
     INVALID_MEAL_SLOT,
@@ -503,7 +503,7 @@ def delete_meal_plan(
     description=(
         "Collect all meal-plan ingredients for the selected family week and "
         "append them to the target shopping list. Compatible duplicates are "
-        "merged by ingredient name and unit. Scope: `meal_plans:write`."
+        "merged by ingredient name and unit. Adult only. Scope: `meal_plans:write`."
     ),
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -513,7 +513,7 @@ def add_week_ingredients_to_shopping(
     db: Session = Depends(get_db),
     _scope=require_scope("meal_plans:write"),
 ):
-    ensure_family_membership(db, user.id, payload.family_id)
+    ensure_adult(db, user.id, payload.family_id)
     shopping_list = db.query(ShoppingList).filter(ShoppingList.id == payload.shopping_list_id).first()
     if shopping_list is None or shopping_list.family_id != payload.family_id:
         raise HTTPException(status_code=404, detail=error_detail(SHOPPING_LIST_NOT_FOUND))
@@ -578,7 +578,7 @@ def add_week_ingredients_to_shopping(
         "in ingredient_names must match existing ingredient names on the "
         "meal (case-insensitive); unknown names are rejected with 400 to "
         "prevent using this endpoint as a shortcut around the shopping:write "
-        "scope. Scope: `meal_plans:write`."
+        "scope. Adult only. Scope: `meal_plans:write`."
     ),
     responses={**NOT_FOUND_RESPONSE},
 )
@@ -590,6 +590,7 @@ def add_ingredients_to_shopping(
     _scope=require_scope("meal_plans:write"),
 ):
     plan = _load_for_caller(db, user, plan_id)
+    ensure_adult(db, user.id, plan.family_id)
     shopping_list = db.query(ShoppingList).filter(ShoppingList.id == payload.shopping_list_id).first()
     if shopping_list is None or shopping_list.family_id != plan.family_id:
         raise HTTPException(status_code=404, detail=error_detail(SHOPPING_LIST_NOT_FOUND))

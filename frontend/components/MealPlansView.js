@@ -19,6 +19,7 @@ import { t, tc } from '../lib/i18n';
 import ConfirmDialog from './ConfirmDialog';
 import MealPlanDialog from './MealPlanDialog';
 import BottomSheet from './responsive/BottomSheet';
+import { SuggestIngredients } from './responsive/SuggestSheet';
 import { handoffDate, useHandoff } from '../lib/viewHandoff';
 
 // The week's ingredients for the shopping preview: one line per name, with
@@ -198,6 +199,7 @@ export default function MealPlansView(props) {
     messages,
     lang,
     demoMode,
+    isChild,
     shoppingLists = [],
   } = useApp();
   // Opened from the weekly plan on a given day.
@@ -597,7 +599,7 @@ export default function MealPlansView(props) {
       )}
 
       {/* M3: the week's ingredients go to the shopping list with a preview. */}
-      {!demoMode && shoppingLists.length > 0 && visibleMeals.length > 0 && (
+      {!demoMode && (isChild || shoppingLists.length > 0) && visibleMeals.length > 0 && (
         <section
           className="meal-week-shopping"
           aria-label={t(messages, 'module.meal_plans.week_ingredients')}
@@ -613,7 +615,10 @@ export default function MealPlansView(props) {
                 : t(messages, 'module.meal_plans.week_ingredients_none')}
             </small>
           </span>
-          {ingredients.length > 0 && (
+          {ingredients.length > 0 && isChild && (
+            <SuggestIngredients ingredients={ingredients} className="meal-week-shopping-action" />
+          )}
+          {ingredients.length > 0 && !isChild && (
             <button
               type="button"
               className="meal-week-shopping-action"
@@ -625,7 +630,7 @@ export default function MealPlansView(props) {
           )}
         </section>
       )}
-      {ingredientsOpen && (
+      {!isChild && ingredientsOpen && (
         <BottomSheet
           title={t(messages, 'module.meal_plans.week_ingredients')}
           messages={messages}
