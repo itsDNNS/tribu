@@ -18,14 +18,18 @@ afterEach(() => {
 });
 
 describe('dropDevicePushSubscription', () => {
-  it('removes the server registration and unsubscribes the browser', async () => {
+  it.each([
+    { label: 'removes the server registration and unsubscribes the browser', options: undefined, notifyServer: true },
+    { label: 'unsubscribes locally without calling the server when notifyServer is false', options: { notifyServer: false }, notifyServer: false },
+  ])('$label', async ({ options, notifyServer }) => {
     const subscription = { endpoint: 'https://push.example/abc', unsubscribe: jest.fn().mockResolvedValue(true) };
     api.apiPushUnsubscribe.mockResolvedValue({ ok: true });
     mockRegistration(subscription);
 
-    await dropDevicePushSubscription();
+    await dropDevicePushSubscription(options);
 
-    expect(api.apiPushUnsubscribe).toHaveBeenCalledWith('https://push.example/abc');
+    if (notifyServer) expect(api.apiPushUnsubscribe).toHaveBeenCalledWith('https://push.example/abc');
+    else expect(api.apiPushUnsubscribe).not.toHaveBeenCalled();
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 

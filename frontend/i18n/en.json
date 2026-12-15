@@ -355,7 +355,7 @@
   "confirm_password": "Confirm new password",
   "password_mismatch": "New passwords do not match",
   "change_password": "Change password",
-  "password_changed": "Password changed successfully",
+  "password_changed": "Password changed. Please sign in again.",
   "security": "Security",
   "security_desc": "Change the password used to sign in to your tribu account.",
   "two_step.title": "Two-step sign-in",

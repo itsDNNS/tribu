@@ -377,14 +377,19 @@ describe('AppProvider bootstrap', () => {
     expect(screen.getByTestId('unread')).toHaveTextContent('1');
   });
 
-  test('drops a waiting "delete all" on sign-out instead of sending it with the next account', async () => {
+  test.each([
+    { label: 'sign-out', options: undefined, expectedLogoutCalls: 1 },
+    { label: 'server-ended session', options: { sessionEnded: true }, expectedLogoutCalls: 0 },
+  ])('drops a waiting "delete all" and resets auth state on $label', async ({ options, expectedLogoutCalls }) => {
     jest.useFakeTimers();
     function LogoutProbe() {
-      const { loading, logout } = useApp();
+      const { loading, loggedIn, me, logout } = useApp();
       return (
         <div>
           <span data-testid="loading">{loading ? 'loading' : 'ready'}</span>
-          <button type="button" onClick={() => logout()}>Sign out</button>
+          <span data-testid="logged-in">{loggedIn ? 'yes' : 'no'}</span>
+          <span data-testid="me">{me?.email || ''}</span>
+          <button type="button" onClick={() => logout(options)}>Sign out</button>
         </div>
       );
     }
@@ -398,6 +403,9 @@ describe('AppProvider bootstrap', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign out' })); });
       await act(async () => { jest.advanceTimersByTime(20000); });
 
+      expect(screen.getByTestId('logged-in')).toHaveTextContent('no');
+      expect(screen.getByTestId('me')).toHaveTextContent('');
+      expect(api.apiLogout).toHaveBeenCalledTimes(expectedLogoutCalls);
       expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
       expect(dismissToast).toHaveBeenCalled();
       expect(withoutPendingClear([{ id: 3 }], 1)).toEqual([{ id: 3 }]);

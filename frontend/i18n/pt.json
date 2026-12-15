@@ -333,7 +333,7 @@
   "confirm_password": "Confirme a nova senha",
   "password_mismatch": "Novas senhas não coincidem",
   "change_password": "Alterar a senha",
-  "password_changed": "Senha alterada com sucesso",
+  "password_changed": "Senha alterada. Entre novamente.",
   "security": "Segurança",
   "security_desc": "Altere a senha usada para entrar na sua conta tribu.",
   "two_step.title": "Início de sessão em dois passos",

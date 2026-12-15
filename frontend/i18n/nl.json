@@ -333,7 +333,7 @@
   "confirm_password": "Bevestig nieuw wachtwoord",
   "password_mismatch": "Nieuwe wachtwoorden komen niet overeen",
   "change_password": "Wachtwoord wijzigen",
-  "password_changed": "Wachtwoord succesvol gewijzigd",
+  "password_changed": "Wachtwoord gewijzigd. Log opnieuw in.",
   "security": "Beveiliging",
   "security_desc": "Wijzig het wachtwoord dat u gebruikt om in te loggen op uw tribu-account.",
   "two_step.title": "Inloggen in twee stappen",

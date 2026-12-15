@@ -335,7 +335,7 @@
   "confirm_password": "Confirmați noua parolă",
   "password_mismatch": "Parolele noi nu se potrivesc",
   "change_password": "Schimbați parola",
-  "password_changed": "Parola a fost schimbată cu succes",
+  "password_changed": "Parola a fost schimbată. Vă rugăm să vă conectați din nou.",
   "security": "Securitate",
   "security_desc": "Schimbați parola folosită pentru a vă conecta la contul dvs. tribu.",
   "two_step.title": "Autentificare în doi pași",

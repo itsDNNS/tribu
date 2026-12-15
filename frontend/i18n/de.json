@@ -354,7 +354,7 @@
   "confirm_password": "Neues Passwort bestätigen",
   "password_mismatch": "Die neuen Passwörter stimmen nicht überein",
   "change_password": "Passwort ändern",
-  "password_changed": "Passwort erfolgreich geändert",
+  "password_changed": "Passwort geändert. Bitte erneut anmelden.",
   "security": "Sicherheit",
   "security_desc": "Ändere das Passwort, mit dem du dich bei tribu anmeldest.",
   "two_step.title": "Zwei-Schritt-Anmeldung",

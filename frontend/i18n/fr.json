@@ -333,7 +333,7 @@
   "confirm_password": "Confirmer le nouveau mot de passe",
   "password_mismatch": "Les nouveaux mots de passe ne correspondent pas",
   "change_password": "Changer le mot de passe",
-  "password_changed": "Mot de passe modifié avec succès",
+  "password_changed": "Mot de passe modifié. Veuillez vous reconnecter.",
   "security": "Security",
   "security_desc": "Modifiez le mot de passe utilisé pour vous connecter à votre compte Tribu.",
   "two_step.title": "Connexion en deux étapes",

@@ -334,7 +334,7 @@
   "confirm_password": "Bekreft nytt passord",
   "password_mismatch": "Nye passord stemmer ikke",
   "change_password": "Endre passord",
-  "password_changed": "Passordet ble endret",
+  "password_changed": "Passordet er endret. Vennligst logg på igjen.",
   "security": "Sikkerhet",
   "security_desc": "Endre passordet som brukes til å logge på tribu-kontoen din.",
   "two_step.title": "Pålogging i to trinn",

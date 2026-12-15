@@ -334,7 +334,7 @@
   "confirm_password": "Bekræft ny adgangskode",
   "password_mismatch": "Nye adgangskoder stemmer ikke overens",
   "change_password": "Skift adgangskode",
-  "password_changed": "Adgangskoden blev ændret",
+  "password_changed": "Adgangskoden er ændret. Log venligst ind igen.",
   "security": "Sikkerhed",
   "security_desc": "Skift adgangskoden, der bruges til at logge ind på din tribu-konto.",
   "two_step.title": "Login i to trin",

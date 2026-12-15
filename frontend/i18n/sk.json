@@ -333,7 +333,7 @@
   "confirm_password": "Potvrďte nové heslo",
   "password_mismatch": "Nové heslá sa nezhodujú",
   "change_password": "Zmeniť heslo",
-  "password_changed": "Heslo bolo úspešne zmenené",
+  "password_changed": "Heslo bolo zmenené. Prihláste sa prosím znova.",
   "security": "Bezpečnosť",
   "security_desc": "Zmeňte heslo používané na prihlásenie do svojho účtu tribu.",
   "two_step.title": "Dvojstupňové prihlásenie",

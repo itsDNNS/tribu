@@ -333,7 +333,7 @@
   "confirm_password": "Erősítse meg az új jelszót",
   "password_mismatch": "Az új jelszavak nem egyeznek",
   "change_password": "Jelszó módosítása",
-  "password_changed": "A jelszó sikeresen megváltozott",
+  "password_changed": "A jelszó megváltozott. Kérjük, jelentkezzen be újra.",
   "security": "Biztonság",
   "security_desc": "Módosítsa a tribu fiókjába való bejelentkezéshez használt jelszót.",
   "two_step.title": "Kétlépéses bejelentkezés",
