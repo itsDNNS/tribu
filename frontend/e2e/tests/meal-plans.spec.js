@@ -28,18 +28,21 @@ async function registerWorkerUser(baseURL, browserName) {
   return { api, cookies: storageState.cookies };
 }
 
+async function openDemoMealPlan(page) {
+  await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.getByRole('button', { name: /try demo/i }).first().click();
+  await page.locator('#main-content').waitFor({ state: 'attached', timeout: 90000 });
+  await navigateTo(page, 'Meal plan');
+}
+
 test.describe('Meal plan', () => {
   test('is available with demo meals in demo mode', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.getByRole('button', { name: /try demo/i }).first().click();
-    await page.locator('#main-content').waitFor({ state: 'attached', timeout: 90000 });
-
-    await navigateTo(page, 'Meal plan');
+    await openDemoMealPlan(page);
 
     await expect(page.locator('.meal-plans-page')).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('heading', { name: 'Meal plan' })).toBeVisible();
     const firstDayHeader = page.locator('.meal-grid-day-header').first();
-    await expect(firstDayHeader.locator('.meal-grid-day-name')).toHaveText('Sunday');
+    await expect(firstDayHeader.locator('.meal-grid-day-name')).toHaveText('Monday');
     await expect(firstDayHeader.locator('.meal-grid-day-date')).toHaveText(/\d{1,2}\/\d{1,2}/);
     await expect(page.locator('.meal-week-nav-label')).toHaveText(/\d{1,2}\/\d{1,2}\/\d{4}/);
     await expect(page.getByText(/Porridge with berries|Porridge mit Beeren/)).toBeVisible();
@@ -58,11 +61,7 @@ test.describe('Meal plan', () => {
   });
 
   test('moves a demo meal with the native slot picker', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.getByRole('button', { name: /try demo/i }).first().click();
-    await page.locator('#main-content').waitFor({ state: 'attached', timeout: 90000 });
-
-    await navigateTo(page, 'Meal plan');
+    await openDemoMealPlan(page);
 
     const mealCell = page.locator('.meal-grid-cell-filled').first();
     await expect(mealCell).toBeVisible({ timeout: 30000 });
