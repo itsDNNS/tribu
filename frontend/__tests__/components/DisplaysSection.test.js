@@ -144,6 +144,8 @@ const messages = {
   dismiss: 'Dismiss',
   token_copied: 'Copied',
   token_copy: 'Copy',
+  member: 'Member',
+  'module.weekly_plan.filter_all_members': 'All members',
   toast: { error: 'Error' },
 };
 
@@ -312,6 +314,7 @@ describe('DisplaysSection stage editor', () => {
     await act(async () => { render(<DisplaysSection />); });
     await flushAsync();
     fireEvent.click(screen.getByTestId('display-create-toggle'));
+    expect(screen.getByTestId('display-create-member')).toHaveValue('');
     fireEvent.change(screen.getByTestId('display-create-name'), { target: { value: 'Hall' } });
     await act(async () => { fireEvent.click(screen.getByTestId('display-create-submit')); });
 
@@ -320,6 +323,7 @@ describe('DisplaysSection stage editor', () => {
     expect(payload.layout_config.version).toBe(2);
     expect(payload.layout_config.zones.a).toEqual({ cards: ['dinner', 'shopping', 'weather'], interval_seconds: 60 });
     expect(payload).not.toHaveProperty('layout_preset');
+    expect(payload).not.toHaveProperty('member_user_id');
   });
 
   test('admins choose, order and time the cards of each area', async () => {
@@ -542,5 +546,47 @@ describe('DisplaysSection weather place', () => {
     await act(async () => { render(<DisplaysSection />); });
     expect(screen.queryByTestId('display-weather-panel')).not.toBeInTheDocument();
     expect(api.apiGetWeatherLocation).not.toHaveBeenCalled();
+  });
+});
+
+describe('DisplaysSection member scope', () => {
+  test('binds a new display to a member, resets on reopen, keeps PATCH clean, and shows scope in list', async () => {
+    mockAppState = {
+      ...mockAppState,
+      members: [{ user_id: 11, display_name: 'Lena' }, { user_id: 12, display_name: 'Max' }],
+    };
+    api.apiListDisplayDevices.mockResolvedValue({
+      ok: true,
+      data: [
+        { ...DEVICE, id: 21, name: 'Kitchen', member_user_id: null },
+        { ...DEVICE, id: 22, name: 'Max Room', member_user_id: 12 },
+        { ...DEVICE, id: 23, name: 'Old Room', member_user_id: 999, revoked_at: '2026-04-15T08:00:00' },
+      ],
+    });
+    api.apiCreateDisplayDevice.mockResolvedValue({
+      ok: true,
+      data: { token: 'tribu_display_max', device: { ...DEVICE, id: 24, name: 'Max Desk', member_user_id: 12 } },
+    });
+    api.apiUpdateDisplayDevice.mockResolvedValue({ ok: true, data: { ...DEVICE, id: 22, member_user_id: 12 } });
+
+    await act(async () => { render(<DisplaysSection />); });
+    await flushAsync();
+
+    expect(screen.getByTestId('display-scope-21')).toHaveTextContent('All members');
+    expect(screen.getByTestId('display-scope-22')).toHaveTextContent('Max');
+    expect(screen.getByTestId('display-scope-23')).toHaveTextContent('Member');
+
+    fireEvent.click(screen.getByTestId('display-config-toggle-22'));
+    await act(async () => { fireEvent.click(screen.getByTestId('display-save-config')); });
+    expect(api.apiUpdateDisplayDevice.mock.calls[0][2]).not.toHaveProperty('member_user_id');
+
+    fireEvent.click(screen.getByTestId('display-create-toggle'));
+    fireEvent.change(screen.getByTestId('display-create-name'), { target: { value: 'Max Desk' } });
+    fireEvent.change(screen.getByTestId('display-create-member'), { target: { value: '12' } });
+    await act(async () => { fireEvent.click(screen.getByTestId('display-create-submit')); });
+    expect(api.apiCreateDisplayDevice.mock.calls[0][1]).toMatchObject({ name: 'Max Desk', member_user_id: 12 });
+
+    fireEvent.click(screen.getByTestId('display-create-toggle'));
+    expect(screen.getByTestId('display-create-member')).toHaveValue('');
   });
 });

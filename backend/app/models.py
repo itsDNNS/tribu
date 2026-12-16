@@ -658,6 +658,7 @@ class DisplayDevice(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     family_id = Column(Integer, ForeignKey("families.id", ondelete="CASCADE"), nullable=False, index=True)
+    member_user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     name = Column(String(120), nullable=False)
     token_lookup = Column(String(64), unique=True, nullable=False, index=True)
     token_hash = Column(String(256), nullable=False)

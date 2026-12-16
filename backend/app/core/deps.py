@@ -193,12 +193,26 @@ def current_display_device(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail(INVALID_TOKEN))
     if not verify_display_token(token_str, device.token_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail(INVALID_TOKEN))
-    if device.revoked_at is not None:
+    if device.revoked_at is not None or (
+        device.member_user_id is not None
+        and get_family_membership(db, device.member_user_id, device.family_id) is None
+    ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail(DISPLAY_TOKEN_REVOKED))
 
     device.last_used_at = utcnow()
     db.commit()
     return device
+
+
+def revoke_member_display_devices(db: Session, user_id: int, family_id: Optional[int] = None) -> None:
+    """Soft-revoke active displays bound to ``user_id`` (in one family or across all)."""
+    query = db.query(DisplayDevice).filter(
+        DisplayDevice.member_user_id == user_id,
+        DisplayDevice.revoked_at.is_(None),
+    )
+    if family_id is not None:
+        query = query.filter(DisplayDevice.family_id == family_id)
+    query.update({"revoked_at": utcnow()}, synchronize_session=False)
 
 
 def to_utc_naive(value):
@@ -209,11 +223,15 @@ def to_utc_naive(value):
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
-def ensure_family_membership(db: Session, user_id: int, family_id: int):
-    membership = db.query(Membership).filter(
+def get_family_membership(db: Session, user_id: int, family_id: int) -> Optional[Membership]:
+    return db.query(Membership).filter(
         Membership.user_id == user_id,
         Membership.family_id == family_id,
     ).first()
+
+
+def ensure_family_membership(db: Session, user_id: int, family_id: int):
+    membership = get_family_membership(db, user_id, family_id)
     if not membership:
         raise HTTPException(status_code=403, detail=error_detail(NO_FAMILY_ACCESS))
     return membership

@@ -25,7 +25,7 @@ from slowapi.extension import _rate_limit_exceeded_handler
 from slowapi.middleware import SlowAPIMiddleware
 
 
-from app.core.deps import current_user
+from app.core.deps import current_user, revoke_member_display_devices
 from app.core.duties import forget_member
 from app.core.auth_sessions import clear_session_cookies, end_all_sessions, issue_refresh_session, issue_session_cookies, revoke_refresh_session, rotate_refresh_session, rotate_refresh_token
 from app.core.scopes import require_scope, SCOPE_DESCRIPTIONS
@@ -708,6 +708,7 @@ def leave_family(
     db.query(CalendarEvent).filter(CalendarEvent.family_id == fid, CalendarEvent.created_by_user_id == user.id).update({"created_by_user_id": None})
     db.query(Task).filter(Task.family_id == fid, Task.assigned_to_user_id == user.id).update({"assigned_to_user_id": None})
     forget_member(db, fid, user.id)
+    revoke_member_display_devices(db, user.id, fid)
     db.query(Task).filter(Task.family_id == fid, Task.created_by_user_id == user.id).update({"created_by_user_id": None})
     db.query(ShoppingList).filter(ShoppingList.family_id == fid, ShoppingList.created_by_user_id == user.id).update({"created_by_user_id": None})
     db.query(AuditLog).filter(AuditLog.family_id == fid, AuditLog.admin_user_id == user.id).update({"admin_user_id": None})
@@ -772,6 +773,7 @@ def delete_account(
                 raise HTTPException(status_code=400, detail=error_detail(LAST_ADMIN))
         family_ids.append(m.family_id)
 
+    revoke_member_display_devices(db, user.id)
     for m in memberships:
         db.delete(m)
     db.flush()

@@ -24,12 +24,13 @@ import re
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import true
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.clock import local_today, local_wall_now, to_local_wall_naive, utcnow
 from app.core.contact_birthdays import family_birthdays
-from app.core.deps import current_display_device, current_user, ensure_family_admin, next_birthday_date
-from app.core.errors import DISPLAY_DEVICE_NOT_FOUND, WEATHER_SEARCH_UNAVAILABLE, error_detail
+from app.core.deps import current_display_device, current_user, ensure_family_admin, get_family_membership, next_birthday_date
+from app.core.errors import DISPLAY_DEVICE_NOT_FOUND, MEMBER_NOT_FOUND, WEATHER_SEARCH_UNAVAILABLE, error_detail
 from app.core.recurrence import expand_event, load_series_changes, with_subscription_color
 from app.core.scopes import require_scope
 from app.core.display_layouts import ARRANGEMENT_TIMETABLE, normalize_config
@@ -185,6 +186,8 @@ def create_display_device(
     _scope=require_scope("families:write"),
 ):
     ensure_family_admin(db, user.id, family_id)
+    if payload.member_user_id is not None and get_family_membership(db, payload.member_user_id, family_id) is None:
+        raise HTTPException(status_code=400, detail=error_detail(MEMBER_NOT_FOUND))
 
     plain, token_hash, lookup_key = generate_display_token()
     config = normalize_config(
@@ -195,6 +198,7 @@ def create_display_device(
     )
     device = DisplayDevice(
         family_id=family_id,
+        member_user_id=payload.member_user_id,
         name=payload.name,
         token_hash=token_hash,
         token_lookup=lookup_key,
@@ -442,7 +446,7 @@ def _member_refs(assigned_to, ref_by_user_id: dict[int, int]) -> list[int]:
     return refs
 
 
-def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: datetime) -> list[dict]:
+def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: datetime, member_id: int | None) -> list[dict]:
     """Expanded event occurrences that overlap [start, end), sorted by start."""
     candidates = (
         db.query(CalendarEvent)
@@ -455,10 +459,13 @@ def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: 
         .all()
     )
     series_changes = load_series_changes(db, candidates)
+    member_filter = {member_id: 0} if member_id is not None else None
     occurrences: list[dict] = []
     for event in candidates:
         duration = (event.ends_at - event.starts_at) if event.starts_at and event.ends_at and event.ends_at > event.starts_at else timedelta(0)
         for row in expand_event(event, start - duration, end, series_changes):
+            if member_filter is not None and not _member_refs(row.get("assigned_to"), member_filter):
+                continue
             row_end = row.get("ends_at")
             if row["starts_at"] < end and (row_end > start if row_end else row["starts_at"] >= start):
                 occurrences.append(row)
@@ -482,11 +489,8 @@ def _event_projection(row: dict, colors: dict[int, str], refs: dict[int, int]) -
     )
 
 
-def _school_timetables_for(db: Session, family_id: int, day: date, membership_by_user_id: dict) -> list[DisplaySchoolTimetableGroup]:
-    weekday = day.isoweekday()
-    if not 1 <= weekday <= 6:
-        return []
-    timetables = (
+def _load_school_timetables(db: Session, family_id: int, member_id: int | None) -> list[SchoolTimetable]:
+    return (
         db.query(SchoolTimetable)
         # One query per collection: joining periods, lessons and assignments at
         # once returns their cross product, each row repeating the child's
@@ -497,9 +501,28 @@ def _school_timetables_for(db: Session, family_id: int, day: date, membership_by
             selectinload(SchoolTimetable.assignments).joinedload(SchoolTimetableAssignment.member),
         )
         .filter(SchoolTimetable.family_id == family_id)
-        .order_by(SchoolTimetable.name.asc())
+        .filter(SchoolTimetable.assignments.any(SchoolTimetableAssignment.member_user_id == member_id) if member_id is not None else true())
+        .order_by(SchoolTimetable.name.asc(), SchoolTimetable.id.asc())
         .all()
     )
+
+
+def _timetable_children(timetable: SchoolTimetable, membership_by_user_id: dict) -> list[SchoolTimetableMemberResponse]:
+    return [
+        SchoolTimetableMemberResponse(
+            display_name=assignment.member.display_name,
+            color=membership.color,
+            profile_image=sanitize_profile_image_data_url(assignment.member.profile_image_small),
+        )
+        for assignment in timetable.assignments
+        if assignment.member and (membership := membership_by_user_id.get(assignment.member_user_id))
+    ]
+
+
+def _school_timetables_for(timetables: list[SchoolTimetable], day: date, membership_by_user_id: dict) -> list[DisplaySchoolTimetableGroup]:
+    weekday = day.isoweekday()
+    if not 1 <= weekday <= 6:
+        return []
     groups: list[DisplaySchoolTimetableGroup] = []
     for timetable in timetables:
         if weekday == 6 and not timetable.include_saturday:
@@ -520,77 +543,35 @@ def _school_timetables_for(db: Session, family_id: int, day: date, membership_by
                 ))
         if not any(lesson.kind != "break" for lesson in display_lessons):
             continue
-        children = []
-        for assignment in timetable.assignments:
-            member = assignment.member
-            membership = membership_by_user_id.get(assignment.member_user_id)
-            if not member or not membership:
-                continue
-            children.append(SchoolTimetableMemberResponse(
-                display_name=member.display_name,
-                color=membership.color,
-                profile_image=sanitize_profile_image_data_url(member.profile_image_small),
-            ))
         groups.append(DisplaySchoolTimetableGroup(
             name=timetable.name,
             class_label=timetable.class_label,
-            children=children,
+            children=_timetable_children(timetable, membership_by_user_id),
             lessons=display_lessons,
         ))
     return groups
 
 
-def _display_school_weeks(db: Session, family_id: int, layout: dict, membership_by_user_id: dict) -> list[DisplaySchoolTimetableWeek]:
+def _display_school_weeks(timetables: list[SchoolTimetable], layout: dict, membership_by_user_id: dict) -> list[DisplaySchoolTimetableWeek]:
     """School weeks only for displays that show them."""
     if layout.get("arrangement") == ARRANGEMENT_TIMETABLE:
-        return _school_weeks(db, family_id, layout.get("timetable_id"), membership_by_user_id, only_one=True)
-    zone_d = (layout.get("zones") or {}).get("d") or {}
-    if "timetable" in (zone_d.get("cards") or []) or (layout.get("timetable_pin") or {}).get("enabled"):
-        return _school_weeks(db, family_id, None, membership_by_user_id, only_one=False)
-    return []
-
-
-def _school_weeks(db: Session, family_id: int, timetable_id: int | None, membership_by_user_id: dict, *, only_one: bool) -> list[DisplaySchoolTimetableWeek]:
-    """The family's school weeks, the chosen timetable first.
-
-    ``only_one`` keeps just the chosen (or first) timetable, for a display
-    that shows one in full.
-    """
-    timetables = (
-        db.query(SchoolTimetable)
-        .options(
-            selectinload(SchoolTimetable.periods),
-            selectinload(SchoolTimetable.lessons),
-            selectinload(SchoolTimetable.assignments).joinedload(SchoolTimetableAssignment.member),
-        )
-        .filter(SchoolTimetable.family_id == family_id)
-        .order_by(SchoolTimetable.name.asc(), SchoolTimetable.id.asc())
-        .all()
-    )
-    timetables.sort(key=lambda item: item.id != timetable_id)
-    if only_one:
-        timetables = timetables[:1]
-    return [_school_week(timetable, membership_by_user_id) for timetable in timetables]
+        timetable_id = layout.get("timetable_id")
+        selected = sorted(timetables, key=lambda item: item.id != timetable_id)[:1]
+    else:
+        zone_d = (layout.get("zones") or {}).get("d") or {}
+        if "timetable" not in (zone_d.get("cards") or []) and not (layout.get("timetable_pin") or {}).get("enabled"):
+            return []
+        selected = timetables
+    return [_school_week(timetable, membership_by_user_id) for timetable in selected]
 
 
 def _school_week(timetable: SchoolTimetable, membership_by_user_id: dict) -> DisplaySchoolTimetableWeek:
     position_by_period_id = {period.id: period.position for period in timetable.periods}
-    children = []
-    for assignment in timetable.assignments:
-        member = assignment.member
-        membership = membership_by_user_id.get(assignment.member_user_id)
-        if not member or not membership:
-            continue
-        children.append(SchoolTimetableMemberResponse(
-            display_name=member.display_name,
-            color=membership.color,
-            profile_image=sanitize_profile_image_data_url(member.profile_image_small),
-        ))
     return DisplaySchoolTimetableWeek(
         name=timetable.name,
         class_label=timetable.class_label,
         include_saturday=timetable.include_saturday,
-        children=children,
+        children=_timetable_children(timetable, membership_by_user_id),
         periods=[
             DisplaySchoolWeekPeriod(
                 position=period.position,
@@ -667,12 +648,17 @@ def _shopping(db: Session, family_id: int) -> DisplayShopping:
     return DisplayShopping(open_count=total, lists=lists[:MAX_SHOPPING_LISTS])
 
 
-def _routines(db: Session, family_id: int, today: date, refs: dict[int, int]) -> list[DisplayRoutine]:
+def _family_tasks(db: Session, family_id: int, member_id: int | None):
+    query = db.query(Task).filter(Task.family_id == family_id)
+    return query.filter(Task.assigned_to_user_id == member_id) if member_id is not None else query
+
+
+def _routines(db: Session, family_id: int, today: date, refs: dict[int, int], member_id: int | None) -> list[DisplayRoutine]:
     """Recurring tasks due today (or overdue) plus those completed today, as in the dashboard."""
     tomorrow_start = datetime.combine(today + timedelta(days=1), time.min)
     rows = (
-        db.query(Task)
-        .filter(Task.family_id == family_id, Task.recurrence.isnot(None))
+        _family_tasks(db, family_id, member_id)
+        .filter(Task.recurrence.isnot(None))
         .filter(
             ((Task.status == "open") & Task.due_date.isnot(None) & (Task.due_date < tomorrow_start))
             | ((Task.status == "done") & Task.completed_at.isnot(None))
@@ -694,14 +680,13 @@ def _routines(db: Session, family_id: int, today: date, refs: dict[int, int]) ->
     return routines[:MAX_ROUTINES]
 
 
-def _due_tasks(db: Session, family_id: int, today: date, colors: dict[int, str], refs: dict[int, int]) -> list[DisplayDashboardTask]:
+def _due_tasks(db: Session, family_id: int, today: date, colors: dict[int, str], refs: dict[int, int], member_id: int | None) -> list[DisplayDashboardTask]:
     today_start = datetime.combine(today, time.min)
     tomorrow_start = today_start + timedelta(days=1)
     after_tomorrow = tomorrow_start + timedelta(days=1)
     rows = (
-        db.query(Task)
+        _family_tasks(db, family_id, member_id)
         .filter(
-            Task.family_id == family_id,
             Task.status == "open",
             Task.recurrence.is_(None),
             Task.due_date.isnot(None),
@@ -724,13 +709,18 @@ def _due_tasks(db: Session, family_id: int, today: date, colors: dict[int, str],
     ]
 
 
-def _rewards(db: Session, family_id: int, memberships: list[Membership], refs: dict[int, int]) -> DisplayRewards | None:
+def _rewards(db: Session, family_id: int, memberships: list[Membership], refs: dict[int, int], member_id: int | None) -> DisplayRewards | None:
     currency = db.query(RewardCurrency).filter(RewardCurrency.family_id == family_id).first()
     if not currency:
         return None
-    wishes = db.query(Reward).filter(
+    wish_query = db.query(Reward).filter(
         Reward.family_id == family_id, Reward.is_active.is_(True), Reward.kind == "personal",
-    ).all()
+    )
+    if member_id is not None:
+        goal_ids = [m.reward_goal_id for m in memberships if m.reward_goal_id is not None]
+        wishes = wish_query.filter(Reward.id.in_(goal_ids)).all() if goal_ids else []
+    else:
+        wishes = wish_query.all()
     chosen = {reward.id: (reward.cost, reward.name) for reward in wishes}
     costs = sorted(chosen.values())
     members: list[DisplayRewardMember] = []
@@ -755,12 +745,12 @@ def _rewards(db: Session, family_id: int, memberships: list[Membership], refs: d
     return DisplayRewards(currency_name=currency.name, currency_icon=currency.icon, members=members)
 
 
-def _countdowns(db: Session, family_id: int, today: date) -> list[DisplayCountdown]:
+def _countdowns(db: Session, family_id: int, today: date, member_id: int | None) -> list[DisplayCountdown]:
     start = datetime.combine(today + timedelta(days=1), time.min)
     end = datetime.combine(today + timedelta(days=COUNTDOWN_DAYS + 1), time.min)
     seen: set[tuple[str, date]] = set()
     countdowns: list[DisplayCountdown] = []
-    for row in _occurrences_overlapping(db, family_id, start, end):
+    for row in _occurrences_overlapping(db, family_id, start, end, member_id):
         starts_on = row["starts_at"].date()
         if not row.get("all_day") or starts_on < start.date() or (row["title"], starts_on) in seen:
             continue
@@ -798,6 +788,7 @@ def display_dashboard(
     db: Session = Depends(get_db),
 ):
     family_id = device.family_id
+    member_id = device.member_user_id
     family = db.query(Family).filter(Family.id == family_id).first()
     config = _device_config(device)
     layout = config.layout_config or {}
@@ -809,6 +800,7 @@ def display_dashboard(
             .join(User, User.id == Membership.user_id)
             .options(joinedload(Membership.user))
             .filter(Membership.family_id == family_id)
+            .filter(Membership.user_id == member_id if member_id is not None else true())
             .order_by(User.display_name.asc(), Membership.user_id.asc())
             .all()
         )
@@ -832,9 +824,9 @@ def display_dashboard(
     tomorrow_start = today_start + timedelta(days=1)
     week_start = today_start - timedelta(days=today.weekday())
 
-    upcoming = _occurrences_overlapping(db, family_id, now, now + timedelta(days=14))
+    upcoming = _occurrences_overlapping(db, family_id, now, now + timedelta(days=14), member_id)
     next_events = [_event_projection(row, colors, refs) for row in upcoming if row["starts_at"] >= now][:8]
-    week = _occurrences_overlapping(db, family_id, week_start, week_start + timedelta(days=7))
+    week = _occurrences_overlapping(db, family_id, week_start, week_start + timedelta(days=7), member_id)
 
     open_tasks = [
         DisplayDashboardTask(
@@ -845,39 +837,40 @@ def display_dashboard(
             member_ref=refs.get(task.assigned_to_user_id) if task.assigned_to_user_id is not None else None,
         )
         for task in (
-            db.query(Task)
-            .filter(Task.family_id == family_id, Task.status == "open")
+            _family_tasks(db, family_id, member_id)
+            .filter(Task.status == "open")
             .order_by(Task.due_date.asc().nullslast(), Task.created_at.asc(), Task.id.asc())
             .limit(8)
             .all()
         )
     ]
 
+    timetables = _load_school_timetables(db, family_id, member_id)
     return DisplayDashboardResponse(
         family_id=family_id,
         family_name=family.name if family else "",
         device_name=device.name,
         members=members,
         next_events=next_events,
-        upcoming_birthdays=_upcoming_birthdays(db, family_id, today),
+        upcoming_birthdays=[] if member_id is not None else _upcoming_birthdays(db, family_id, today),
         open_tasks=open_tasks,
-        today_school_timetables=_school_timetables_for(db, family_id, today, membership_by_user_id),
-        tomorrow_school_timetables=_school_timetables_for(db, family_id, today + timedelta(days=1), membership_by_user_id),
+        today_school_timetables=_school_timetables_for(timetables, today, membership_by_user_id),
+        tomorrow_school_timetables=_school_timetables_for(timetables, today + timedelta(days=1), membership_by_user_id),
         generated_at=now,
         time_format="12h" if get_setting(db, "time_format", "24h") == "12h" else "24h",
-        today_events=[_event_projection(row, colors, refs) for row in _occurrences_overlapping(db, family_id, today_start, tomorrow_start)],
+        today_events=[_event_projection(row, colors, refs) for row in _occurrences_overlapping(db, family_id, today_start, tomorrow_start, member_id)],
         tomorrow_events=[
             _event_projection(row, colors, refs)
-            for row in _occurrences_overlapping(db, family_id, tomorrow_start, tomorrow_start + timedelta(days=1))
+            for row in _occurrences_overlapping(db, family_id, tomorrow_start, tomorrow_start + timedelta(days=1), member_id)
         ],
         week_events=[_event_projection(row, colors, refs) for row in week[:MAX_WEEK_EVENTS]],
         meals=_meals(db, family_id, today),
-        shopping=_shopping(db, family_id),
-        routines=_routines(db, family_id, today, refs),
-        due_tasks=_due_tasks(db, family_id, today, colors, refs),
-        rewards=_rewards(db, family_id, memberships, refs),
-        countdowns=_countdowns(db, family_id, today),
+        shopping=DisplayShopping(open_count=0, lists=[]) if member_id is not None else _shopping(db, family_id),
+        routines=_routines(db, family_id, today, refs, member_id),
+        due_tasks=_due_tasks(db, family_id, today, colors, refs, member_id),
+        rewards=_rewards(db, family_id, memberships, refs, member_id),
+        countdowns=_countdowns(db, family_id, today, member_id),
         weather=_weather(family),
-        school_weeks=_display_school_weeks(db, family_id, layout, membership_by_user_id),
+        school_weeks=_display_school_weeks(timetables, layout, membership_by_user_id),
         config=config,
     )

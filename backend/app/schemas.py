@@ -2489,6 +2489,7 @@ class DisplaySchoolTimetableWeek(BaseModel):
 class DisplayDeviceCreate(BaseModel):
     """Admin-only request to mint a new display device for a family."""
     name: str = Field(min_length=1, max_length=120, description="Human-readable device label (e.g. 'Kitchen Tablet')")
+    member_user_id: Optional[int] = Field(None, description="Optional family member user ID to scope this display to a single person")
     display_mode: Optional[str] = Field(None, description="Render mode: tablet or eink")
     refresh_interval_seconds: Optional[int] = Field(None, description="Refresh cadence in seconds")
     layout_preset: Optional[str] = Field(None, description="Deprecated; every display uses the `stage` layout")
@@ -2501,6 +2502,8 @@ class DisplayDeviceCreate(BaseModel):
 
 class DisplayDeviceUpdate(BaseModel):
     """Admin-only update for device name and rendering config."""
+    model_config = ConfigDict(extra="forbid")
+
     name: Optional[str] = Field(None, min_length=1, max_length=120)
     display_mode: Optional[str] = Field(None)
     refresh_interval_seconds: Optional[int] = Field(None)
@@ -2522,6 +2525,7 @@ class DisplayDeviceResponse(BaseModel):
 
     id: int = Field(..., description="Display device ID")
     family_id: int = Field(..., description="Family this device is bound to")
+    member_user_id: Optional[int] = Field(None, description="Optional family member user ID this device is scoped to")
     name: str = Field(..., description="Human-readable device label")
     created_at: datetime = Field(..., description="When the device was created")
     last_used_at: Optional[datetime] = Field(None, description="Last time the device's token authenticated")
