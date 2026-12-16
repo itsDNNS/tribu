@@ -71,11 +71,11 @@ export function eventReminderTarget(link) {
   };
 }
 
-// An event someone gets reminded of here: not a birthday, not all-day (those
-// have no reminder), and not one that reminds only its creator when that is
-// someone else. The state comes from the calendar API.
+// An event someone gets reminded of here: not a birthday, and not one that
+// reminds only its creator when that is someone else. The state comes from
+// the calendar API.
 export function showsReminderControl(event, me) {
-  if (!event || event._isBirthday || event.all_day || event.reminder_muted === undefined) return false;
+  if (!event || event._isBirthday || event.reminder_muted === undefined) return false;
   if (
     event.remind_only_creator &&
     event.created_by_user_id != null &&

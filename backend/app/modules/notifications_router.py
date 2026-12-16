@@ -480,6 +480,7 @@ def get_preferences(user: User = Depends(current_user), db: Session = Depends(ge
                 "reminders_enabled": True,
                 "reminder_minutes": 30,
                 "reminder_evening_before": False,
+                "reminder_evening_all_day": False,
                 "quiet_start": None,
                 "quiet_end": None,
                 "push_enabled": False,

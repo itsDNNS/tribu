@@ -281,6 +281,7 @@
   "notification_reminders_enabled": "Reminders enabled",
   "notification_reminder_minutes": "Remind before events",
   "notification_reminder_evening_before": "Also remind me the evening before (18:00)",
+  "notification_reminder_evening_all_day": "Also for all-day events (18:00 the day before)",
   "notification_quiet_hours": "Quiet hours",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "End",

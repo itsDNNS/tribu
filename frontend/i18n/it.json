@@ -260,6 +260,7 @@
   "notification_reminders_enabled": "Promemoria abilitati",
   "notification_reminder_minutes": "Ricorda prima degli eventi",
   "notification_reminder_evening_before": "Ricorda anche la sera prima (18:00)",
+  "notification_reminder_evening_all_day": "Anche per gli eventi di tutto il giorno (18:00 il giorno prima)",
   "notification_quiet_hours": "Ore tranquille",
   "notification_quiet_start": "Inizia",
   "notification_quiet_end": "Fine",

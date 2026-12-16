@@ -260,6 +260,7 @@
   "notification_reminders_enabled": "Atgādinājumi ir iespējoti",
   "notification_reminder_minutes": "Atgādināt pirms notikumiem",
   "notification_reminder_evening_before": "Atgādināt arī iepriekšējā vakarā (18:00)",
+  "notification_reminder_evening_all_day": "Arī visas dienas notikumiem (18:00 iepriekšējā dienā)",
   "notification_quiet_hours": "Klusas stundas",
   "notification_quiet_start": "Sākt",
   "notification_quiet_end": "Beigas",

@@ -259,6 +259,7 @@
   "notification_reminders_enabled": "Priminimai įjungti",
   "notification_reminder_minutes": "Priminkite prieš įvykius",
   "notification_reminder_evening_before": "Priminti ir iš vakaro (18:00)",
+  "notification_reminder_evening_all_day": "Ir visos dienos įvykiams (18:00 dieną prieš)",
   "notification_quiet_hours": "Ramios valandos",
   "notification_quiet_start": "Pradėti",
   "notification_quiet_end": "Pabaiga",

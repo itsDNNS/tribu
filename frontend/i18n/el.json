@@ -260,6 +260,7 @@
   "notification_reminders_enabled": "Οι υπενθυμίσεις ενεργοποιήθηκαν",
   "notification_reminder_minutes": "Υπενθύμιση πριν από τα γεγονότα",
   "notification_reminder_evening_before": "Υπενθύμιση και το προηγούμενο βράδυ (18:00)",
+  "notification_reminder_evening_all_day": "Και για ολοήμερα συμβάντα (18:00 την προηγούμενη μέρα)",
   "notification_quiet_hours": "Ώρες ησυχίας",
   "notification_quiet_start": "Έναρξη",
   "notification_quiet_end": "Τέλος",

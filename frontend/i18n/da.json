@@ -260,6 +260,7 @@
   "notification_reminders_enabled": "Påmindelser aktiveret",
   "notification_reminder_minutes": "Påmind før begivenheder",
   "notification_reminder_evening_before": "Påmind også aftenen før (18:00)",
+  "notification_reminder_evening_all_day": "Også for heldagsbegivenheder (18:00 dagen før)",
   "notification_quiet_hours": "Stille timer",
   "notification_quiet_start": "Start",
   "notification_quiet_end": "Slut",
