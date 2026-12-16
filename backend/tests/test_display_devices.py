@@ -1226,3 +1226,271 @@ class TestDisplayWeather:
         failed = client.get(f"/families/{family_id}/weather-location/search?q=Hamb", headers=auth(admin_token))
         assert failed.status_code == 502
         assert failed.json()["detail"]["code"] == "WEATHER_SEARCH_UNAVAILABLE"
+
+
+# ---------------------------------------------------------------------------
+# Member-scoped displays (discussion #706)
+# ---------------------------------------------------------------------------
+
+
+def _create_display(admin_token: str, family_id: int, name: str, **extra):
+    return client.post(
+        f"/families/{family_id}/display-devices",
+        json={"name": name, **extra},
+        headers=auth(admin_token),
+    )
+
+
+def _assert_display_unauthorized(token: str, *, expect_revoked_code: bool):
+    for path in ("/display/me", "/display/dashboard"):
+        resp = client.get(path, headers=auth(token))
+        assert resp.status_code == 401, resp.text
+        if expect_revoked_code:
+            assert "DISPLAY_TOKEN_REVOKED" in resp.text
+
+
+class TestMemberScopedDisplay:
+    @pytest.mark.parametrize("foreign_family", [True, False])
+    def test_create_rejects_non_family_member(self, foreign_family):
+        admin_token, _, family_a = _seed_member_with_pat("msValA", role="admin", is_adult=True)
+        _, foreign_user_id, _ = _seed_member_with_pat("msValB", role="admin", is_adult=True)
+        target_id = foreign_user_id if foreign_family else 999999
+
+        resp = _create_display(admin_token, family_a, "Bad Scope", member_user_id=target_id)
+        assert resp.status_code in (400, 404), resp.text
+        assert client.get(f"/families/{family_a}/display-devices", headers=auth(admin_token)).json() == []
+
+    @pytest.mark.parametrize("initial_bound,patch_kind", [(True, "sibling"), (True, None), (False, "child")])
+    def test_patch_cannot_change_member_binding(self, initial_bound, patch_kind):
+        admin_token, _, family_id = _seed_member_with_pat("msPatch", role="admin", is_adult=True)
+        child_a = _seed_child(family_id, "PatchA")
+        child_b = _seed_child(family_id, "PatchB")
+        expected = child_a if initial_bound else None
+
+        created = _create_display(admin_token, family_id, "Bedroom", **({"member_user_id": child_a} if initial_bound else {}))
+        assert created.status_code == 200, created.text
+        device = created.json()["device"]
+        assert device["member_user_id"] == expected
+
+        target = child_b if patch_kind == "sibling" else child_a if patch_kind == "child" else None
+        assert client.patch(
+            f"/families/{family_id}/display-devices/{device['id']}",
+            json={"member_user_id": target},
+            headers=auth(admin_token),
+        ).status_code == 422
+
+        renamed = client.patch(
+            f"/families/{family_id}/display-devices/{device['id']}",
+            json={"name": "Bedroom 2"},
+            headers=auth(admin_token),
+        )
+        assert renamed.status_code == 200 and renamed.json()["member_user_id"] == expected
+        assert client.get(f"/families/{family_id}/display-devices", headers=auth(admin_token)).json()[0]["member_user_id"] == expected
+
+    def test_bound_display_filters_dashboard_before_limits(self, monkeypatch):
+        from datetime import datetime, time as dtime, timedelta
+        from app.core import weather
+        from app.core.clock import local_today
+        from app.models import CalendarEvent, Reward, RewardCurrency, Task, TokenTransaction
+
+        monkeypatch.setattr(weather, "_fetch_json", lambda url, params: _forecast_payload())
+        weather.clear_cache()
+
+        admin_token, family_id, child_a = _seed_stage_family("Scoped")
+        sibling_id = _seed_child(family_id, "HiddenSibling", color="#10b981")
+        today = local_today()
+        at = lambda day, hour, minute=0: datetime.combine(day, dtime(hour, minute))
+        tomorrow = today + timedelta(days=1)
+
+        with TestSession() as db:
+            admin_id = db.query(Membership.user_id).filter(Membership.family_id == family_id, Membership.role == "admin").scalar()
+            currency_id = db.query(RewardCurrency.id).filter(RewardCurrency.family_id == family_id).scalar()
+            ice_cream_id = db.query(Reward.id).filter(Reward.family_id == family_id, Reward.name == "Ice cream").scalar()
+            bday = today + timedelta(days=5)
+            events = [
+                ("Hidden: sibling today", at(today, 17), at(today, 18), False, [sibling_id]),
+                ("Hidden: empty assigned", at(today, 18), at(today, 19), False, []),
+                ("Shared piano", at(today, 19), at(today, 20), False, [str(child_a), sibling_id]),
+                ("Hidden: sibling tomorrow", at(tomorrow, 10), at(tomorrow, 11), False, [sibling_id]),
+                ("Child camp", at(today + timedelta(days=5), 0), None, True, [child_a]),
+                ("Family holiday", at(today + timedelta(days=6), 0), None, True, "all"),
+                ("Hidden: sibling countdown", at(today + timedelta(days=7), 0), None, True, [sibling_id]),
+            ]
+            # 13 earlier foreign due tasks ensure member filtering runs BEFORE the 8/12 task limits.
+            tasks = [
+                (f"Hidden: blocker {i}", None, at(today - timedelta(days=2), i), sibling_id if i % 2 else None)
+                for i in range(13)
+            ] + [
+                ("Child homework", None, at(today, 16), child_a),
+                ("Hidden: sibling routine", "daily", at(today, 8), sibling_id),
+            ]
+            db.add_all(
+                [CalendarEvent(family_id=family_id, title=t, starts_at=s, ends_at=e, all_day=ad, assigned_to=a, created_by_user_id=admin_id)
+                 for t, s, e, ad, a in events]
+                + [Task(family_id=family_id, title=t, recurrence=rec, due_date=due, assigned_to_user_id=uid, created_by_user_id=admin_id)
+                   for t, rec, due, uid in tasks]
+                + [
+                    FamilyBirthday(family_id=family_id, person_name="Hidden: birthday", month=bday.month, day=bday.day),
+                    TokenTransaction(family_id=family_id, currency_id=currency_id, user_id=sibling_id, kind="earn", amount=20),
+                ]
+            )
+            db.commit()
+
+        assert client.put(
+            f"/families/{family_id}/weather-location",
+            json={"name": "Hamburg", "latitude": 53.55, "longitude": 9.99},
+            headers=auth(admin_token),
+        ).status_code == 200
+
+        bound_token = _create_display(admin_token, family_id, "Child Room", member_user_id=child_a).json()["token"]
+        family_token = _create_display(admin_token, family_id, "Kitchen").json()["token"]
+
+        me = client.get("/display/me", headers=auth(bound_token))
+        assert me.status_code == 200 and "member_user_id" not in me.text and "user_id" not in me.text
+
+        dash_resp = client.get("/display/dashboard", headers=auth(bound_token))
+        assert dash_resp.status_code == 200, dash_resp.text
+        dash = dash_resp.json()
+
+        assert [m["display_name"] for m in dash["members"]] == ["Child StageScoped"]
+        today_by_title = {e["title"]: e for e in dash["today_events"]}
+        assert set(today_by_title) == {"Swimming", "Shared piano"}
+        assert today_by_title["Shared piano"]["member_refs"] == [0]
+        assert today_by_title["Shared piano"]["participant_colors"] == ["#c26f80"]
+        assert [e["title"] for e in dash["tomorrow_events"]] == ["Zoo trip"]
+        assert dash["tomorrow_events"][0]["member_refs"] == [0]
+        assert {"Swimming", "Shared piano"} <= {e["title"] for e in dash["week_events"]}
+        assert {"Zoo trip", "Child camp", "Family holiday"} <= {e["title"] for e in dash["next_events"]}
+        assert [c["title"] for c in dash["countdowns"]] == ["Child camp", "Family holiday"]
+
+        assert [t["title"] for t in dash["due_tasks"]] == ["Child homework"]
+        assert {t["title"] for t in dash["open_tasks"]} == {"Brush teeth", "Child homework"}
+        assert {r["title"] for r in dash["routines"]} == {"Brush teeth", "Pack bag"}
+        assert dash["rewards"]["members"] == [
+            {"member_ref": 0, "balance": 12, "next_reward_name": None, "next_reward_cost": None},
+        ]
+        assert len(dash["meals"]) == 3 and dash["weather"]["location_name"] == "Hamburg"
+        assert dash["shopping"] == {"open_count": 0, "lists": []} and dash["upcoming_birthdays"] == []
+
+        for hidden in (
+            "Hidden:", "HiddenSibling", "#10b981", "Autumn break", "Bins out",
+            "Groceries", "Milk", "member_user_id", "user_id", "@example.com",
+        ):
+            assert hidden not in dash_resp.text, hidden
+
+        # Choosing a personal wish surfaces only that wish on the bound display.
+        with TestSession() as db:
+            db.query(Membership).filter(Membership.family_id == family_id, Membership.user_id == child_a).update({"reward_goal_id": ice_cream_id})
+            db.commit()
+        assert client.get("/display/dashboard", headers=auth(bound_token)).json()["rewards"]["members"] == [
+            {"member_ref": 0, "balance": 12, "next_reward_name": "Ice cream", "next_reward_cost": 10},
+        ]
+
+        # Existing unbound display in the same family remains unaffected.
+        fam_dash = client.get("/display/dashboard", headers=auth(family_token)).json()
+        assert len(fam_dash["members"]) == 3 and fam_dash["shopping"]["open_count"] == 2
+        assert any(b["person_name"] == "Hidden: birthday" for b in fam_dash["upcoming_birthdays"])
+        assert any(m["next_reward_name"] == "Cinema" for m in fam_dash["rewards"]["members"])
+        weather.clear_cache()
+
+    def test_single_member_unbound_display_keeps_family_reward_fallback(self):
+        from app.models import Reward, RewardCurrency, TokenTransaction
+
+        admin_token, admin_id, family_id = _seed_member_with_pat("msSolo", role="admin", is_adult=True)
+        with TestSession() as db:
+            currency = RewardCurrency(family_id=family_id, name="Stars", icon="star")
+            db.add(currency)
+            db.flush()
+            db.add_all([
+                Reward(family_id=family_id, currency_id=currency.id, name="Cinema", cost=50),
+                TokenTransaction(family_id=family_id, currency_id=currency.id, user_id=admin_id, kind="earn", amount=5),
+            ])
+            db.commit()
+
+        token = _create_display(admin_token, family_id, "Solo Wall").json()["token"]
+        assert client.get("/display/dashboard", headers=auth(token)).json()["rewards"]["members"] == [
+            {"member_ref": 0, "balance": 5, "next_reward_name": "Cinema", "next_reward_cost": 50},
+        ]
+
+    @pytest.mark.parametrize("case", ["foreign_id_with_own", "foreign_id_without_own", "bottom_large_card"])
+    def test_bound_display_filters_school_timetables_and_blocks_foreign_id(self, monkeypatch, case):
+        from datetime import date
+        import app.modules.display_router as display_router
+
+        monkeypatch.setattr(display_router, "local_today", lambda: date(2026, 4, 27))
+        admin_token, _, family_id = _seed_member_with_pat("msSchool", role="admin", is_adult=True)
+        child_a = _seed_child(family_id, "SchA", color="#7c3aed")
+        child_b = _seed_child(family_id, "SchB", color="#f43f5e")
+        child_c = _seed_child(family_id, "SchC", color="#10b981")
+
+        client.post("/school-timetables", json={**_school_payload(family_id, [child_a, child_b]), "name": "Twin 4b"}, headers=auth(admin_token))
+        sibling_plan = client.post(
+            "/school-timetables",
+            json={**_school_payload(family_id, [child_b]), "name": "Hidden: 2a", "lessons": [{"weekday": 1, "period_position": 1, "subject": "Hidden: Art"}]},
+            headers=auth(admin_token),
+        ).json()
+        client.post("/school-timetables", json={**_school_payload(family_id, []), "name": "Hidden: 1c"}, headers=auth(admin_token))
+
+        target_child = child_c if case == "foreign_id_without_own" else child_a
+        layout = (
+            {"version": 2, "arrangement": "bottom_large", "zones": {"d": {"cards": ["week", "timetable"], "interval_seconds": 60}}}
+            if case == "bottom_large_card"
+            else {"version": 2, "arrangement": "timetable", "timetable_id": sibling_plan["id"]}
+        )
+        token = _create_display(admin_token, family_id, "School Room", member_user_id=target_child, layout_config=layout).json()["token"]
+        dash = client.get("/display/dashboard", headers=auth(token)).json()
+
+        rendered = json_module.dumps(dash)
+        for hidden in ("Hidden:", "Child SchB"):
+            assert hidden not in rendered, hidden
+
+        for key in ("today_school_timetables", "tomorrow_school_timetables", "school_weeks"):
+            if case == "foreign_id_without_own":
+                assert dash[key] == []
+            else:
+                assert [item["name"] for item in dash[key]] == ["Twin 4b"]
+                assert [child["display_name"] for child in dash[key][0]["children"]] == ["Child SchA"]
+
+    @pytest.mark.parametrize("path_kind,keep_user", [
+        ("missing_membership", True),
+        ("remove_member", True),
+        ("remove_member", False),
+        ("leave_family", True),
+        ("leave_family", False),
+        ("delete_account", False),
+    ])
+    def test_member_removal_paths_fail_closed_and_rejoin_stays_revoked(self, path_kind, keep_user):
+        admin_token, _, family_a = _seed_member_with_pat("msDelAdm", role="admin", is_adult=True)
+        member_token, member_id, _ = _seed_member_with_pat("msDelMem", role="member", is_adult=True, family_id=family_a)
+        if keep_user and path_kind != "missing_membership":
+            _, _, family_b = _seed_member_with_pat("msDelOther", role="admin", is_adult=True)
+            with TestSession() as db:
+                db.add(Membership(user_id=member_id, family_id=family_b, role="member", is_adult=True))
+                db.commit()
+
+        bound = _create_display(admin_token, family_a, "Personal", member_user_id=member_id).json()
+        bound_token, bound_id = bound["token"], bound["device"]["id"]
+        family_token = _create_display(admin_token, family_a, "Shared").json()["token"]
+        assert client.get("/display/me", headers=auth(bound_token)).status_code == 200
+
+        if path_kind == "missing_membership":
+            with TestSession() as db:
+                db.query(Membership).filter(Membership.family_id == family_a, Membership.user_id == member_id).delete()
+                db.commit()
+        elif path_kind == "remove_member":
+            assert client.delete(f"/families/{family_a}/members/{member_id}", headers=auth(admin_token)).status_code == 200
+        elif path_kind == "leave_family":
+            assert client.post("/auth/me/leave-family", json={"family_id": family_a}, headers=auth(member_token)).status_code == 200
+        else:
+            assert client.request("DELETE", "/auth/me", json={"confirmation": "DELETE"}, headers=auth(member_token)).status_code == 200
+
+        if keep_user and path_kind != "missing_membership":
+            # Revocation must already be persisted BEFORE any display request, so rejoining cannot reactivate it.
+            devices = client.get(f"/families/{family_a}/display-devices", headers=auth(admin_token)).json()
+            assert next(d for d in devices if d["id"] == bound_id)["revoked_at"] is not None
+            with TestSession() as db:
+                db.add(Membership(user_id=member_id, family_id=family_a, role="member", is_adult=True))
+                db.commit()
+
+        _assert_display_unauthorized(bound_token, expect_revoked_code=keep_user)
+        assert client.get("/display/dashboard", headers=auth(family_token)).status_code == 200

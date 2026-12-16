@@ -23,12 +23,13 @@ import DisplayPairingQr from './DisplayPairingQr';
  * when it was last used, and who took it out of service.
  */
 export default function DisplaysSection() {
-  const { familyId, messages, demoMode, lang } = useApp();
+  const { familyId, messages, demoMode, lang, members = [] } = useApp();
   const { error: toastError } = useToast();
   const [busy, setBusy] = useState(false);
   const [devices, setDevices] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newMemberId, setNewMemberId] = useState('');
   const [newDraft, setNewDraft] = useState(() => draftFromDevice(null));
   const [deviceDrafts, setDeviceDrafts] = useState({});
   const [created, setCreated] = useState(null); // { token, device, displayUrl }
@@ -99,7 +100,11 @@ export default function DisplaysSection() {
     if (!newName.trim() || busy) return;
     setBusy(true);
     try {
-    const payload = { name: newName.trim(), ...draftToPayload(newDraft) };
+    const payload = {
+      name: newName.trim(),
+      ...draftToPayload(newDraft),
+      ...(newMemberId ? { member_user_id: Number(newMemberId) } : {}),
+    };
     const { ok, data } = await api.apiCreateDisplayDevice(familyId, payload);
     if (!ok) {
       toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
@@ -121,6 +126,7 @@ export default function DisplaysSection() {
 
   function resetCreateForm() {
     setNewName('');
+    setNewMemberId('');
     setNewDraft(draftFromDevice(null));
   }
 
@@ -251,6 +257,9 @@ export default function DisplaysSection() {
         )}
         {devices.map((device) => {
           const status = deviceStatusLabel(device);
+          const scopeLabel = device.member_user_id == null
+            ? t(messages, 'module.weekly_plan.filter_all_members')
+            : (members.find((m) => Number(m.user_id) === Number(device.member_user_id))?.display_name || t(messages, 'member'));
           return (
             <div key={device.id} className="adm-list-item" data-testid={`display-row-${device.id}`}>
               <div>
@@ -267,6 +276,7 @@ export default function DisplaysSection() {
                     : t(messages, 'display_never_used')}
                   {' · '}{t(messages, 'display_created').replace('{when}', parseServerInstant(device.created_at)?.toLocaleDateString())}
                   {' · '}{t(messages, device.display_mode === 'eink' ? 'display_mode_eink' : 'display_mode_tablet')} · {everyLabel(device.refresh_interval_seconds || 60, messages)}
+                  {' · '}<span data-testid={`display-scope-${device.id}`}>{scopeLabel}</span>
                 </div>
                 {!device.revoked_at && (
                   <div className="display-device-composer-shell">
@@ -337,6 +347,23 @@ export default function DisplaysSection() {
                     data-testid="display-create-name"
                   />
                   <small className="invite-helper-text">{t(messages, 'display_name_helper')}</small>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="display-create-member">{t(messages, 'member')}</label>
+                  <select
+                    id="display-create-member"
+                    className="form-input"
+                    value={newMemberId}
+                    onChange={(e) => setNewMemberId(e.target.value)}
+                    data-testid="display-create-member"
+                  >
+                    <option value="">{t(messages, 'module.weekly_plan.filter_all_members')}</option>
+                    {members.map((member) => (
+                      <option key={member.user_id} value={String(member.user_id)}>
+                        {member.display_name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <DisplayStageEditor draft={newDraft} messages={messages} onChange={setNewDraft} weatherPanel={editorWeatherPanel} timetables={timetables} />
               </div>
