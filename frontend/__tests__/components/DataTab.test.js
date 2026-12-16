@@ -164,10 +164,37 @@ describe('DataTab calendar subscriptions', () => {
     expect(api.apiCreateCalendarSubscription).toHaveBeenCalledWith(42, MANAGED_SUB.source_url, 'School', undefined);
     expect(screen.getByRole('button', { name: 'Save and refresh feed' })).toBeDisabled();
     expect(feedColors.getByRole('button', { name: 'Green' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Rename School' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Delete/ })).toBeDisabled();
 
     resolveCreate({ ok: true, data: { id: 8, name: 'School', last_created: 1, last_updated: 0, last_skipped: 0, sync_history: [] } });
     await waitFor(() => expect(feedColors.getByRole('button', { name: 'Green' })).toBeEnabled());
+  });
+
+  test('renames a saved feed inline, blocks blank/unchanged names and cancel, and sends only name', async () => {
+    api.apiGetCalendarSubscriptions.mockResolvedValue({ ok: true, data: [{ ...MANAGED_SUB, color: '#759c5d' }] });
+    api.apiUpdateCalendarSubscription.mockResolvedValue({ ok: true, data: { ...MANAGED_SUB, name: 'Varsity', color: '#759c5d' } });
+
+    render(<DataTab />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename School' }));
+    const input = screen.getByRole('textbox', { name: 'New name' });
+    expect(input).toHaveValue('School');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.submit(input.closest('form'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('School')).toBeInTheDocument();
+    expect(api.apiUpdateCalendarSubscription).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename School' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New name' }), { target: { value: '  Varsity  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Varsity')).toBeInTheDocument();
+    expect(api.apiUpdateCalendarSubscription).toHaveBeenCalledWith(7, { name: 'Varsity' });
+    expect(api.apiRefreshCalendarSubscription).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Varsity Color' })).toBeInTheDocument();
   });
 });
 

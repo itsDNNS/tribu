@@ -802,7 +802,7 @@ def create_calendar_subscription(
     "/subscriptions/{subscription_id}",
     response_model=CalendarSubscriptionResponse,
     summary="Update a managed calendar subscription",
-    description="Update settings (such as display color) of a stored external ICS feed without refetching it. Adult only. Scope: `calendar:write`.",
+    description="Update settings (such as display name or color) of a stored external ICS feed without refetching it. Adult only. Scope: `calendar:write`.",
     responses={**NOT_FOUND_RESPONSE},
 )
 def update_calendar_subscription(
@@ -813,8 +813,18 @@ def update_calendar_subscription(
     _scope=require_scope("calendar:write"),
 ):
     subscription = _require_managed_subscription(db, subscription_id, user.id)
-    if subscription.color != payload.color:
+    changed = False
+    if "name" in payload.model_fields_set and subscription.name != payload.name:
+        subscription.name = payload.name
+        db.query(CalendarEvent).filter(CalendarEvent.subscription_id == subscription.id).update(
+            {CalendarEvent.source_name: payload.name},
+            synchronize_session=False,
+        )
+        changed = True
+    if "color" in payload.model_fields_set and subscription.color != payload.color:
         subscription.color = payload.color
+        changed = True
+    if changed:
         db.commit()
         cache.invalidate_pattern(f"tribu:dashboard:{subscription.family_id}:*")
     return _subscription_response(subscription)

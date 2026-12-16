@@ -528,7 +528,25 @@ class TestSubscriptionColors:
             "read_only": {"family_id": family_id, "is_adult": True, "scopes": "calendar:read"},
         }[actor]
         other = seed_member(**opts)
-        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#71a4dc"}, headers=other.headers).status_code == 403
+        for payload in ({"color": "#71a4dc"}, {"name": "Other"}):
+            assert client.patch(f"/calendar/subscriptions/{sub_id}", json=payload, headers=other.headers).status_code == 403
+
+    @pytest.mark.parametrize("bad_name", ["", "   ", None, "x" * 201])
+    def test_rejects_invalid_name(self, managed_subscription, bad_name):
+        token, family_id, sub_id = managed_subscription
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"name": bad_name}, headers=auth(token)).status_code == 422
+        assert events_with_uid(family_id, "sub-color@feed.example.com")[0].source_name == "Team"
+
+    def test_rename_updates_only_own_events_without_fetching(self, monkeypatch, managed_subscription):
+        token, family_id, sub_id = managed_subscription
+        seed_calendar_event(family_id, "Imported", "other@example.com", source_type="import", source_name="Other Feed")
+        called = refuse_fetch(monkeypatch)
+        max_name = "A" * 200
+        resp = client.patch(f"/calendar/subscriptions/{sub_id}", json={"name": max_name, "color": "#71a4dc"}, headers=auth(token))
+        assert resp.status_code == 200 and (resp.json()["name"], resp.json()["color"]) == (max_name, "#71a4dc")
+        assert called["hit"] is False
+        assert events_with_uid(family_id, "sub-color@feed.example.com")[0].source_name == max_name
+        assert events_with_uid(family_id, "other@example.com")[0].source_name == "Other Feed"
 
     def test_patch_unknown_subscription_returns_404(self):
         token, _ = seed_calendar_admin()
@@ -568,7 +586,7 @@ class TestSubscriptionColors:
             f"&range_end={(start + timedelta(days=12)).isoformat()}"
         )
 
-        def check_views(expected_feed_color: str | None) -> list[dict]:
+        def check_views(expected_feed_color: str | None, expected_name: str = "Sports Club") -> list[dict]:
             sub_selects: list[str] = []
 
             def _track(conn, cursor, statement, parameters, context, executemany):
@@ -589,24 +607,34 @@ class TestSubscriptionColors:
                 assert {e["title"] for e in items} == {"Single Feed", "Weekly Feed", "Own Color Feed"}
                 assert {e["color"] for e in items if e["title"] != "Own Color Feed"} == {expected_feed_color}
                 assert {e["color"] for e in items if e["title"] == "Own Color Feed"} == {"#d67e70"}
-                assert all(e["source_name"] == "Sports Club" for e in items)
+                assert all(e["source_name"] == expected_name for e in items)
             return ranged
 
         ranged = check_views("#71a4dc")
         assert len([e for e in ranged if e["title"] == "Weekly Feed"]) >= 2
 
-        refuse_fetch(monkeypatch)
+        called = refuse_fetch(monkeypatch)
         assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#759c5d"}, headers=auth(token)).status_code == 200
         check_views("#759c5d")
         with TestSession() as db:
             assert all(row.color is None for row in db.query(CalendarEvent).filter(CalendarEvent.ical_uid != "own@feed.example.com"))
 
+        invalidated: list[str] = []
+        monkeypatch.setattr(calendar_router.cache, "invalidate_pattern", invalidated.append)
+        renamed = client.patch(f"/calendar/subscriptions/{sub_id}", json={"name": "  Varsity Club  "}, headers=auth(token))
+        assert renamed.status_code == 200 and (renamed.json()["name"], renamed.json()["color"]) == ("Varsity Club", "#759c5d")
+        assert invalidated == [f"tribu:dashboard:{family_id}:*"] and called["hit"] is False
+        check_views("#759c5d", "Varsity Club")
+        invalidated.clear()
+        assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"name": "Varsity Club"}, headers=auth(token)).status_code == 200
+        assert invalidated == []
+
         assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": None}, headers=auth(token)).status_code == 200
-        check_views(None)
+        check_views(None, "Varsity Club")
 
         assert client.patch(f"/calendar/subscriptions/{sub_id}", json={"color": "#759c5d"}, headers=auth(token)).status_code == 200
         assert client.delete(f"/calendar/subscriptions/{sub_id}", headers=auth(token)).status_code == 200
-        check_views(None)
+        check_views(None, "Varsity Club")
 
 
 # --- Size limits set by the instance admin (#662) ----------------------------
