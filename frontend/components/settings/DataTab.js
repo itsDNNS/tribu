@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Database, Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Check, RefreshCw, Trash2 } from 'lucide-react';
+import { Database, Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Check, RefreshCw, Trash2, Pencil } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, downloadBlob, errorText } from '../../lib/helpers';
@@ -25,6 +25,7 @@ export default function DataTab() {
   const [calendarSubscriptions, setCalendarSubscriptions] = useState([]);
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(false);
+  const [renameDraft, setRenameDraft] = useState(null);
   const [showContactsImport, setShowContactsImport] = useState(false);
   const [csvText, setCsvText] = useState('');
   const [contactsMsg, setContactsMsg] = useState('');
@@ -208,15 +209,30 @@ export default function DataTab() {
     });
   }
 
-  async function handleUpdateSubscriptionColor(subscription, nextColor) {
-    const color = nextColor || null;
-    if ((subscription.color?.toLowerCase() || null) === color) return;
+  async function handleUpdateSubscription(subscription, patch) {
+    if ('color' in patch && (subscription.color?.toLowerCase() || null) === patch.color) return;
+    if ('name' in patch && (!patch.name || patch.name === subscription.name)) return;
     await withSubscriptionBusy(async () => {
-      const { ok, data } = await api.apiUpdateCalendarSubscription(subscription.id, { color });
+      const { ok, data } = await api.apiUpdateCalendarSubscription(subscription.id, patch);
       if (!ok) return setSubscriptionError(data);
       setCalendarSubscriptions((list) => list.map((item) => (item.id === subscription.id ? { ...item, ...data } : item)));
+      if ('name' in patch) setRenameDraft(null);
       await reloadCalendarData(false);
     });
+  }
+
+  function renderCalendarWarnings(errors, titleKey) {
+    if (!errors.length) return null;
+    return (
+      <div className="set-data-warning">
+        <strong>{t(messages, titleKey)}:</strong>
+        <ul className="set-data-warning-list">
+          {errors.map((err, i) => (
+            <li key={i}>#{err.index} {err.summary ? `"${err.summary}"` : ''}: {err.error}</li>
+          ))}
+        </ul>
+      </div>
+    );
   }
 
   async function handleRefreshManagedSubscription(subscriptionId) {
@@ -339,16 +355,7 @@ export default function DataTab() {
                 {icsSubMsg}
               </p>
             )}
-            {icsSubErrors.length > 0 && (
-              <div className="set-data-warning">
-                <strong>{t(messages, 'module.calendar.subscription_warnings')}:</strong>
-                <ul className="set-data-warning-list">
-                  {icsSubErrors.map((err, i) => (
-                    <li key={i}>#{err.index} {err.summary ? `"${err.summary}"` : ''}: {err.error}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {renderCalendarWarnings(icsSubErrors, 'module.calendar.subscription_warnings')}
             <div className="settings-subsection">
               <div className="set-data-sub-heading">{t(messages, 'module.calendar.managed_subscriptions')}</div>
               {subscriptionsLoading && <p className="set-data-muted-info">...</p>}
@@ -357,7 +364,31 @@ export default function DataTab() {
               )}
               {calendarSubscriptions.map((subscription) => (
                 <div key={subscription.id} className="set-data-block set-data-managed-feed">
-                  <strong>{subscription.name}</strong>
+                  {renameDraft?.id === subscription.id ? (
+                    <form className="quick-add-form" onSubmit={(e) => { e.preventDefault(); handleUpdateSubscription(subscription, { name: renameDraft.name.trim() }); }}>
+                      <input
+                        className="form-input"
+                        maxLength={200}
+                        autoFocus
+                        disabled={subscriptionBusy}
+                        value={renameDraft.name}
+                        onChange={(e) => setRenameDraft({ id: subscription.id, name: e.target.value })}
+                        aria-label={t(messages, 'module.shopping.categories.new_name')}
+                      />
+                      <div className="set-data-btn-row">
+                        <button
+                          className="btn-primary set-data-no-shrink"
+                          type="submit"
+                          disabled={subscriptionBusy || !renameDraft.name.trim() || renameDraft.name.trim() === subscription.name}
+                        >
+                          {t(messages, 'save')}
+                        </button>
+                        <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusy} onClick={() => setRenameDraft(null)}>
+                          {t(messages, 'cancel')}
+                        </button>
+                      </div>
+                    </form>
+                  ) : <strong>{subscription.name}</strong>}
                   <div className="set-data-managed-feed-url"><code>{subscription.source_url}</code></div>
                   <p className="set-data-muted-info">
                     {subscriptionStatusLabel(subscription)} · {formatSubscriptionCounts(subscription)}
@@ -377,13 +408,22 @@ export default function DataTab() {
                     <span className="set-data-form-hint">{t(messages, 'module.calendar.mockup.color')}</span>
                     <CalendarColorPicker
                       value={subscription.color || ''}
-                      onChange={(nextColor) => handleUpdateSubscriptionColor(subscription, nextColor)}
+                      onChange={(nextColor) => handleUpdateSubscription(subscription, { color: nextColor || null })}
                       messages={messages}
                       disabled={subscriptionBusy}
                       label={`${subscription.name} ${t(messages, 'module.calendar.mockup.color')}`}
                     />
                   </div>
                   <div className="set-data-managed-feed-actions">
+                    <button
+                      className="btn-ghost set-data-no-shrink"
+                      type="button"
+                      disabled={subscriptionBusy || renameDraft?.id === subscription.id}
+                      aria-label={t(messages, 'module.shopping.categories.rename').replace('{0}', () => subscription.name)}
+                      onClick={() => setRenameDraft({ id: subscription.id, name: subscription.name })}
+                    >
+                      <Pencil size={14} />
+                    </button>
                     <button className="btn-ghost set-data-no-shrink" type="button" disabled={subscriptionBusy} onClick={() => handleRefreshManagedSubscription(subscription.id)}>
                       <RefreshCw size={14} /> {t(messages, 'module.calendar.subscription_refresh')}
                     </button>
@@ -402,16 +442,7 @@ export default function DataTab() {
                   {calStatus.text}
                 </p>
               )}
-              {calErrors.length > 0 && (
-                <div className="set-data-warning">
-                  <strong>{t(messages, 'module.calendar.import_warnings')}:</strong>
-                  <ul className="set-data-warning-list">
-                    {calErrors.map((err, i) => (
-                      <li key={i}>#{err.index} {err.summary ? `"${err.summary}"` : ''}: {err.error}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {renderCalendarWarnings(calErrors, 'module.calendar.import_warnings')}
               <form onSubmit={handleImportIcs} className="quick-add-form">
                 <label className="set-data-form-hint" id={`${id}-ics-import`} htmlFor={`${id}-ics-file`}>{t(messages, 'module.calendar.import_hint')}</label>
                 <input id={`${id}-ics-file`} type="file" accept=".ics" onChange={handleIcsFile} className="form-input set-data-file-input" />

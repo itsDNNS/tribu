@@ -7,7 +7,7 @@ import re
 
 from enum import Enum
 
-from pydantic import AfterValidator, BaseModel, EmailStr, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from app.core.calendar_icons import normalize_calendar_event_icon
@@ -669,9 +669,21 @@ class CalendarSubscriptionCreate(BaseModel):
     color: Optional[HexColor] = Field(None, description="Optional feed color as hex string (e.g. '#71a4dc')")
 
 
+FeedName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class CalendarSubscriptionUpdate(BaseModel):
     """Update a managed external ICS subscription feed."""
-    color: Optional[HexColor] = Field(..., description="Feed color as hex string (e.g. '#71a4dc'), or null to reset")
+    name: Optional[FeedName] = Field(None, description="Feed display name (1 to 200 characters)")
+    color: Optional[HexColor] = Field(None, description="Feed color as hex string (e.g. '#71a4dc'), or null to reset")
+
+    @model_validator(mode="after")
+    def validate_fields(self):
+        if not self.model_fields_set:
+            raise ValueError("Provide at least one field to update")
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("Feed name cannot be null")
+        return self
 
 
 class CalendarSubscriptionSyncResponse(BaseModel):
