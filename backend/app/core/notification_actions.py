@@ -279,7 +279,7 @@ def _mute_event_reminder(db: Session, user: User, member: Membership, payload: d
     )
     if event is None or _token_time(payload, "evc") != event.created_at:
         raise NotificationActionError("ACTION_GONE", 404)
-    start = local_wall_now(datetime.fromtimestamp(payload["end"], timezone.utc))
+    start = _token_time(payload, "occ") or local_wall_now(datetime.fromtimestamp(payload["end"], timezone.utc))
     try:
         state = set_reminder_mute(db, user.id, event, MUTE_OCCURRENCE, start)
     except ReminderMuteError as exc:

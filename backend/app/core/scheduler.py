@@ -183,6 +183,7 @@ def _check_notifications():
                 reminders_enabled=True,
                 reminder_minutes=30,
                 reminder_evening_before=False,
+                reminder_evening_all_day=False,
             )
 
         def get_log(uid: int, trigger_key: str) -> NotificationSentLog | None:
@@ -312,7 +313,6 @@ def _check_notifications():
             source_type: str,
             source_id: int,
             trigger_key: str,
-            event_starts_at: datetime | None = None,
             expires_at: datetime | None = None,
             **token_fields,
         ) -> None:
@@ -380,15 +380,12 @@ def _check_notifications():
                         expires_at=expires_at,
                         **token_fields,
                     )
-                    if event_starts_at is not None:
-                        push_result = send_push_for_user(
-                            db, uid, title, push_body, link,
-                            urgent=True,
-                            expires_at=local_wall_to_utc_naive(event_starts_at),
-                            **action_options,
-                        )
-                    else:
-                        push_result = send_push_for_user(db, uid, title, push_body, link, **action_options)
+                    push_options = (
+                        {"urgent": True, "expires_at": expires_at}
+                        if source_type == "event" and expires_at is not None
+                        else {}
+                    )
+                    push_result = send_push_for_user(db, uid, title, push_body, link, **push_options, **action_options)
                 except Exception as exc:
                     logger.exception("Push notification failed for user %s", uid)
                     log.delivery_attempts = (log.delivery_attempts or 0) + 1
@@ -474,19 +471,20 @@ def _check_notifications():
             )
 
         tomorrow_end = datetime.combine(tomorrow, time.max)
+        in_evening_window = now.hour >= EVENING_REMINDER_HOUR
         for uid, fam_ids in user_families.items():
             pref = get_pref(uid)
             if not pref.reminders_enabled:
                 continue
             normal_window = now + timedelta(minutes=pref.reminder_minutes) + DST_TRANSITION_BUFFER
-            evening_active = bool(pref.reminder_evening_before) and now.hour >= EVENING_REMINDER_HOUR
-            window = max(normal_window, tomorrow_end) if evening_active else normal_window
-            events = (
+            evening_active = in_evening_window and bool(pref.reminder_evening_before)
+            evening_all_day_active = in_evening_window and bool(pref.reminder_evening_all_day)
+            window = max(normal_window, tomorrow_end) if (evening_active or evening_all_day_active) else normal_window
+            query = (
                 db.query(CalendarEvent)
                 .options(with_subscription_color())
                 .filter(
                     CalendarEvent.family_id.in_(fam_ids),
-                    CalendarEvent.all_day.is_(False),
                     CalendarEvent.starts_at <= window,
                     or_(
                         CalendarEvent.starts_at > now,
@@ -498,8 +496,10 @@ def _check_notifications():
                         CalendarEvent.recurrence_end >= now,
                     ),
                 )
-                .all()
             )
+            if not evening_all_day_active:
+                query = query.filter(CalendarEvent.all_day.is_(False))
+            events = query.all()
             series_changes = load_series_changes(db, events)
             for ev in events:
                 only_user = only_reminded_user_of(ev)
@@ -514,9 +514,13 @@ def _check_notifications():
                     starts_at = occurrence["starts_at"]
                     if starts_at <= now or starts_at > window:
                         continue
-                    normal_due = starts_at <= normal_window and _reminder_due_for_pref(starts_at, pref)
+                    normal_due = not ev.all_day and starts_at <= normal_window and _reminder_due_for_pref(starts_at, pref)
                     # Normal lead time takes precedence (e.g. near midnight or after quiet hours end) to avoid duplicate alerts.
-                    evening_due = not normal_due and evening_active and starts_at.date() == tomorrow
+                    evening_due = (
+                        not normal_due
+                        and (evening_all_day_active if ev.all_day else evening_active)
+                        and starts_at.date() == tomorrow
+                    )
                     if not (normal_due or evening_due):
                         continue
                     muted, occurrence_key = muted_for(ev, starts_at)
@@ -524,8 +528,9 @@ def _check_notifications():
                         continue
                     # The start time, not a countdown: a countdown is false as
                     # soon as delivery is delayed or the reminder is read later.
-                    body = event_start_text("en", starts_at, now.date(), time_format)
-                    localized_body = lambda lang, starts_at=starts_at: event_start_text(lang, starts_at, now.date(), time_format)
+                    localized_body = lambda lang, starts_at=starts_at, all_day=ev.all_day: event_start_text(
+                        lang, starts_at, now.date(), time_format, all_day=all_day,
+                    )
                     same_start_override = (
                         ev.source_type == "local"
                         and ev.recurrence_id is not None
@@ -547,13 +552,14 @@ def _check_notifications():
                             event_type="calendar.reminder",
                             fid=ev.family_id,
                             title=ev.title,
-                            body=body,
+                            body=localized_body("en"),
                             link=f"/calendar?event={ev.id}",
                             source_type="event",
                             source_id=dedup_id,
                             trigger_key=trigger_key,
                             eligible_users=eligible_reminder_users(ev.family_id, starts_at, muted),
                         )
+                    expires_at = end_of_local_day(tomorrow) if ev.all_day else local_wall_to_utc_naive(starts_at)
                     deliver(
                         uid, ev.family_id, "event_reminder",
                         ev.title,
@@ -561,9 +567,8 @@ def _check_notifications():
                         event_link(ev.id, ev.family_id, starts_at, repeats=is_part_of_series(ev, settings_row_of(ev))),
                         "event", ev.id,
                         trigger_key,
-                        event_starts_at=starts_at,
-                        expires_at=local_wall_to_utc_naive(starts_at),
-                        occurrence_start=occurrence_key,
+                        expires_at=expires_at,
+                        occurrence_start=occurrence_key or (starts_at.replace(microsecond=0) if ev.all_day else None),
                         event_created_at=ev.created_at,
                     )
 

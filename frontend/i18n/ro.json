@@ -261,6 +261,7 @@
   "notification_reminders_enabled": "Mementouri activate",
   "notification_reminder_minutes": "Amintește-ți înainte de evenimente",
   "notification_reminder_evening_before": "Amintește-mi și cu o seară înainte (18:00)",
+  "notification_reminder_evening_all_day": "Și pentru evenimentele de toată ziua (18:00 cu o zi înainte)",
   "notification_quiet_hours": "Ore liniștite",
   "notification_quiet_start": "Începeți",
   "notification_quiet_end": "Sfârșit",

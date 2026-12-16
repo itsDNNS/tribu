@@ -259,6 +259,7 @@
   "notification_reminders_enabled": "Recordatorios habilitados",
   "notification_reminder_minutes": "Recordar antes de los eventos",
   "notification_reminder_evening_before": "Recordar también la tarde anterior (18:00)",
+  "notification_reminder_evening_all_day": "También para eventos de todo el día (18:00 el día anterior)",
   "notification_quiet_hours": "Horas tranquilas",
   "notification_quiet_start": "Comenzar",
   "notification_quiet_end": "Fin",

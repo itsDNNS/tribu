@@ -260,6 +260,7 @@
   "notification_reminders_enabled": "Напомнянията са активирани",
   "notification_reminder_minutes": "Напомняне преди събития",
   "notification_reminder_evening_before": "Напомняне и вечерта преди това (18:00)",
+  "notification_reminder_evening_all_day": "И за целодневни събития (18:00 предния ден)",
   "notification_quiet_hours": "Тихи часове",
   "notification_quiet_start": "Започнете",
   "notification_quiet_end": "Край",

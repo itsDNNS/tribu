@@ -117,6 +117,7 @@ export default function NotificationsTab() {
     reminders_enabled: true,
     reminder_minutes: 30,
     reminder_evening_before: false,
+    reminder_evening_all_day: false,
     quiet_start: '',
     quiet_end: '',
     push_categories: normalizePushCategories(null),
@@ -131,6 +132,7 @@ export default function NotificationsTab() {
       reminders_enabled: res.data.reminders_enabled,
       reminder_minutes: res.data.reminder_minutes,
       reminder_evening_before: Boolean(res.data.reminder_evening_before),
+      reminder_evening_all_day: Boolean(res.data.reminder_evening_all_day),
       quiet_start: res.data.quiet_start || '',
       quiet_end: res.data.quiet_end || '',
       push_categories: normalizePushCategories(res.data.push_categories),
@@ -231,14 +233,19 @@ export default function NotificationsTab() {
             </select>
           </div>
 
-          <label className="set-checkbox-label">
-            <input
-              type="checkbox"
-              checked={notifPrefs.reminder_evening_before}
-              onChange={(e) => setNotifPrefs((p) => ({ ...p, reminder_evening_before: e.target.checked }))}
-            />
-            {t(messages, 'notification_reminder_evening_before')}
-          </label>
+          {[
+            ['reminder_evening_before', 'notification_reminder_evening_before'],
+            ['reminder_evening_all_day', 'notification_reminder_evening_all_day'],
+          ].map(([field, labelKey]) => (
+            <label className="set-checkbox-label" key={field}>
+              <input
+                type="checkbox"
+                checked={notifPrefs[field]}
+                onChange={(e) => setNotifPrefs((p) => ({ ...p, [field]: e.target.checked }))}
+              />
+              {t(messages, labelKey)}
+            </label>
+          ))}
 
           <div className="form-field">
             <label className="set-label" id={`${id}-quiet`}>{t(messages, 'notification_quiet_hours')}</label>
