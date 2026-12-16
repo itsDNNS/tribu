@@ -341,12 +341,12 @@ export async function apiExportCalendarIcs(familyId) {
   return rawRequest(`/calendar/events/export.ics?family_id=${familyId}`);
 }
 
-export function apiImportCalendarIcs(family_id, ics_text) {
-  return post('/calendar/events/import-ics', { family_id, ics_text });
+export function apiImportCalendarIcs(family_id, ics_text, options) {
+  return post('/calendar/events/import-ics', { family_id, ics_text, ...options });
 }
 
-export function apiPreviewImportCalendarIcs(family_id, ics_text) {
-  return post('/calendar/events/import-ics/preview', { family_id, ics_text });
+export function apiPreviewImportCalendarIcs(family_id, ics_text, options) {
+  return post('/calendar/events/import-ics/preview', { family_id, ics_text, ...options });
 }
 
 export function apiSubscribeCalendarIcs(family_id, source_url, source_name = '') {

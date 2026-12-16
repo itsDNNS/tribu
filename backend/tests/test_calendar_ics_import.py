@@ -205,6 +205,107 @@ class TestReimportUpdates:
         assert resp.json()["created"] == 2
         assert resp.json()["updated"] == 0
 
+    @pytest.fixture
+    def importer(self):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        client = TestClient(app)
+
+        def post_import(uid: str, summary: str = "Standup", path: str = "/calendar/events/import-ics", **extra):
+            payload = {"family_id": adult.family_id, "ics_text": _ics(uid, summary=summary), **extra}
+            return client.post(path, json=payload, headers=adult.headers)
+
+        return adult, client, post_import
+
+    def test_import_optional_color_icon_and_reimport_preservation(self, importer):
+        adult, _, post_import = importer
+        uid = "waste-1@example.com"
+
+        first = post_import(uid, "Residual waste", source_name="  Waste 2026  ", color="#759C5D", icon="trash")
+        assert first.status_code == 200, first.text
+        [row] = events_with_uid(adult.family_id, uid)
+        assert (row.source_name, row.color, row.icon) == ("Waste 2026", "#759c5d", "trash")
+
+        for extra, expected in [
+            ({}, ("#759c5d", "trash")),
+            ({"color": "#71A4DC"}, ("#71a4dc", "trash")),
+            ({"icon": "household"}, ("#71a4dc", "household")),
+            ({"icon": ""}, ("#71a4dc", "household")),
+        ]:
+            resp = post_import(uid, "Residual waste", source_name="Waste 2026", **extra)
+            assert resp.status_code == 200, resp.text
+            [row] = events_with_uid(adult.family_id, uid)
+            assert (row.color, row.icon) == expected
+
+        for path in ("/calendar/events/import-ics", "/calendar/events/import-ics/preview"):
+            for bad in ({"color": "red"}, {"color": ""}, {"color": "#123"}, {"icon": "unknown_icon"}):
+                assert post_import(uid, path=path, **bad).status_code == 422
+
+    def test_noop_and_metadata_patches_keep_import_updatable_while_validating_members(self, importer):
+        adult, client, post_import = importer
+        outsider = seed_member("outsider-imp@example.com", scopes="calendar:read,calendar:write")
+        uid = "noop-imp@example.com"
+        assert post_import(uid, source_name="Team").status_code == 200
+        [row] = events_with_uid(adult.family_id, uid)
+
+        bad = client.patch(
+            f"/calendar/events/{row.id}",
+            json={"title": "Changed", "assigned_to": [outsider.user_id]},
+            headers=adult.headers,
+        )
+        assert (bad.status_code, bad.json()["detail"]["code"]) == (400, "ASSIGNEE_NOT_FAMILY_MEMBER")
+        assert events_with_uid(adult.family_id, uid)[0].source_type == "import"
+
+        noop = client.patch(
+            f"/calendar/events/{row.id}",
+            json={
+                "title": "Standup",
+                "description": "",
+                "location": None,
+                "starts_at": "2026-03-10T09:00:00",
+                "ends_at": "2026-03-10T09:30:00",
+                "recurrence": "",
+                "color": "",
+                "icon": None,
+                "assigned_to": [adult.user_id],
+                "remind_only_creator": True,
+            },
+            headers=adult.headers,
+        )
+        assert noop.status_code == 200, noop.text
+        assert noop.json()["source_type"] == "import"
+
+        reimport = post_import(uid, "Standup v2", source_name="Team")
+        assert reimport.status_code == 200 and reimport.json()["updated"] == 1
+        [after] = events_with_uid(adult.family_id, uid)
+        assert (after.title, after.source_type, after.assigned_to, after.remind_only_creator) == (
+            "Standup v2",
+            "import",
+            [adult.user_id],
+            True,
+        )
+
+    @pytest.mark.parametrize("patch_body", [
+        {"title": "Renamed"},
+        {"description": "Bring bin out"},
+        {"starts_at": "2026-03-10T08:00:00"},
+        {"color": "#759c5d"},
+        {"icon": "trash"},
+    ])
+    def test_core_patch_localizes_imported_event_and_protects_from_reimport(self, importer, patch_body):
+        adult, client, post_import = importer
+        uid = "core-edit@example.com"
+        assert post_import(uid, source_name="File").status_code == 200
+        [row] = events_with_uid(adult.family_id, uid)
+
+        edited = client.patch(f"/calendar/events/{row.id}", json=patch_body, headers=adult.headers)
+        assert edited.status_code == 200 and edited.json()["source_type"] == "local"
+
+        reimport = post_import(uid, "From file again", source_name="File").json()
+        assert (reimport["updated"], reimport["skipped"]) == (0, 1)
+        [after] = events_with_uid(adult.family_id, uid)
+        assert after.source_type == "local"
+        assert after.title != "From file again"
+
 
 # --- export / feed member projection -----------------------------------
 

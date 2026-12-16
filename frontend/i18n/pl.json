@@ -1115,6 +1115,7 @@
   "module.calendar.icon_pet": "Zwierzę / weterynarz",
   "module.calendar.icon_family_visit": "Wizyta rodzinna",
   "module.calendar.icon_appointment": "Spotkanie",
+  "module.calendar.icon_trash": "Śmieci / odpady",
   "module.calendar.edit_event": "Edytuj wydarzenie",
   "module.calendar.description": "Opis",
   "module.calendar.location": "Lokalizacja lub adres",

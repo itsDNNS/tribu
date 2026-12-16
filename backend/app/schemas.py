@@ -479,6 +479,11 @@ class OIDCTestResponse(BaseModel):
 # Calendar
 # ---------------------------------------------------------------------------
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$"), AfterValidator(str.lower)]
+EventIcon = Annotated[str, AfterValidator(normalize_calendar_event_icon)]
+OptionalSourceName = Annotated[str, Field(max_length=200), AfterValidator(lambda v: v.strip() or None)]
+
+
 class CalendarEventCreate(BaseModel):
     """Create a new calendar event."""
     family_id: int = Field(..., description="Family ID")
@@ -494,17 +499,12 @@ class CalendarEventCreate(BaseModel):
     assigned_to: Optional[Union[list[int], str]] = Field(None, description="Assigned members: null (nobody), 'all' (whole family), or list of user IDs")
     color: Optional[str] = Field(None, description="Event color as hex string (e.g. '#7c3aed')")
     category: Optional[str] = Field(None, description="Event category label")
-    icon: Optional[str] = Field(None, description="Allowlisted calendar event icon key")
+    icon: Optional[EventIcon] = Field(None, description="Allowlisted calendar event icon key")
     remind_only_creator: bool = Field(False, description="Remind only the person creating the event (for every occurrence of a series). Other members get no reminder before it starts; assignment notices are not affected. If the creator later leaves the family, everyone is reminded again. Only the creator can change it later.")
 
     model_config = ConfigDict(json_schema_extra={
         "examples": [{"family_id": 1, "title": "Family Dinner", "starts_at": "2026-03-01T18:00:00", "ends_at": "2026-03-01T20:00:00", "all_day": False, "recurrence": "weekly", "recurrence_end": "2026-06-01T00:00:00", "assigned_to": [1, 3]}]
     })
-
-    @field_validator("icon")
-    @classmethod
-    def validate_icon(cls, v: Optional[str]) -> Optional[str]:
-        return normalize_calendar_event_icon(v)
 
     @field_validator("recurrence_weekdays")
     @classmethod
@@ -528,14 +528,9 @@ class CalendarEventUpdate(BaseModel):
     assigned_to: Optional[Union[list[int], str]] = Field(None, description="Assigned members: null (nobody), 'all' (whole family), or list of user IDs")
     color: Optional[str] = Field(None, description="Event color as hex string")
     category: Optional[str] = Field(None, description="Event category label")
-    icon: Optional[str] = Field(None, description="Allowlisted calendar event icon key")
+    icon: Optional[EventIcon] = Field(None, description="Allowlisted calendar event icon key")
     remind_only_creator: Optional[bool] = Field(None, description="True reminds only the event's creator (for every occurrence of a series), false reminds every member; null or omission leaves it unchanged. Only the creator can change it: anyone else gets 403 EVENT_REMINDER_CREATOR_ONLY, unless the value sent is the current one.")
-    occurrence_start: Optional[datetime] = Field(None, description="Original start of a single unchanged occurrence of a local recurring series to edit; creates a changed-occurrence row instead of modifying the whole series")
-
-    @field_validator("icon")
-    @classmethod
-    def validate_icon(cls, v: Optional[str]) -> Optional[str]:
-        return normalize_calendar_event_icon(v)
+    occurrence_start: Optional[datetime] = Field(None, description="Original start of a single unchanged occurrence of a local or imported recurring series to edit; creates a changed-occurrence row instead of modifying the whole series")
 
     @field_validator("recurrence_weekdays")
     @classmethod
@@ -581,8 +576,8 @@ class CalendarEventBaseResponse(BaseModel):
 class CalendarEventResponse(CalendarEventBaseResponse):
     """Calendar event with recurrence metadata and the signed-in user's reminder state."""
     reminder_muted: Optional[Literal["series", "occurrence"]] = Field(None, description="Whether the signed-in user took themselves off the reminder for this event or occurrence: 'series' for the whole series (or the whole single event), 'occurrence' for this occurrence only, null when they get it. Only reminders are affected, not who takes part.")
-    series_starts_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="Start of the first occurrence stored on a local recurring series")
-    series_ends_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="End of the first occurrence stored on a local recurring series (not recurrence_end)")
+    series_starts_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="Start of the first occurrence stored on a local or imported recurring series")
+    series_ends_at: Optional[datetime] = Field(None, exclude_if=lambda v: v is None, description="End of the first occurrence stored on a local or imported recurring series (not recurrence_end)")
 
 
 class DashboardEventResponse(CalendarEventBaseResponse):
@@ -619,22 +614,23 @@ class CalendarIcsImport(BaseModel):
     """Import calendar events from ICS text.
 
     When ``source_name`` or ``source_url`` is provided the imported
-    rows are tagged with that provenance so the UI can mark them as
-    coming from an external feed and a re-import of the same feed is
-    merged into the existing rows by VEVENT UID.
+    rows keep that provenance label. Unchanged imported rows are merged
+    on re-import by VEVENT UID; optional ``color`` and ``icon`` are
+    applied on create and only updated on re-import when provided.
     """
     family_id: int = Field(..., description="Target family ID")
     ics_text: str = Field(..., description="Raw ICS/iCalendar file content")
-    source_name: Optional[str] = Field(
+    source_name: Optional[OptionalSourceName] = Field(
         None,
-        max_length=200,
-        description="Optional human-readable label for the imported feed (e.g. 'Apple Holidays')",
+        description="Optional human-readable label for the imported file (e.g. 'Waste Collection')",
     )
     source_url: Optional[str] = Field(
         None,
         max_length=500,
         description="Optional subscription URL the ICS was fetched from",
     )
+    color: Optional[HexColor] = Field(None, description="Optional event color as hex string (e.g. '#71a4dc')")
+    icon: Optional[EventIcon] = Field(None, description="Optional allowlisted calendar event icon key")
 
 
 class CalendarIcsSubscribe(BaseModel):
@@ -656,9 +652,6 @@ class CalendarIcsSubscribe(BaseModel):
         max_length=200,
         description="Optional human-readable label for the feed (e.g. 'Public Holidays')",
     )
-
-
-HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$"), AfterValidator(str.lower)]
 
 
 class CalendarSubscriptionCreate(BaseModel):

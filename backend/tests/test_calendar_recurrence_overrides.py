@@ -938,7 +938,7 @@ class TestLocalSingleOccurrenceEdit:
         if scenario == "end_before":
             assert _rows()[0].ical_uid is None
 
-    def test_rejects_child_outsider_single_and_external(self):
+    def test_rejects_child_outsider_single_and_external(self, monkeypatch):
         adult = seed_member(scopes="calendar:read,calendar:write")
         child = seed_member(scopes="calendar:read,calendar:write", family_id=adult.family_id, is_adult=False)
         outsider = seed_member(scopes="calendar:read,calendar:write")
@@ -946,13 +946,9 @@ class TestLocalSingleOccurrenceEdit:
         single = self._create_series(
             adult.headers, adult.family_id, title="One-off", recurrence=None, recurrence_end=None,
         )
-        imported = client.post(
-            "/calendar/events/import-ics",
-            json={"family_id": adult.family_id, "ics_text": _calendar(SERIES)},
-            headers=adult.headers,
-        )
-        assert imported.status_code == 200
-        ext = next(r.id for r in _rows() if r.source_type == "import")
+        _patch_fetch(monkeypatch, _calendar(SERIES))
+        _subscribe(client, adult.token, adult.family_id)
+        ext = next(r.id for r in _rows() if r.source_type == "subscription")
         for eid, headers, status, code in [
             (sid, child.headers, 403, "ADULT_REQUIRED"),
             (sid, outsider.headers, 403, "NO_FAMILY_ACCESS"),
@@ -961,3 +957,39 @@ class TestLocalSingleOccurrenceEdit:
         ]:
             resp = self._patch(eid, headers, occurrence_start=self.OCC, location="Hall 2")
             assert (resp.status_code, resp.json()["detail"]["code"]) == (status, code)
+
+    def test_imported_series_supports_series_and_occurrence_edits_without_reimport_clobber(self, monkeypatch):
+        adult = seed_member(scopes="calendar:read,calendar:write")
+        do_import = lambda *parts: client.post(
+            "/calendar/events/import-ics",
+            json={"family_id": adult.family_id, "ics_text": _calendar(*parts)},
+            headers=adult.headers,
+        )
+        assert do_import(SERIES, BOWLING).status_code == 200
+        series = next(r for r in _rows() if r.recurrence_id is None)
+        bowling = next(r for r in _rows() if r.recurrence_id is not None)
+
+        _patch_fetch(monkeypatch, _calendar(SERIES.replace(SERIES_UID, "sub-pack@google.com").replace("Pack Meeting", "Sub Pack")))
+        _subscribe(client, adult.token, adult.family_id)
+        ranged = client.get(
+            "/calendar/events",
+            params={"family_id": adult.family_id, "range_start": "2026-10-05T00:00:00", "range_end": "2026-10-31T00:00:00"},
+            headers=adult.headers,
+        ).json()["items"]
+        imp_occ = next(i for i in ranged if i["id"] == series.id and i["starts_at"] == "2026-10-22T18:45:00")
+        sub_occ = next(i for i in ranged if i["title"] == "Sub Pack")
+        assert (imp_occ["series_starts_at"], imp_occ["series_ends_at"]) == ("2026-10-08T18:45:00", "2026-10-08T20:00:00")
+        assert "series_starts_at" not in sub_occ and "series_ends_at" not in sub_occ
+
+        assert self._patch(series.id, adult.headers, occurrence_start="2026-10-22T18:45:00", title="Local Dinner", location="Room 2").json()["source_type"] == "local"
+        assert self._patch(bowling.id, adult.headers, location="Lane 9").json()["source_type"] == "local"
+
+        reimport = do_import(SERIES.replace("Pack Meeting", "Pack Meeting v2"), BOWLING, DINNER).json()
+        assert (reimport["updated"], reimport["skipped"]) == (1, 2)
+        by_title = {r.title: r for r in _rows() if r.ical_uid == SERIES_UID}
+        assert (by_title["Pack Meeting v2"].source_type, by_title["Local Dinner"].location, by_title["Bowling Outing"].location) == ("import", "Room 2", "Lane 9")
+
+        assert self._patch(series.id, adult.headers, title="Family Pack").json()["source_type"] == "local"
+        again = do_import(SERIES.replace("Pack Meeting", "Pack Meeting v3")).json()
+        assert (again["updated"], again["skipped"]) == (0, 1)
+        assert next(r for r in _rows() if r.id == series.id).title == "Family Pack"

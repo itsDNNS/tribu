@@ -2,7 +2,7 @@ import { Cake, Copy, Download, MapPin, Pencil, Repeat, Rss, Trash2 } from 'lucid
 import { prettyDate } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import { getMemberColor } from '../../lib/member-colors';
-import { getCalendarEventIcon } from '../../lib/calendar-icons';
+import { CALENDAR_EVENT_ICON_OPTIONS, calendarEventIconLabel, getCalendarEventIcon } from '../../lib/calendar-icons';
 import AssignedBadges from '../AssignedBadges';
 
 export const RECURRENCE_OPTIONS = [
@@ -28,16 +28,35 @@ export function mapsLinksForLocation(location) {
 }
 
 export const isExternalEvent = (ev) =>
-  !ev._isBirthday && (ev.source_type === 'import' || ev.source_type === 'subscription');
+  !ev._isBirthday && ev.source_type === 'subscription';
 
 export function eventSourceMeta(ev, messages) {
-  if (!isExternalEvent(ev)) return null;
+  if (ev._isBirthday || (ev.source_type !== 'import' && ev.source_type !== 'subscription')) return null;
   const subscription = ev.source_type === 'subscription';
   const label = (ev.source_name || '').trim() || t(
     messages,
     subscription ? 'module.calendar.source_subscription' : 'module.calendar.source_import',
   );
   return { sourceType: ev.source_type, label, Icon: subscription ? Rss : Download };
+}
+
+export function CalendarIconSelect({ value, onChange, messages, id, className }) {
+  return (
+    <select
+      id={id}
+      className={className}
+      aria-label={t(messages, 'module.calendar.icon')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">{t(messages, 'module.calendar.icon_none')}</option>
+      {CALENDAR_EVENT_ICON_OPTIONS.map((o) => (
+        <option key={o.key} value={o.key}>
+          {o.emoji} {calendarEventIconLabel(o, messages)}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 export function AssignChips({ members, assignedTo, setAssignedTo, messages, disabled = false }) {
@@ -88,7 +107,8 @@ export function AssignChips({ members, assignedTo, setAssignedTo, messages, disa
 
 export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onEdit, onDuplicate, members }) {
   const source = eventSourceMeta(ev, messages);
-  const editable = !!onEdit && !ev._isBirthday && !source;
+  const external = isExternalEvent(ev);
+  const editable = !!onEdit && !ev._isBirthday && !external;
   const cardClickable = editable;
   const mapsLinks = mapsLinksForLocation(ev.location);
   const eventIcon = !ev._isBirthday ? getCalendarEventIcon(ev.icon, messages) : null;
@@ -129,7 +149,7 @@ export function EventCard({ ev, index, messages, lang, timeFormat, onDelete, onE
             )}
           </div>
         )}
-        {source && (
+        {external && (
           <div className="event-card-source-hint">{t(messages, 'module.calendar.source_readonly_hint')}</div>
         )}
         {members && <AssignedBadges assignedTo={ev.assigned_to} members={members} />}

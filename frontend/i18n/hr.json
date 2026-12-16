@@ -1115,6 +1115,7 @@
   "module.calendar.icon_pet": "Ljubimac / veterinar",
   "module.calendar.icon_family_visit": "Obiteljski posjet",
   "module.calendar.icon_appointment": "Termin",
+  "module.calendar.icon_trash": "Otpad / smeće",
   "module.calendar.edit_event": "Uredi događaj",
   "module.calendar.description": "Opis",
   "module.calendar.location": "Lokacija ili adresa",

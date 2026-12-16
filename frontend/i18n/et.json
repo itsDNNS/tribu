@@ -1116,6 +1116,7 @@
   "module.calendar.icon_pet": "Lemmikloom / loomaarst",
   "module.calendar.icon_family_visit": "Perekülastus",
   "module.calendar.icon_appointment": "Kohtumine",
+  "module.calendar.icon_trash": "Prügi / jäätmed",
   "module.calendar.edit_event": "Muuda sündmust",
   "module.calendar.description": "Kirjeldus",
   "module.calendar.location": "Asukoht või aadress",

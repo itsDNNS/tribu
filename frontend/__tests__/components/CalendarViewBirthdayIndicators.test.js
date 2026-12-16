@@ -129,7 +129,7 @@ describe('Mockup calendar and event overlays', () => {
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByRole('button',{name:/Piano lesson/})).not.toBeInTheDocument();
   });
-  it('keeps imported events read-only but allows independent duplication', () => {
+  it('keeps subscribed feed events read-only but allows independent duplication', () => {
     render(<Harness initialEvents={[{...event,source_type:'subscription'}]} />);openEvent();
     expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Duplicate event',exact:true}));
@@ -138,26 +138,23 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByRole('button',{name:'Save',exact:true})).toBeVisible();
   });
   it.each([
-    ['subscribed feed name', { source_type: 'subscription', source_name: 'School feed' }, 'School feed'],
-    ['subscribed fallback', { source_type: 'subscription', source_name: '  ' }, en['module.calendar.source_subscription']],
-    ['imported feed name', { source_type: 'import', source_name: 'Club.ics' }, 'Club.ics'],
-    ['imported fallback', { source_type: 'import', source_name: null }, en['module.calendar.source_import']],
-    ['local event', { source_type: 'local', source_name: 'Hidden' }, null],
-    ['birthday', { _isBirthday: true, source_type: 'subscription', source_name: 'Hidden' }, null],
-  ])('shows event source in agenda card and details dialog for %s', (_case, overrides, expected) => {
+    ['subscribed feed name', { source_type: 'subscription', source_name: 'School feed' }, 'School feed', true],
+    ['subscribed fallback', { source_type: 'subscription', source_name: '  ' }, en['module.calendar.source_subscription'], true],
+    ['imported feed name', { source_type: 'import', source_name: 'Club.ics' }, 'Club.ics', false],
+    ['imported fallback', { source_type: 'import', source_name: null }, en['module.calendar.source_import'], false],
+    ['local event', { source_type: 'local', source_name: 'Hidden' }, null, false],
+    ['birthday', { _isBirthday: true, source_type: 'subscription', source_name: 'Hidden' }, null, true],
+  ])('shows event source in agenda card and details dialog for %s', (_case, overrides, expected, isReadonly) => {
     render(<Harness initialEvents={[{ ...event, ...overrides }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Agenda', exact: true }));
     if (expected) expect(screen.getByText(expected)).toBeVisible();
     else expect(screen.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Piano lesson'));
     const dialog = within(screen.getByRole('dialog'));
-    if (expected) {
-      expect(dialog.getByText(expected)).toBeVisible();
-      expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
-    } else {
-      expect(dialog.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
-      expect(dialog.queryByText(en['module.calendar.source_readonly_hint'])).not.toBeInTheDocument();
-    }
+    if (expected) expect(dialog.getByText(expected)).toBeVisible();
+    else expect(dialog.queryByText(/Hidden|Subscribed|Imported/)).not.toBeInTheDocument();
+    expect(Boolean(dialog.queryByText(en['module.calendar.source_readonly_hint']))).toBe(Boolean(expected && isReadonly));
+    expect(Boolean(dialog.queryByRole('button', { name: 'Edit', exact: true }))).toBe(!isReadonly);
   });
   it('does not expose mutations to children', () => {
     render(<Harness isChild />);openEvent();
@@ -172,8 +169,6 @@ describe('Mockup calendar and event overlays', () => {
     await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
     openEvent();
     const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.queryByRole('button', { name: 'Edit', exact: true })).not.toBeInTheDocument();
-    expect(dialog.getByText(en['module.calendar.source_readonly_hint'])).toBeVisible();
     const group = dialog.getByRole('group', { name: en['module.calendar.assign_to'] });
     const save = dialog.getByRole('button', { name: 'Save', exact: true });
     expect(save).toBeDisabled();
@@ -203,6 +198,7 @@ describe('Mockup calendar and event overlays', () => {
   });
   it.each([
     ['children on feed events', { isChild: true }, { source_type: 'subscription', source_name: 'School feed' }],
+    ['children on imported events', { isChild: true }, { source_type: 'import', source_name: 'Waste.ics' }],
     ['adults on local events', { isChild: false }, { source_type: 'local' }],
   ])('keeps assignment display read-only for %s', (_label, harnessProps, overrides) => {
     render(<Harness {...harnessProps} initialEvents={[{ ...event, ...overrides }]} />);
@@ -211,6 +207,21 @@ describe('Mockup calendar and event overlays', () => {
     expect(dialog.queryByRole('group', { name: en['module.calendar.assign_to'] })).not.toBeInTheDocument();
     expect(dialog.queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument();
     expect(dialog.getByText('Alex')).toBeVisible();
+  });
+  it('lets adults edit imported recurring series via the editor', async () => {
+    const importedSeries = {
+      ...event, source_type: 'import', source_name: 'Waste.ics', is_recurring: true, recurrence: 'weekly',
+      series_starts_at: '2026-04-27T14:00:00', series_ends_at: '2026-04-27T15:00:00', occurrence_date: '2026-05-04',
+    };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [importedSeries] });
+    render(<Harness demoMode={false} initialEvents={[importedSeries]} />);
+    await waitFor(() => expect(api.apiGetEvents).toHaveBeenCalled());
+    openEditor();
+    fireEvent.click(screen.getByRole('button', { name: en['module.calendar.delete_all'], exact: true }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-04-27');
+    fireEvent.change(screen.getByLabelText('What is happening?'), { target: { value: 'Bin collection' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Bin collection' })));
   });
   it('does not submit twice while a save is pending', async () => {
     let resolve;

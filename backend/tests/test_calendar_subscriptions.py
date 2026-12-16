@@ -693,7 +693,6 @@ def test_fetch_refuses_a_feed_above_the_byte_limit(monkeypatch):
 
 
 class TestFeedEventAssignment:
-    @pytest.mark.parametrize("source_type", ["import", "subscription"])
     @pytest.mark.parametrize("patch_body", [
         {"title": "Renamed"},
         {"starts_at": "2026-03-11T09:00:00"},
@@ -710,10 +709,10 @@ class TestFeedEventAssignment:
         {"assigned_to": "all", "title": "Mixed"},
         {"remind_only_creator": True, "color": "#759c5d"},
     ])
-    def test_rejects_core_and_mixed_patches(self, source_type, patch_body):
+    def test_rejects_core_and_mixed_patches(self, patch_body):
         adult = seed_member(scopes="calendar:read,calendar:write")
-        uid = f"ro-{source_type}@example.com"
-        seed_calendar_event(adult.family_id, "School trip", uid, source_type=source_type)
+        uid = "ro-subscription@example.com"
+        seed_calendar_event(adult.family_id, "School trip", uid, source_type="subscription")
         [row] = events_with_uid(adult.family_id, uid)
 
         resp = client.patch(f"/calendar/events/{row.id}", json=patch_body, headers=adult.headers)

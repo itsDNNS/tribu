@@ -312,7 +312,7 @@ def expand_event(
         base["occurrence_date"] = None
         return [base]
 
-    if event.source_type == "local":
+    if event.source_type != "subscription":
         base["series_starts_at"] = event.starts_at
         base["series_ends_at"] = event.ends_at
 

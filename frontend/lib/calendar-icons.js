@@ -21,6 +21,7 @@ export const CALENDAR_EVENT_ICON_OPTIONS = [
   { key: 'pet', emoji: '🐾' },
   { key: 'family_visit', emoji: '👨‍👩‍👧‍👦' },
   { key: 'appointment', emoji: '📌' },
+  { key: 'trash', emoji: '🗑️' },
 ];
 
 const ICON_BY_KEY = new Map(CALENDAR_EVENT_ICON_OPTIONS.map((option) => [option.key, option]));
