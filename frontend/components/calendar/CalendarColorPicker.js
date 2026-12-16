@@ -9,6 +9,12 @@ export const CALENDAR_COLORS = [
   '#71a4dc',
   '#b98aa1',
   '#d67e70',
+  '#14b8a6',
+  '#06b6d4',
+  '#6366f1',
+  '#7c3aed',
+  '#f97316',
+  '#ef4444',
 ];
 
 export default function CalendarColorPicker({
