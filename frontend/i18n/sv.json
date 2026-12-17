@@ -1117,6 +1117,7 @@
   "module.calendar.icon_pet": "Husdjur / veterinär",
   "module.calendar.icon_family_visit": "Familjebesök",
   "module.calendar.icon_appointment": "Bokning",
+  "module.calendar.icon_trash": "Avfall / sopor",
   "module.calendar.edit_event": "Redigera händelse",
   "module.calendar.description": "Beskrivning",
   "module.calendar.location": "Plats eller adress",

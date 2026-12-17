@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core import cache
 from app.core.contact_birthdays import delete_synced_birthday_for_contact, sync_contact_birthday
-from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, events_to_ics, ics_to_event_dicts
+from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, event_core_snapshot, events_to_ics, ics_to_event_dicts
 from app.core.vcard_utils import contact_to_vcard, contacts_to_vcards, vcard_to_contact_dict
 from app.database import SessionLocal
 from app.models import CalendarEvent, Contact, Family, Membership, User
@@ -317,6 +317,8 @@ class CalendarCollection(BaseCollection):
                 previous_uid = existing.ical_uid
                 replaced_item = self._resource_to_item(self._resource_rows_scoped(db, existing), member_names)
                 _apply_event_fields(existing, fields)
+                if existing.source_type == "import" and previous_uid and previous_uid != uid:
+                    existing.source_type = "local"
                 existing.ical_uid = uid
                 existing.dav_href = href
                 row = existing
@@ -986,7 +988,6 @@ _INHERITED_OCCURRENCE_FIELDS = (
     "icon",
     "created_by_user_id",
     "remind_only_creator",
-    "source_type",
     "source_name",
     "source_url",
     "subscription_id",
@@ -999,8 +1000,11 @@ def _apply_event_fields(ev: CalendarEvent, fields: Mapping[str, object]) -> None
     The helper keeps the set of honored columns narrow on purpose:
     assigned_to, color, category, created_by_user_id and
     remind_only_creator are Tribu-only concepts that DAV clients should
-    not be able to change.
+    not be able to change. Imported rows turn local on real core changes.
     """
+    before = event_core_snapshot(ev) if ev.source_type == "import" else None
     for name in _MUTABLE_EVENT_FIELDS:
         if name in fields:
             setattr(ev, name, fields[name])
+    if before is not None and event_core_snapshot(ev) != before:
+        ev.source_type = "local"

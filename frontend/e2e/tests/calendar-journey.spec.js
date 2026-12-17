@@ -320,7 +320,7 @@ test.describe('Calendar persisted journeys', () => {
     }
   });
 
-  test('keeps an imported event read-only and duplicates its notes as an independent local event', async ({
+  test('allows editing an imported event and duplicates its notes as an independent local event', async ({
     authedPage: page,
     apiCtx,
   }) => {
@@ -344,7 +344,8 @@ test.describe('Calendar persisted journeys', () => {
       await eventInGrid(page, 'Imported lesson').click();
       await expect(
         page.getByRole('button', { name: 'Edit', exact: true }),
-      ).toHaveCount(0);
+      ).toBeVisible();
+      await expect(page.getByRole('dialog')).toContainText('Local test calendar');
       await expect(page.getByRole('dialog')).toContainText('Bring your book');
       await page
         .getByRole('button', { name: 'Duplicate event', exact: true })

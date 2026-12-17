@@ -13,7 +13,7 @@ from app.core.utils import utcnow
 from dateutil.rrule import rrulestr
 from icalendar import Calendar, Event, Timezone, vCalAddress, vText
 
-EXTERNAL_EVENT_SOURCES = frozenset({"import", "subscription"})
+EXTERNAL_EVENT_SOURCES = frozenset({"subscription"})
 EVENT_SCHEDULE_FIELDS = (
     "location",
     "starts_at",
@@ -23,6 +23,25 @@ EVENT_SCHEDULE_FIELDS = (
     "recurrence_end",
     "recurrence_weekdays",
 )
+IMPORT_CORE_FIELDS = (
+    "title",
+    "description",
+    *EVENT_SCHEDULE_FIELDS,
+    "excluded_dates",
+    "color",
+    "category",
+    "icon",
+)
+
+
+def event_core_snapshot(ev) -> tuple:
+    """Normalized core fields of an event, ignoring raw VEVENT formatting and local metadata."""
+    return tuple(
+        sorted(getattr(ev, f) or ()) if f == "excluded_dates"
+        else bool(getattr(ev, f)) if f == "all_day"
+        else (getattr(ev, f) or None)
+        for f in IMPORT_CORE_FIELDS
+    )
 
 RECURRENCE_MAP = {
     "daily": "DAILY",

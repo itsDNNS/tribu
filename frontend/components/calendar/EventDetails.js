@@ -189,7 +189,7 @@ export default function EventDetails({
           <source.Icon size={20} aria-hidden="true" />
           <div>
             <strong className="tc-detail-source">{source.label}</strong>
-            <p>{t(messages, "module.calendar.source_readonly_hint")}</p>
+            {isExternalEvent(event) && <p>{t(messages, "module.calendar.source_readonly_hint")}</p>}
           </div>
         </div>
       )}

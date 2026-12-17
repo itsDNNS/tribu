@@ -1138,6 +1138,7 @@
   "module.calendar.icon_pet": "Haustier / Tierarzt",
   "module.calendar.icon_family_visit": "Familienbesuch",
   "module.calendar.icon_appointment": "Termin",
+  "module.calendar.icon_trash": "Müll / Abfall",
   "module.calendar.edit_event": "Termin bearbeiten",
   "module.calendar.description": "Beschreibung",
   "module.calendar.location": "Ort oder Adresse",

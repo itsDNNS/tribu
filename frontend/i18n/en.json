@@ -1139,6 +1139,7 @@
   "module.calendar.icon_pet": "Pet / vet",
   "module.calendar.icon_family_visit": "Family visit",
   "module.calendar.icon_appointment": "Appointment",
+  "module.calendar.icon_trash": "Trash / waste",
   "module.calendar.edit_event": "Edit event",
   "module.calendar.description": "Description",
   "module.calendar.location": "Location or address",

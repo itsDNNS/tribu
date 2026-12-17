@@ -6,6 +6,7 @@ import { copyTextToClipboard, downloadBlob, errorText } from '../../lib/helpers'
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import CalendarColorPicker from '../calendar/CalendarColorPicker';
+import { CalendarIconSelect } from '../calendar/CalendarHelpers';
 
 export default function DataTab() {
   const { messages, familyId, loadContacts, loadDashboard, loadEvents } = useApp();
@@ -15,6 +16,7 @@ export default function DataTab() {
   // Data management state
   const [showCalImport, setShowCalImport] = useState(false);
   const [icsText, setIcsText] = useState('');
+  const [icsImport, setIcsImport] = useState({ name: '', color: '', icon: '' });
   const [calStatus, setCalStatus] = useState(null);
   const calErrors = calStatus?.errors ?? [];
   const [icsSubUrl, setIcsSubUrl] = useState('');
@@ -122,9 +124,15 @@ export default function DataTab() {
     );
   }
 
+  const icsImportOptions = () => ({
+    source_name: icsImport.name.trim() || undefined,
+    color: icsImport.color || undefined,
+    icon: icsImport.icon || undefined,
+  });
+
   async function handlePreviewImportIcs() {
     setCalStatus(null);
-    const { ok, data } = await api.apiPreviewImportCalendarIcs(Number(familyId), icsText);
+    const { ok, data } = await api.apiPreviewImportCalendarIcs(Number(familyId), icsText, icsImportOptions());
     if (!ok) {
       const detail = data?.detail ? `: ${data.detail}` : '';
       return setCalStatus({ ok: false, text: `${t(messages, 'module.calendar.preview_error')}${detail}` });
@@ -135,7 +143,7 @@ export default function DataTab() {
   async function handleImportIcs(e) {
     e.preventDefault();
     setCalStatus(null);
-    const { ok, data } = await api.apiImportCalendarIcs(Number(familyId), icsText);
+    const { ok, data } = await api.apiImportCalendarIcs(Number(familyId), icsText, icsImportOptions());
     if (!ok) return setCalStatus({ ok: false, text: t(messages, 'module.calendar.import_error') });
     setCalStatus({
       ok: true,
@@ -143,6 +151,8 @@ export default function DataTab() {
       errors: data?.errors,
     });
     setIcsText('');
+    setIcsImport({ name: '', color: '', icon: '' });
+    await reloadCalendarData(false);
   }
 
   async function handlePreviewSubscribeIcs() {
@@ -453,6 +463,36 @@ export default function DataTab() {
                   onChange={(e) => setIcsText(e.target.value)}
                   placeholder={t(messages, 'module.calendar.import_placeholder')}
                 />
+                <input
+                  className="form-input"
+                  type="text"
+                  maxLength={200}
+                  value={icsImport.name}
+                  onChange={(e) => setIcsImport((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder={`${t(messages, 'name')} (${t(messages, 'module.calendar.mockup.optional')})`}
+                  aria-label={`${t(messages, 'name')} (${t(messages, 'module.calendar.mockup.optional')})`}
+                />
+                <div className="set-data-feed-color">
+                  <span className="set-data-form-hint">{t(messages, 'module.calendar.mockup.color')}</span>
+                  <CalendarColorPicker
+                    value={icsImport.color}
+                    onChange={(color) => setIcsImport((prev) => ({ ...prev, color }))}
+                    messages={messages}
+                    label={`${t(messages, 'module.calendar.import')} ${t(messages, 'module.calendar.mockup.color')}`}
+                  />
+                </div>
+                <div className="set-data-feed-color">
+                  <label className="set-data-form-hint" htmlFor={`${id}-ics-icon`}>
+                    {t(messages, 'module.calendar.icon')}
+                  </label>
+                  <CalendarIconSelect
+                    id={`${id}-ics-icon`}
+                    className="form-input"
+                    value={icsImport.icon}
+                    onChange={(icon) => setIcsImport((prev) => ({ ...prev, icon }))}
+                    messages={messages}
+                  />
+                </div>
                 <div className="set-data-btn-row">
                   <button className="btn-ghost" type="button" disabled={!icsText.trim()} onClick={handlePreviewImportIcs}>
                     {t(messages, 'module.calendar.preview_import_submit')}

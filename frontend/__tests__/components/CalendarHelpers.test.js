@@ -111,9 +111,28 @@ describe('calendar event duplication action', () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 
-  it('localizes the icon aria-label on event cards', () => {
-    renderCard({ ...baseEvent, icon: 'swimming' }, { messages: de, lang: 'de' });
-    expect(screen.getByLabelText('Schwimmen')).toHaveTextContent('🏊');
+  it.each([
+    ['swimming', 'Schwimmen', '🏊'],
+    ['trash', 'Müll / Abfall', '🗑️'],
+  ])('localizes the %s icon aria-label on event cards', (icon, label, emoji) => {
+    renderCard({ ...baseEvent, icon }, { messages: de, lang: 'de' });
+    expect(screen.getByLabelText(label)).toHaveTextContent(emoji);
+  });
+
+  it.each([
+    ['import', true],
+    ['subscription', false],
+  ])('shows provenance for %s cards while keeping only subscriptions read-only', (sourceType, editable) => {
+    const onEdit = jest.fn();
+    renderCard({ ...baseEvent, source_type: sourceType, source_name: 'Waste 2026' }, { onEdit });
+    expect(screen.getByText('Waste 2026')).toBeInTheDocument();
+    expect(Boolean(screen.queryByText('module.calendar.source_readonly_hint'))).toBe(!editable);
+    const editBtn = screen.queryByRole('button', { name: 'Edit event: Football practice' });
+    expect(Boolean(editBtn)).toBe(editable);
+    if (editBtn) {
+      fireEvent.click(editBtn);
+      expect(onEdit).toHaveBeenCalledTimes(1);
+    }
   });
 });
 

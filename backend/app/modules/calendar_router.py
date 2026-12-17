@@ -21,7 +21,7 @@ from app.core.calendar_subscriptions import (
     validate_subscription_url,
 )
 from app.core.deps import current_user, current_user_via_token_param, ensure_adult, ensure_family_membership
-from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, _all_day_end, default_ical_uid, events_to_ics, ics_to_event_dicts
+from app.core.ics_utils import EVENT_SCHEDULE_FIELDS, EXTERNAL_EVENT_SOURCES, _all_day_end, default_ical_uid, event_core_snapshot, events_to_ics, ics_to_event_dicts
 from app.core.notification_preferences import should_push_notification_type
 from app.core.push import send_push_for_user
 from app.core.recurrence import (
@@ -320,8 +320,10 @@ def _apply_ics_events(
         else:
             if owner is not None and event_dict.get("recurrence_id") is not None:
                 # A new changed occurrence is part of the series' event:
-                # it keeps the series' creator, assignment and who is reminded.
+                # it keeps the series' creator, assignment, styling and who is reminded.
                 event_dict = {
+                    "color": owner.color,
+                    "icon": owner.icon,
                     **event_dict,
                     "created_by_user_id": owner.created_by_user_id,
                     "remind_only_creator": owner.remind_only_creator,
@@ -575,7 +577,7 @@ def preview_import_calendar_ics(
 @router.post(
     "/events/import-ics",
     summary="Import events from ICS",
-    description="Parse ICS text and create calendar events (at most `ICS_MAX_EVENTS`, 500 by default). Adult only. Scope: `calendar:write`.",
+    description="Parse ICS text and create calendar events (at most `ICS_MAX_EVENTS`, 500 by default), with optional color, icon and source label. Adult only. Scope: `calendar:write`.",
     response_description="Import result with created count and errors",
 )
 def import_calendar_ics(
@@ -593,6 +595,9 @@ def import_calendar_ics(
         source_name=payload.source_name,
         source_url=payload.source_url,
     )
+    overrides = payload.model_dump(include={"color", "icon"}, exclude_none=True)
+    for event_dict in valid_events:
+        event_dict.update(overrides)
 
     created, updated, skipped, removed = _apply_ics_events(
         db,
@@ -954,8 +959,9 @@ def _ensure_series_uid(db: Session, series: CalendarEvent) -> str:
     response_model=CalendarEventResponse,
     summary="Update a calendar event",
     description=(
-        "Partially update an existing calendar event or a single occurrence of a local recurring series via "
-        "`occurrence_start` (external feed/imported events only allow `assigned_to` and `remind_only_creator`). "
+        "Partially update an existing calendar event or a single occurrence of a recurring series via "
+        "`occurrence_start` (subscription feed events only allow `assigned_to` and `remind_only_creator`; "
+        "core edits to imported events turn them local so re-imports do not overwrite them). "
         "Adult only. Scope: `calendar:write`."
     ),
     response_description="The updated calendar event",
@@ -978,7 +984,7 @@ def update_calendar_event(
     if event.source_type in EXTERNAL_EVENT_SOURCES and payload.model_fields_set - _EXTERNAL_EVENT_PATCH_FIELDS:
         raise HTTPException(status_code=400, detail=error_detail(EVENT_EXTERNAL_READONLY))
     if (
-        (event.source_type in EXTERNAL_EVENT_SOURCES or is_occurrence_patch or is_exception)
+        (event.source_type != "local" or is_occurrence_patch or is_exception)
         and isinstance(payload.assigned_to, list)
         and (set(payload.assigned_to) - _assigned_user_ids(db, event.family_id, "all"))
     ):
@@ -1026,6 +1032,7 @@ def update_calendar_event(
         _set_remind_only_creator(db, event, payload.remind_only_creator, user)
 
     before = _calendar_event_snapshot(event)
+    core_before = event_core_snapshot(event)
     old_assigned = event.assigned_to
     original_duration = (event.ends_at - event.starts_at) if is_occurrence_patch and event.ends_at else None
 
@@ -1072,6 +1079,9 @@ def update_calendar_event(
 
     if event.ends_at and event.ends_at < event.starts_at:
         raise HTTPException(status_code=400, detail=error_detail(END_BEFORE_START))
+
+    if series is None and event.source_type == "import" and event_core_snapshot(event) != core_before:
+        event.source_type = "local"
 
     if series is not None:
         series.ical_uid = event.ical_uid

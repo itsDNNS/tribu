@@ -1116,6 +1116,7 @@
   "module.calendar.icon_pet": "Lemmikki / eläinlääkäri",
   "module.calendar.icon_family_visit": "Perhevierailu",
   "module.calendar.icon_appointment": "Tapaaminen",
+  "module.calendar.icon_trash": "Jätteet / roskat",
   "module.calendar.edit_event": "Muokkaa tapahtumaa",
   "module.calendar.description": "Kuvaus",
   "module.calendar.location": "Sijainti tai osoite",

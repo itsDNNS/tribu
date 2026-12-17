@@ -21,6 +21,7 @@ CALENDAR_EVENT_ICONS = {
     "pet",
     "family_visit",
     "appointment",
+    "trash",
 }
 
 

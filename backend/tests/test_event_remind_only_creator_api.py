@@ -480,15 +480,14 @@ def test_a_put_through_tribu_href_never_touches_a_lone_changed_occurrence(client
     assert client.get(path, headers=auth).text == got.text
 
 
-@pytest.mark.parametrize("source_type", ["import", "subscription"])
-def test_dav_put_refuses_external_feed_events(client, family, source_type):
+def test_dav_put_refuses_external_feed_events(client, family):
     anna = family["anna"]
     db = SessionLocal()
     try:
         row = CalendarEvent(
             family_id=family["family_id"], title="School trip", starts_at=datetime(2026, 12, 3, 8, 0),
             ends_at=datetime(2026, 12, 3, 9, 0), all_day=False, ical_uid="school-remind@example.com",
-            source_type=source_type, created_by_user_id=anna["id"],
+            source_type="subscription", created_by_user_id=anna["id"],
         )
         db.add(row)
         db.commit()
@@ -501,6 +500,65 @@ def test_dav_put_refuses_external_feed_events(client, family, source_type):
     refused = client.put(path, headers=_basic(anna), content=_ics("Renamed over DAV"))
     assert refused.status_code == 400, refused.text
     assert _snapshot(family["family_id"]) == before
+
+
+def test_dav_put_localizes_changed_imported_events_and_exceptions_only(client, family):
+    anna = family["anna"]
+    fid = family["family_id"]
+
+    def import_ics(text: str) -> dict:
+        resp = client.post(
+            "/calendar/events/import-ics",
+            json={"family_id": fid, "ics_text": text},
+            headers=_auth(anna),
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    def dav_put(row_id: int, text: str):
+        path = f"/dav/{anna['email']}/cal-{fid}/tribu-event-{row_id}.ics"
+        return client.put(path, headers=_basic(anna), content=text)
+
+    # Single imported event: raw VEVENT formatting alone keeps import; core edit localizes.
+    assert import_ics(_ics("School trip"))["created"] == 1
+    [single] = _calendar_rows(fid)
+    reformatted = _ics("School trip").replace(
+        "DTSTAMP:20260101T000000Z",
+        "DTSTAMP:20260202T120000Z\r\nX-PHONE-TAG:keep",
+    )
+    assert dav_put(single.id, reformatted).status_code in (201, 204)
+    assert _row(single.id).source_type == "import"
+    assert import_ics(_ics("School trip v2"))["updated"] == 1
+    assert _row(single.id).title == "School trip v2"
+
+    assert dav_put(single.id, _ics("School trip (DAV)")).status_code in (201, 204)
+    assert (_row(single.id).title, _row(single.id).source_type) == ("School trip (DAV)", "local")
+    assert import_ics(_ics("School trip v3"))["skipped"] == 1
+    assert _row(single.id).title == "School trip (DAV)"
+
+    # Imported series + exception: DAV formatting keeps import; new/changed exceptions stay local.
+    assert import_ics(_dav_event("Gym", CHANGED_GYM))["created"] == 2
+    gym_rows = [r for r in _calendar_rows(fid) if r.ical_uid == "gym-remind@example.com"]
+    series = next(r for r in gym_rows if r.recurrence_id is None)
+    exc = next(r for r in gym_rows if r.recurrence_id is not None)
+
+    reformatted_series = _dav_event("Gym", CHANGED_GYM).replace(
+        "DTSTAMP:20260101T000000Z",
+        "DTSTAMP:20260303T000000Z",
+    )
+    assert dav_put(series.id, reformatted_series).status_code in (201, 204)
+    assert (_row(series.id).source_type, _row(exc.id).source_type) == ("import", "import")
+
+    new_exc = CHANGED_GYM.replace("20261209", "20261216").replace("Gym (later)", "Gym (new DAV)")
+    edited_exc = CHANGED_GYM.replace("Gym (later)", "Gym (edited DAV)")
+    assert dav_put(series.id, _dav_event("Gym", edited_exc, new_exc)).status_code in (201, 204)
+    gym_types = {r.title: r.source_type for r in _calendar_rows(fid) if r.ical_uid == "gym-remind@example.com"}
+    assert gym_types == {"Gym": "import", "Gym (edited DAV)": "local", "Gym (new DAV)": "local"}
+
+    reimport = import_ics(_dav_event("Gym v2", CHANGED_GYM))
+    assert (reimport["updated"], reimport["skipped"]) == (1, 1)
+    titles = {r.title for r in _calendar_rows(fid) if r.ical_uid == "gym-remind@example.com"}
+    assert titles == {"Gym v2", "Gym (edited DAV)", "Gym (new DAV)"}
 
 
 def test_occurrence_cleanup_never_removes_the_row_being_written(client, family):

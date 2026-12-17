@@ -2,8 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
 import MemberAvatar from '../MemberAvatar';
-import { RECURRENCE_OPTIONS } from './CalendarHelpers';
-import { CALENDAR_EVENT_ICON_OPTIONS, calendarEventIconLabel } from '../../lib/calendar-icons';
+import { CalendarIconSelect, RECURRENCE_OPTIONS } from './CalendarHelpers';
 import { t } from '../../lib/i18n';
 import { retargetCreateDraft } from './draftDates';
 import {
@@ -366,20 +365,7 @@ export default function EventEditor({
               )}
               <label className="tc-field full">
                 {t(messages, 'module.calendar.icon')}
-                <select
-                  aria-label={t(messages, 'module.calendar.icon')}
-                  value={icon}
-                  onChange={(e) => setIcon(e.target.value)}
-                >
-                  <option value="">
-                    {t(messages, 'module.calendar.icon_none')}
-                  </option>
-                  {CALENDAR_EVENT_ICON_OPTIONS.map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.emoji} {calendarEventIconLabel(o, messages)}
-                    </option>
-                  ))}
-                </select>
+                <CalendarIconSelect value={icon} onChange={setIcon} messages={messages} />
               </label>
             </div>
           </details>

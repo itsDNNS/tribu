@@ -201,7 +201,10 @@ describe('DataTab calendar subscriptions', () => {
 
 describe('DataTab imports', () => {
 
-  test('previews pasted ICS without importing it, then shows all API counts after import', async () => {
+  test.each([
+    ['plain', null, { source_name: undefined, color: undefined, icon: undefined }],
+    ['styled', { name: '  Waste 2026  ', colorLabel: 'Green', icon: 'trash' }, { source_name: 'Waste 2026', color: '#759c5d', icon: 'trash' }],
+  ])('previews and imports %s ICS, reloads calendar data, and resets form', async (_kind, input, expectedOptions) => {
     const ics = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
     api.apiPreviewImportCalendarIcs.mockResolvedValue({ ok: true, data: { would_create: 1, would_update: 2, would_skip: 0, errors: [] } });
     api.apiImportCalendarIcs.mockResolvedValue({ ok: true, data: { created: 0, updated: 1, skipped: 2, errors: [] } });
@@ -209,16 +212,28 @@ describe('DataTab imports', () => {
     render(<DataTab />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Import' })[0]);
     fireEvent.change(screen.getAllByRole('textbox')[2], { target: { value: ics } });
+    const importColors = within(screen.getByRole('group', { name: 'Import Color' }));
+    if (input) {
+      fireEvent.change(screen.getByPlaceholderText('Name (Optional)'), { target: { value: input.name } });
+      fireEvent.click(importColors.getByRole('button', { name: input.colorLabel }));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Event icon' }), { target: { value: input.icon } });
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
 
-    expect(api.apiPreviewImportCalendarIcs).toHaveBeenCalledWith(42, ics);
+    expect(api.apiPreviewImportCalendarIcs).toHaveBeenCalledWith(42, ics, expectedOptions);
     expect(await screen.findByText('Preview: would create 1, update 2, skip 0. No calendar changes yet.')).toBeInTheDocument();
     expect(api.apiImportCalendarIcs).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Import ICS' }));
 
-    expect(api.apiImportCalendarIcs).toHaveBeenCalledWith(42, ics);
+    expect(api.apiImportCalendarIcs).toHaveBeenCalledWith(42, ics, expectedOptions);
     expect(await screen.findByText('Created 0, updated 1, skipped 2.')).toBeInTheDocument();
+    await waitFor(() => expect(mockAppState.loadEvents).toHaveBeenCalledTimes(1));
+    expect(mockAppState.loadDashboard).toHaveBeenCalledTimes(1);
+    expect(api.apiGetCalendarSubscriptions).toHaveBeenCalledTimes(1);
+    expect(screen.getByPlaceholderText('Name (Optional)')).toHaveValue('');
+    expect(importColors.getByRole('button', { name: 'Family colors' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Event icon' })).toHaveValue('');
   });
 
   test('previews subscription URL before refreshing the feed', async () => {

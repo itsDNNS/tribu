@@ -1116,6 +1116,7 @@
   "module.calendar.icon_pet": "Huisdier / dierenarts",
   "module.calendar.icon_family_visit": "Familiebezoek",
   "module.calendar.icon_appointment": "Afspraak",
+  "module.calendar.icon_trash": "Afval / vuilnis",
   "module.calendar.edit_event": "Evenement bewerken",
   "module.calendar.description": "Beschrijving",
   "module.calendar.location": "Locatie of adres",
