@@ -1,5 +1,5 @@
-fastapi==0.168.0
-uvicorn[standard]==0.56.0
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
 pydantic==2.14.4
 email-validator==2.4.0
 sqlalchemy==2.1.10
@@ -11,8 +11,8 @@ python-dateutil==4.0.0
 icalendar==7.3.3
 alembic==1.20.1
 apscheduler==3.11.3
-python-multipart==0.0.34
-redis==8.2.0
+python-multipart==0.0.36
+redis==8.2.1
 pywebpush==2.5.0
 radicale==3.9.3
 vobject==0.9.12
