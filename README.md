@@ -195,7 +195,7 @@ services:
       REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-30}
       TZ: ${TZ:-}
     depends_on: [postgres, valkey]
-    ports: ["8000:8000"]
+    expose: ["8000"]
     volumes:
       - tribu_backups:/backups
 
