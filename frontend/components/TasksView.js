@@ -173,7 +173,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
             {hidden > 0 && (
               <li>
                 <button type="button" className="task-group-more" aria-expanded={allUpcoming} onClick={() => setAllUpcoming(!allUpcoming)}>
-                  {tc(messages, 'module.tasks.more', hidden)}
+                  {allUpcoming ? t(messages, 'module.rewards.less') : tc(messages, 'module.tasks.more', hidden)}
                   <ChevronDown size={18} aria-hidden="true" className={allUpcoming ? 'open' : ''} />
                 </button>
               </li>

@@ -352,6 +352,7 @@ export function useShopping() {
     const requestScope = scope.current;
     const version = revision.current;
     const sequence = ++readSequence.current;
+    setItemsLoad((previous) => (previous.state === 'failed' ? {} : previous));
     const { ok, data } = await api.apiGetShoppingItems(activeListId, true).catch(() => ({ ok: false }));
     if (!mounted.current || scope.current !== requestScope || revision.current !== version || readSequence.current !== sequence) return;
     setItemsLoad((previous) => ({ scope: requestScope, state: ok || (previous.scope === requestScope && previous.state === 'ready') ? 'ready' : 'failed' }));

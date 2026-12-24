@@ -142,7 +142,7 @@ export default function EventDetails({
             {participants(event).length
               ? participants(event).map((member) => (
                   <span key={member.user_id}>
-                    <MemberAvatar member={member} size={24} />
+                    <MemberAvatar member={member} index={members.indexOf(member)} size={24} />
                     {member.display_name}
                   </span>
                 ))

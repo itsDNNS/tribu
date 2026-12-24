@@ -278,7 +278,7 @@ export default function CalendarView(props) {
                   <CircleAlert size={18} aria-hidden="true" />
                   {t(messages, 'module.calendar.overlap')
                     .replace('{start}', time(event.starts_at))
-                    .replace('{end}', time(until))}
+                    .replace('{end}', `${dateKey(until) === dateKey(date) ? '' : `${until.toLocaleDateString(locale)} `}${time(until)}`)}
                 </p>
               )}
               <EventCard
@@ -432,7 +432,6 @@ export default function CalendarView(props) {
             type="button"
             className="ui-date-label"
             aria-live="polite"
-            aria-expanded={compact ? monthOpen : undefined}
             aria-label={compact
               ? `${t(messages, monthOpen ? 'module.calendar.week' : 'module.calendar.month')}, ${compactLabel}`
               : plannerText(messages, 'choose_date')}

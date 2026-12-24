@@ -279,7 +279,7 @@
     margin: -4px -4px 8px;
     padding: 4px;
     overflow-x: auto;
-    scroll-padding-right: 56px;
+    scroll-padding-right: 104px;
     scrollbar-width: none;
   }
   .shop-page .shop-list-tab {
@@ -302,15 +302,18 @@
     font-weight: 400;
   }
   .shop-page .shop-list-tab.active .shop-list-count { background: none; color: var(--color-text-secondary); }
-  .shop-page .shop-list-new { flex: none; color: var(--color-text-secondary); justify-content: center; width: 44px; min-height: 44px; padding: 0; font-size: 0; }
+  .shop-page .shop-list-new { position: sticky; right: 48px; flex: none; color: var(--color-text-secondary); justify-content: center; width: 44px; min-height: 44px; padding: 0; font-size: 0; }
   .shop-listbar .shop-view-toggle {
     position: sticky;
     right: 0;
     margin-left: auto;
     padding: 0;
-    border-radius: 12px;
-    background: none;
+    border: 0;
+    border-radius: 0;
   }
+  /* Both stay at the edge while the lists pass below them. */
+  .shop-page .shop-list-new,
+  .shop-listbar .shop-view-toggle { background: var(--color-bg); box-shadow: 0 0 0 4px var(--color-bg); }
   .shop-listbar .shop-view-toggle button {
     width: 44px;
     height: 44px;

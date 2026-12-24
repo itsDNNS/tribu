@@ -203,7 +203,7 @@ export default function EventEditor({
           <div className="tc-field full">
             <span>{copy('people')}</span>
             <div className="tc-people">
-              {members.map((member) => (
+              {members.map((member, index) => (
                 <label key={member.user_id}>
                   <input
                     type="checkbox"
@@ -214,7 +214,7 @@ export default function EventEditor({
                     }
                     onChange={() => toggleMember(member.user_id)}
                   />
-                  <MemberAvatar member={member} size={22} />
+                  <MemberAvatar member={member} index={index} size={22} />
                   <span>{member.display_name}</span>
                 </label>
               ))}

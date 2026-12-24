@@ -113,6 +113,7 @@ test('the person picker and the month keep every choice on one line', async ({ p
   const name = page.locator('.person-filter-picker > span[aria-hidden]').filter({ hasText: 'Dennis' });
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect((await bar.boundingBox()).height).toBe(height);
+  await expect(page.getByRole('button', { name: 'Monat, Dez. 2026' })).not.toHaveAttribute('aria-expanded');
   await page.getByRole('button', { name: 'Monat, Dez. 2026' }).tap();
   await expect(page.locator('.ui-month-grid')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Datum auswählen' })).toBeVisible();
@@ -170,6 +171,21 @@ test('first use: the swipe tip comes after the rows and covers nothing', async (
   await show(page, 'tasks');
   await expect(tip).toHaveCount(0);
 });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`the start placeholder keeps the bar of Today in its place at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockResponsivePlanner(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/families/me*', async (route) => { await held; await route.fallback(); });
+    await page.goto('/#dashboard');
+    const before = await page.locator('.today-skeleton-bar').boundingBox();
+    release();
+    await expect(page.locator('.today-bar')).toBeVisible();
+    expect(Math.abs((await page.locator('.today-bar').boundingBox()).y - before.y)).toBeLessThanOrEqual(1);
+  });
+}
 
 // Each view with the request it cannot do without and the bar above its list.
 const SOURCES = [
@@ -235,6 +251,39 @@ for (const width of [320, 360]) {
         .filter((element) => { const box = element.getBoundingClientRect(); return box.width && Math.min(box.width, box.height) < 43.5; })
         .map((element) => element.getAttribute('aria-label') || element.textContent));
       expect(small, view).toEqual([]);
+    }
+
+    // Every spot of the picker opens it, and it names who is chosen.
+    await show(page, 'calendar');
+    const picker = page.locator('.tc-date-nav .person-filter-picker');
+    await picker.locator('select').selectOption({ label: 'Dennis' });
+    const name = picker.locator('span[aria-hidden]');
+    await expect(name).toHaveText('Dennis');
+    expect(await name.evaluate((element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth)).toBe(true);
+    for (const y of [0.05, 0.5, 0.95]) {
+      expect(await picker.evaluate((element, share) => {
+        const box = element.getBoundingClientRect();
+        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height * share)?.tagName;
+      }, y)).toBe('SELECT');
+    }
+    await picker.locator('select').selectOption({ label: 'Alle' });
+    const [time, title] = await page.locator('.ui-event-card', { hasText: 'Ganztägig' }).first().evaluate((card) => {
+      const text = document.createRange();
+      text.selectNodeContents(card.querySelector('time'));
+      return [text.getBoundingClientRect().right, card.querySelector('.ui-event-copy').getBoundingClientRect().left];
+    });
+    expect(title - time).toBeGreaterThan(4);
+
+    // A new list stays in reach however many lists there are.
+    await show(page, 'shopping');
+    await page.getByRole('button', { name: 'Neue Einkaufsliste' }).tap();
+    await page.getByRole('dialog').getByRole('textbox').first().fill('Geschenke und Bastelbedarf');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.shop-list-tab')).toHaveCount(3);
+    for (const left of [0, 999]) {
+      await page.locator('.shop-listbar').evaluate((bar, x) => { bar.scrollLeft = x; }, left);
+      await expect(page.locator('.shop-list-new')).toBeInViewport({ ratio: 1 });
+      expect(await hit(page.locator('.shop-list-new'), 0.5)).toContain('shop-list-new');
     }
   });
 }

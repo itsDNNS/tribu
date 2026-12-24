@@ -67,6 +67,23 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByRole('option', { name: '🏊 Schwimmen' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Swimming/ })).not.toBeInTheDocument();
   });
+  it('names the day an overlap ends on when it runs past midnight', () => {
+    const late = [['14:00:00', 'Piano lesson'], ['23:00:00', 'Night bus']]
+      .map(([time, title], id) => ({ ...event, id, title, starts_at: `2026-05-04T${time}`, ends_at: '2026-05-05T01:30:00' }));
+    render(<Harness initialEvents={late} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+    expect(screen.getByText('Overlap from 23:00 to 5/5/2026 01:30')).toBeVisible();
+  });
+  it('gives every member their own colour in the agenda, the details and the editor', () => {
+    render(<Harness initialEvents={[{ ...event, assigned_to: [2] }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+    const colours = () => new Set(screen.getAllByTitle('Sam').map((avatar) => avatar.style.background));
+    expect(colours()).toEqual(new Set(['var(--member-2)']));
+    fireEvent.click(document.querySelector('.ui-event-content'));
+    expect(colours()).toEqual(new Set(['var(--member-2)']));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+    expect(colours()).toEqual(new Set(['var(--member-2)']));
+  });
   it('names overlaps between events and offers actions apart from the details', () => {
     render(<Harness initialEvents={[event, { ...event, id: 2, title: 'Dentist', starts_at: '2026-05-04T14:30:00', ends_at: '2026-05-04T16:00:00' }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));

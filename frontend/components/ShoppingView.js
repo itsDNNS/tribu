@@ -241,7 +241,7 @@ export default function ShoppingView(props) {
     : null;
   // Phones show the list itself, without the board's head; shopping mode keeps it.
   const compact = isMobile && !trip;
-  const loading = sh.shoppingLists.length ? (items.length ? 'ready' : sh.itemsState) : loadState.shoppingLists;
+  const loading = sh.shoppingLists.length ? sh.itemsState : loadState.shoppingLists;
   const missing = loading === 'loading' || loading === 'failed';
   const urgentCount = open.filter(i => i.priority === 'urgent').length;
   const pct = open.length + done.length ? Math.round(done.length / (open.length + done.length) * 100) : 0;

@@ -65,6 +65,8 @@ export function AppProvider({ children }) {
   const [mealPlans, setMealPlans] = useState([]);
   const [activity, setActivity] = useState([]);
   const [quickCaptureInbox, setQuickCaptureInbox] = useState([]);
+  // How many notes are open; the inbox holds the first 50.
+  const [quickCaptureTotal, setQuickCaptureTotal] = useState(0);
   const [loadState, setLoadState] = useState({});
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -175,10 +177,17 @@ export function AppProvider({ children }) {
   }, []);
 
   // A failed first load is remembered, so its view offers a retry instead of
-  // an empty list. Once something is there, a failed refresh keeps it.
+  // an empty list. Once something is there, a failed refresh keeps it. Only
+  // the newest request for the open family counts.
+  const listRequests = useRef({});
   const loadList = useCallback(async (key, fid, request, apply) => {
+    const isActive = () => String(activeFamilyRef.current) === String(fid);
+    if (isActive()) {
+      listRequests.current[key] = request;
+      setLoadState((current) => (current[key] === 'failed' ? { ...current, [key]: 'loading' } : current));
+    }
     const { ok, data } = await request.catch(() => ({ ok: false }));
-    if (String(activeFamilyRef.current) !== String(fid)) return;
+    if (!isActive() || listRequests.current[key] !== request) return;
     if (ok) apply(data);
     setLoadState((current) => ({ ...current, [key]: ok || current[key] === 'ready' ? 'ready' : 'failed' }));
   }, []);
@@ -200,7 +209,10 @@ export function AppProvider({ children }) {
     'quickCaptureInbox',
     fid,
     api.apiGetQuickCaptureInbox(fid, 50, 0),
-    (data) => setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []),
+    (data) => {
+      setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []);
+      setQuickCaptureTotal(data?.total || 0);
+    },
   ), [loadList]);
 
   const loadNotifications = useCallback(async () => {
@@ -216,7 +228,8 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  const resetData = useCallback(() => {
+  const resetFamilyData = useCallback(() => {
+    setMembers([]);
     setEvents([]);
     setSummary({ next_events: [], upcoming_birthdays: [] });
     setContacts([]);
@@ -226,9 +239,14 @@ export function AppProvider({ children }) {
     setMealPlans([]);
     setActivity([]);
     setQuickCaptureInbox([]);
+    setQuickCaptureTotal(0);
+  }, []);
+
+  const resetData = useCallback(() => {
+    resetFamilyData();
     setNotifications([]);
     setUnreadCount(0);
-  }, []);
+  }, [resetFamilyData]);
 
   // Wrap data loaders to inject familyId default and skip in demo mode
   const loadDashboardWrapped = useCallback(async (fid = familyId) => {
@@ -296,9 +314,7 @@ export function AppProvider({ children }) {
     setLoadState(LISTS_LOADING);
     activeFamilyRef.current = fid;
     setFamilyId(fid);
-    setEvents([]);
-    setMembers([]);
-    setBirthdays([]);
+    resetFamilyData();
     const selected = families.find((f) => String(f.family_id) === String(fid));
     if (selected) {
       setMyFamilyRole(selected.role);
@@ -310,7 +326,7 @@ export function AppProvider({ children }) {
       // A failed request must not leave the app loading.
       if (String(activeFamilyRef.current) === String(fid)) setLoading(false);
     }
-  }, [families, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
+  }, [families, resetFamilyData, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
 
   const loadFamilyDataInBackground = useCallback((fid) => {
     setLoadState(LISTS_LOADING);
@@ -375,7 +391,6 @@ export function AppProvider({ children }) {
     resetData();
     setFamilies([]);
     setFamilyId('1');
-    setMembers([]);
     setMyFamilyRole('member');
     setMyFamilyIsAdult(true);
     setNavOrder(DEFAULT_NAV_ORDER);
@@ -655,7 +670,7 @@ export function AppProvider({ children }) {
     shoppingLists, setShoppingLists,
     mealPlans, setMealPlans,
     activity, setActivity,
-    quickCaptureInbox, setQuickCaptureInbox,
+    quickCaptureInbox, setQuickCaptureInbox, quickCaptureTotal,
     loadState,
     notifications, setNotifications,
     unreadCount, setUnreadCount,

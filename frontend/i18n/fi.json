@@ -1684,7 +1684,7 @@
   "module.tasks.deleted": "Tehtävä poistettu",
   "module.tasks.unassigned": "Ei määritetty",
   "module.tasks.overdue": "Myöhässä",
-  "module.tasks.since": "Alkaen {date}",
+  "module.tasks.since": "{date} lähtien",
   "module.tasks.more": "Lisää tehtäviä: {count}",
   "module.tasks.more_options": "Lisää vaihtoehtoja",
   "module.tasks.less_options": "Vähemmän vaihtoehtoja",

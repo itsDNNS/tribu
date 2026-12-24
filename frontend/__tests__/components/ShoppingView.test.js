@@ -1243,6 +1243,7 @@ describe('on phones', () => {
 describe.each([
   ['the lists', { shoppingLists: [], activeListId: null, activeList: null }, state => ({ loadState: { shoppingLists: state } })],
   ['the articles', {}, () => ({})],
+  ['all articles', { items: [apple], uncheckedItems: [apple] }, () => ({})],
 ])('while %s are not there yet', (what, shopping, app) => {
   const empty = { items: [], uncheckedItems: [], ...shopping };
 

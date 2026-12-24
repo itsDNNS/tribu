@@ -970,10 +970,6 @@
 .tc-page .outside .tc-day-number {
   color: var(--tc-muted);
 }
-/* Preserve profile hues while giving white avatar initials enough contrast. */
-.tribu-calendar-dialog .tc-people [title] {
-  box-shadow: inset 0 0 0 24px #0006;
-}
 @media (max-width: 400px) {
   .tribu-calendar-dialog .tc-form-grid > .tc-field {
     grid-column: 1/-1;

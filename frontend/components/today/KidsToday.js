@@ -175,8 +175,9 @@ export default function KidsToday({
           )}
         </div>
 
-        <section className="kids-day" aria-labelledby="kids-day-title" hidden={today.length === 0 && schoolDay?.offset === 0}>
+        <section className="kids-day" aria-labelledby="kids-day-title" hidden={!placeholder && today.length === 0 && schoolDay?.offset === 0}>
           <h2 id="kids-day-title" className="today-section-title">{t(messages, 'module.kids.your_day')}</h2>
+          {placeholder}
           {today.length > 0 ? (
             <ol className="kids-list">
               {today.map((item) => (
@@ -189,7 +190,7 @@ export default function KidsToday({
                 />
               ))}
             </ol>
-          ) : placeholder || (
+          ) : !placeholder && (
             <p className="kids-empty">{t(messages, 'module.kids.empty')}</p>
           )}
         </section>

@@ -371,8 +371,8 @@ button.ui-date-label:hover {
 .ui-event-time {
   flex: none;
   display: grid;
-  width: 78px;
-  padding-left: var(--space-4);
+  width: 90px;
+  padding: 0 var(--space-2) 0 var(--space-3);
   color: var(--color-text);
   font-size: var(--type-body-small-size);
   line-height: 19px;
@@ -864,9 +864,6 @@ button.ui-date-label:hover {
 /* Takes what is left of the row, so a chosen name never pushes it into a second one. */
 .tc-date-nav .person-filter-picker { flex: 1 1 0; gap: 4px; min-width: 60px; max-width: max-content; padding: 0 8px; }
 .tc-date-nav .person-filter-picker > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 380px) {
-  .tc-date-nav .person-filter-picker > span { display: none; }
-}
 .tc-page[data-density='compact'] .tc-family-filters { display: none; }
 .tc-page[data-density='compact'] .ui-agenda-list > .tc-btn { min-height: 44px; margin-top: var(--space-4); }
 .tc-page[data-density='compact'] .tc-date-nav .tc-icon {
@@ -881,6 +878,12 @@ button.ui-date-label:hover {
   margin-left: auto;
   padding: 0 8px;
   font-size: var(--type-body-small-size);
+}
+/* Room for the chosen name instead of the arrow. */
+@media (max-width: 380px) {
+  .tc-date-nav .person-filter-picker { padding: 0 4px; }
+  .tc-date-nav .person-filter-picker > svg:last-of-type { display: none; }
+  .tc-page[data-density='compact'] .tc-date-nav .tc-btn { padding: 0 5px; }
 }
 .tc-page .ui-day-strip { gap: 0; padding: 5px; }
 .tc-page .ui-strip-day {

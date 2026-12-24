@@ -171,7 +171,7 @@ export function EventCard({
             <span className="ui-event-people">
               <span className="ui-avatars" aria-hidden="true">
                 {people.slice(0, 3).map((member) => (
-                  <MemberAvatar key={member.user_id} member={member} size={19} />
+                  <MemberAvatar key={member.user_id} member={member} index={members.indexOf(member)} size={19} />
                 ))}
               </span>
               <span>{people.map((member) => member.display_name).join(', ')}</span>

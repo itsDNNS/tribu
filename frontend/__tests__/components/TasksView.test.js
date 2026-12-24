@@ -35,6 +35,7 @@ jest.mock('../../contexts/AppContext', () => ({
       'module.tasks.filter_assignee': 'Nach Person filtern',
       'module.tasks.since': 'Seit {date}',
       'module.tasks.more': '{count} weitere Aufgaben',
+      'module.rewards.less': 'Weniger',
       'module.duties.title': 'Wochendienste',
       'view_load_error': 'Konnte nicht geladen werden.',
       'view_load_retry': 'Erneut versuchen',
@@ -111,6 +112,7 @@ describe('TasksView', () => {
     const late = screen.getByText('Late one').closest('.task-row');
     expect(late).toHaveTextContent('Hoch');
     expect(late).toHaveTextContent('Wöchentlich');
+    expect(within(late).getByRole('img', { name: 'Anna' })).toBeInTheDocument();
     expect(late.querySelector('.task-row-due.overdue')).toBeInTheDocument();
     const dateOnly = screen.getByText('Date only').closest('.task-row');
     expect(dateOnly).not.toHaveTextContent(/Niedrig|Low/);
@@ -211,6 +213,9 @@ describe('TasksView', () => {
     fireEvent.click(more);
     expect(within(group).getAllByRole('checkbox')).toHaveLength(7);
     expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveAccessibleName('Weniger');
+    fireEvent.click(more);
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
   });
 
   it('on phones keeps every filter, the person picker and creating in one bar', () => {

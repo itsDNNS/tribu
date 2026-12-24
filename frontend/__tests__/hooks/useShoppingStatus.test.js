@@ -795,7 +795,10 @@ test.each([
   expect(result.current.itemsState).toBe('loading');
   await waitFor(() => expect(result.current.itemsState).toBe('failed'));
 
-  await act(() => result.current.reloadItems());
+  let retry;
+  act(() => { retry = result.current.reloadItems(); });
+  expect(result.current.itemsState).toBe('loading');
+  await act(() => retry);
   expect(result.current.itemsState).toBe('ready');
   expect(result.current.items).toHaveLength(1);
 

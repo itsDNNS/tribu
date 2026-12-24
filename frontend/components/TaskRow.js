@@ -111,7 +111,11 @@ export default function TaskRow({ task, group, onToggle, onOpen, onActions }) {
         ) : (
           <div className="task-row-main">{content}</div>
         )}
-        {assignee && <MemberAvatar member={assignee} index={members.indexOf(assignee)} size={28} />}
+        {assignee && (
+          <span className="today-people" role="img" aria-label={assignee.display_name}>
+            <MemberAvatar member={assignee} index={members.indexOf(assignee)} size={28} />
+          </span>
+        )}
         {onActions && (
           <button
             type="button"

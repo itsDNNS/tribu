@@ -1681,7 +1681,7 @@
   "module.tasks.deleted": "Feladat törölve",
   "module.tasks.unassigned": "Nincs hozzárendelve",
   "module.tasks.overdue": "Lejárt",
-  "module.tasks.since": "Ekkor járt le: {date}",
+  "module.tasks.since": "{date} óta",
   "module.tasks.more": "További feladatok: {count}",
   "module.tasks.more_options": "További lehetőségek",
   "module.tasks.less_options": "Kevesebb lehetőség",

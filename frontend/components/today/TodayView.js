@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cake, CalendarDays, Check, ChevronDown, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
+import { Cake, CalendarDays, Check, ChevronDown, CircleAlert, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useTasks } from '../../hooks/useTasks';
@@ -52,7 +52,7 @@ function People({ ids, members, messages }) {
   }
   const people = ids.map((id) => members.find((member) => Number(member.user_id) === Number(id))).filter(Boolean);
   return (
-    <span className="today-people" aria-label={people.map((member) => member.display_name).join(', ')}>
+    <span className="today-people" role="img" aria-label={people.map((member) => member.display_name).join(', ')}>
       {people.slice(0, 3).map((member) => (
         <MemberAvatar key={member.user_id} member={member} index={members.indexOf(member)} size={24} />
       ))}
@@ -118,7 +118,7 @@ function TodayRow({ item, task, past = false, ctx }) {
 }
 
 // The open quick notes, each with where it can go.
-function NoteList({ id, items, onMove }) {
+function NoteList({ items, onMove }) {
   const { members, messages } = useApp();
   const [busyId, setBusyId] = useState(null);
   const run = async (item, destination) => {
@@ -136,7 +136,7 @@ function NoteList({ id, items, onMove }) {
     return member?.display_name?.split(' ')[0] || '';
   };
   return (
-    <section id={id} className="today-hint" aria-label={t(messages, 'module.calendar.mockup.notes')}>
+    <section className="today-hint" aria-label={t(messages, 'module.calendar.mockup.notes')}>
       <ul className="today-inbox">
         {items.map((item) => (
           <li key={item.id}>
@@ -178,7 +178,7 @@ function countOpenShopping(lists) {
 // tomorrow, and the rest of the week in a line per day.
 export default function TodayView({ onOpenCapture } = {}) {
   const {
-    summary, me, members = [], events = [], shoppingLists, mealPlans = [], quickCaptureInbox, familyId,
+    summary, me, members = [], events = [], shoppingLists, mealPlans = [], quickCaptureInbox, quickCaptureTotal = 0, familyId,
     families, setActiveView, messages, lang, timeFormat, isChild, isAdmin, isMobile, demoMode, loadState = {},
     setTasks, setShoppingLists, setQuickCaptureInbox,
     loadQuickCaptureInbox, loadTasks, loadShoppingLists, hiddenAreas = NO_HIDDEN_AREAS,
@@ -264,8 +264,10 @@ export default function TodayView({ onOpenCapture } = {}) {
   });
   const inboxItems = (Array.isArray(quickCaptureInbox) ? quickCaptureInbox : [])
     .filter((item) => item && (!item.status || item.status === 'open'));
+  const noteCount = Math.max(inboxItems.length, quickCaptureTotal);
   const notesFailed = loadState.quickCaptureInbox === 'failed';
-  const hasNotes = inboxItems.length > 0 || notesFailed;
+  const hasNotes = noteCount > 0 || notesFailed;
+  const notesShown = notesOpen && (hasNotes || loadState.quickCaptureInbox === 'loading');
   const shoppingCount = countOpenShopping(shoppingLists);
   const shoppingTime = now.getHours() >= 15 || now.getDay() === 6;
   // Someone else out shopping right now (Tribu 2.0, L4).
@@ -284,8 +286,9 @@ export default function TodayView({ onOpenCapture } = {}) {
   }, [minute, hasShopper, refreshLists]);
 
   const loading = !demoMode && (range.key !== rangeKey || loadState.tasks === 'loading');
-  const failed = !demoMode && (range.failed || loadState.tasks === 'failed');
+  const failed = !demoMode && !loading && (range.failed || loadState.tasks === 'failed');
   const retry = () => {
+    if (range.failed) setRange({ key: null, events: [], failed: false });
     setAttempt((value) => value + 1);
     if (loadState.tasks === 'failed') loadTasks(familyId);
   };
@@ -356,7 +359,7 @@ export default function TodayView({ onOpenCapture } = {}) {
   if (isChild) {
     return (
       <KidsToday
-        day={day}
+        day={loading ? { today: [], overdue: [] } : day}
         placeholder={placeholder}
         tasksById={tasksById}
         toggleTask={tk.toggleTask}
@@ -397,9 +400,9 @@ export default function TodayView({ onOpenCapture } = {}) {
             <ShoppingCart size={18} aria-hidden="true" />
             {t(messages, 'module.shopping.name')} {shoppingCount || ''}
           </button>
-          <button type="button" className="today-quick" aria-expanded={notesOpen} aria-controls="today-notes" disabled={!hasNotes} onClick={() => setNotesOpen(!notesOpen)}>
+          <button type="button" className="today-quick" aria-expanded={notesShown} aria-controls={notesShown ? 'today-notes' : undefined} disabled={!hasNotes} onClick={() => setNotesOpen(!notesOpen)}>
             <Inbox size={18} aria-hidden="true" />
-            {t(messages, 'module.calendar.mockup.notes')} {inboxItems.length || ''}
+            {t(messages, 'module.calendar.mockup.notes')} {notesFailed ? <CircleAlert size={18} role="img" aria-label={t(messages, 'toast.error')} /> : noteCount || ''}
           </button>
           {!isMobile && !hasShopper && shoppingTime && shoppingCount > 0 && (
             <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, { trip: true })}>
@@ -408,12 +411,15 @@ export default function TodayView({ onOpenCapture } = {}) {
           )}
         </div>
 
-        {(setup.show || (notesOpen && hasNotes) || hasShopper) && (
+        {(setup.show || notesShown || hasShopper) && (
           <div className="today-hints">
-            {notesOpen && notesFailed && (
-              <ListPlaceholder failed onRetry={() => loadQuickCaptureInbox(familyId)} messages={messages} />
+            {notesShown && (
+              <div id="today-notes">
+                {inboxItems.length > 0
+                  ? <NoteList items={inboxItems} onMove={moveNote} />
+                  : <ListPlaceholder failed={notesFailed} onRetry={() => loadQuickCaptureInbox(familyId)} messages={messages} />}
+              </div>
             )}
-            {notesOpen && inboxItems.length > 0 && <NoteList id="today-notes" items={inboxItems} onMove={moveNote} />}
             {hasShopper && (
               <section className="today-hint" aria-label={t(messages, 'module.shopping.name')}>
                 <div className="today-hint-head">
