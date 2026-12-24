@@ -1184,3 +1184,79 @@ test.each([
     window.matchMedia = originalMatchMedia;
   }
 });
+
+describe('on phones', () => {
+  const phone = { isMobile: true };
+  const listbar = () => within(screen.getByRole('navigation', { name: 'Einkaufslisten' }));
+
+  test('says the count of the open list once and shows progress as the last row', () => {
+    const bread = { ...milk, id: 3, name: 'Brot', checked: true };
+    setup({ checkedItems: [bread], items: [apple, milk, bread] }, phone);
+    expect(listbar().getByRole('button', { name: /^Wocheneinkauf ?2$/ })).toBeVisible();
+    expect(screen.queryByText('noch besorgen')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Wocheneinkauf' })).toBeNull();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    const basket = screen.getByText(/1 von 3 im Korb/);
+    fireEvent.click(basket);
+    expect(basket.closest('details')).toHaveAttribute('open');
+    expect(within(basket.closest('details')).getByRole('checkbox', { name: /^Brot,/ })).toBeChecked();
+  });
+
+  test('reserves the progress row before anything is in the basket', () => {
+    setup({}, phone);
+    expect(screen.getByText(/0 von 2 im Korb/)).toHaveClass('shop-basket-row');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  test('switches between rows and tiles with one button and keeps the focus on it', () => {
+    setup({}, phone);
+    const tiles = listbar().getByRole('button', { name: 'Kachelansicht' });
+    expect(screen.queryByRole('button', { name: 'Listenansicht' })).toBeNull();
+    tiles.focus();
+    fireEvent.click(tiles);
+    expect(document.querySelector('.shop-tile-grid')).toBeInTheDocument();
+    expect(listbar().getByRole('button', { name: 'Listenansicht' })).toHaveFocus();
+  });
+
+  test('shelves stay named for screen readers where gaps part them', () => {
+    setup({}, phone);
+    expect(screen.getByRole('region', { name: 'Obst & Gemüse' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Obst & Gemüse/ })).toHaveClass('sr-only');
+  });
+
+  test('catalogue, shopping mode and every list action stay in reach', () => {
+    setup({}, phone);
+    fireEvent.click(within(document.querySelector('.shop-mobile-dock')).getByRole('button', { name: 'Katalog' }));
+    expect(dialog().getByRole('group', { name: 'Artikel entdecken' })).toBeVisible();
+    fireEvent.click(dialog().getByRole('button', { name: 'Schließen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listenoptionen' }));
+    expect(dialog().getAllByRole('button').map(button => button.textContent).filter(Boolean)).toEqual([
+      'Liste bearbeiten', 'Kategorien', 'Einkaufsvorlagen', 'Zutaten aus Rezepten', 'Einkauf abschließen', 'Liste weitergeben', 'So funktioniert die Liste', 'Liste löschen',
+    ]);
+    fireEvent.click(dialog().getByRole('button', { name: 'Schließen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Einkaufen' }));
+    expect(screen.getByText('Einkaufsmodus')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Kachelansicht' })).toBeVisible();
+  });
+});
+
+describe.each([
+  ['the lists', { shoppingLists: [], activeListId: null, activeList: null }, state => ({ loadState: { shoppingLists: state } })],
+  ['the articles', {}, () => ({})],
+])('while %s are not there yet', (what, shopping, app) => {
+  const empty = { items: [], uncheckedItems: [], ...shopping };
+
+  test('loading is not an empty list', () => {
+    setup({ ...empty, itemsState: 'loading' }, app('loading'));
+    expect(screen.getByRole('status', { name: 'Wird geladen…' })).toBeVisible();
+    expect(document.querySelector('.shop-empty')).toBeNull();
+  });
+
+  test('a failure says so and can be tried again', () => {
+    const retry = jest.fn();
+    setup({ ...empty, itemsState: 'failed', reloadItems: retry }, { ...app('failed'), loadShoppingLists: retry });
+    expect(document.querySelector('.shop-empty')).toBeNull();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+});

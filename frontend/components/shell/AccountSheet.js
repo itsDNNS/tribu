@@ -10,7 +10,7 @@ import { plannerText } from '../responsive/PlannerUI';
 // admin, dark mode and signing out.
 export default function AccountSheet({ items, activeView, navigate, onClose }) {
   const app = useApp();
-  const { messages, resolvedTheme, setTheme, me, members = [], profileImage, families = [], familyId, logout } = app;
+  const { messages, resolvedTheme, setTheme, me, members = [], profileImage, families = [], familyId, logout, demoMode } = app;
   const own = members.find((member) => member.user_id === me?.user_id)
     || { display_name: me?.display_name, profile_image: profileImage };
   const currentFamily = families.find((family) => String(family.family_id) === String(familyId));
@@ -37,6 +37,8 @@ export default function AccountSheet({ items, activeView, navigate, onClose }) {
           )}
         </div>
       </div>
+
+      {demoMode && <p className="account-sheet-demo">{t(messages, 'demo_banner')}</p>}
 
       <div className="ui-more-system">
         {items.map((item) => (

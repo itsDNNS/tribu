@@ -88,11 +88,11 @@ for (const width of [320, 390, 680, 768, 820, 1024, 1448])
     if(width===390)await page.setViewportSize({width,height:844});
     if (compact) {
       // The month opens from the strip and closes back to the week.
-      await page.getByRole("button", { name: "Monat", exact: true }).click();
+      await page.getByRole("button", { name: "Monat, Sept. 2026", exact: true }).click();
       await expect(page.locator(".ui-weekday")).toHaveCount(7);
       await expect(page.locator(".ui-month-grid")).toBeVisible();
       if (width === 390) await shot(page, "month-390.png");
-      await page.getByRole("button", { name: "Woche", exact: true }).click();
+      await page.getByRole("button", { name: "Woche, Sept. 2026", exact: true }).click();
       await expect(page.locator(".ui-day-strip button")).toHaveCount(7);
     } else {
       await page.getByRole("button", { name: "Woche", exact: true }).click();
@@ -113,11 +113,11 @@ test("selected date, family colors, responsive form state and saved details", as
   const api = await open(page);
   await page.getByRole("button", { name: "Dienstag, 22. September 2026" }).click();
   await expect(page.locator(".ui-agenda-list")).toContainText("Demo-Termin E");
-  // The person filter: chips for everyone and each member.
-  const people = page.getByRole("group", { name: "Familienfilter" });
-  await people.getByRole("button").nth(2).click();
+  // The person filter: the device's picker with everyone and each member.
+  const people = page.getByRole("combobox", { name: "Familienfilter" });
+  await people.selectOption({ index: 2 });
   await expect(page.locator(".ui-agenda-list")).not.toContainText("Demo-Termin E");
-  await people.getByRole("button").first().click();
+  await people.selectOption({ index: 0 });
   await page.getByRole("button", { name: "Montag, 21. September 2026" }).click();
   expect(
     await page
@@ -244,8 +244,8 @@ test("date jump, keyboard navigation and sidebar resize retain the selected day"
 }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await open(page);
-  // Next to the sidebar the calendar is narrow: the month opens from the strip.
-  await page.getByRole("button", { name: "Monat", exact: true }).click();
+  // Next to the sidebar the calendar is narrow: the month opens from its name.
+  await page.getByRole("button", { name: "Monat, Sept. 2026", exact: true }).click();
   await expect(page.locator(".ui-month-grid")).toBeVisible();
   await page
     .getByRole("button", { name: "Datum auswählen", exact: true })
@@ -268,7 +268,7 @@ test("date jump, keyboard navigation and sidebar resize retain the selected day"
   await page.setViewportSize({ width: 390, height: 844 });
   // The month opened earlier stays open on the phone.
   await expect(page.locator(".ui-day-cell.selected .ui-day-number")).toHaveText("1");
-  await page.getByRole("button", { name: "Woche", exact: true }).click();
+  await page.getByRole("button", { name: "Woche, Nov. 2026", exact: true }).click();
   await expect(page.locator(".ui-strip-day.selected strong")).toHaveText("1");
 });
 test("compact editing and dark sheets retain family colors and reachable actions", async ({

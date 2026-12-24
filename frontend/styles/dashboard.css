@@ -40,7 +40,6 @@
 .app-shell .nav-badge{background:var(--surface-soft);color:var(--text-muted);border:0;font:10px var(--font-ui);padding:2px 6px}
 .app-shell .nav-section>.nav-section-label{margin:0 14px 7px;padding:0 0 7px;min-height:0;border-bottom:1px solid var(--dashboard-line);font-size:10px;font-weight:400;letter-spacing:.25px}
 .app-shell .nav-section-system{margin-top:24px;padding:0;border:0}
-.app-shell .demo-banner{position:fixed;top:auto;bottom:12px;right:14px;left:auto;width:auto;max-width:calc(100vw - 28px);padding:5px 10px;font:10px var(--font-ui);border:1px solid var(--dashboard-line);border-radius:20px;color:var(--text-muted);background:var(--surface-paper);box-shadow:var(--shadow-sm);z-index:25}
 .dashboard-progress{display:block;height:6px;width:100%;background:rgba(95,79,103,.09);border-radius:9px;overflow:hidden}
 .dashboard-progress>span{display:block;height:100%;background:linear-gradient(90deg,#698e59,#8eae77);border-radius:inherit;transition:width .25s}
 .dashboard-today-page .bento-card{padding:11px 16px;display:flex;flex-direction:column;height:216px}
@@ -91,7 +90,7 @@
 @media(max-width:1240px){.dashboard-today-page .bento-card-title{font-size:12px;gap:5px}.dashboard-card-link{font-size:9px}
 }
 @media(max-width:768px){
- .app-shell .main-content{padding:12px 15px calc(112px + env(safe-area-inset-bottom))}.app-shell .demo-banner{bottom:88px}
+ .app-shell .main-content{padding:12px 15px calc(112px + env(safe-area-inset-bottom))}
  .dashboard-today-page .bento-card-title{font-size:14px;gap:8px}.dashboard-card-link{min-height:30px;font-size:10px}.dashboard-today-page .activity-feed-summary{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.app-shell *,.app-shell *:before,.app-shell *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

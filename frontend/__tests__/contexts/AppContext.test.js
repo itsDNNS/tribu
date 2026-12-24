@@ -103,6 +103,30 @@ describe('AppProvider bootstrap', () => {
     }
   });
 
+  test('tells apart lists that are loading, failed or empty, and recovers on a retry', async () => {
+    function LoadProbe() {
+      const { loadState, loadTasks } = useApp();
+      return <button type="button" onClick={() => loadTasks()}>{JSON.stringify(loadState)}</button>;
+    }
+    let answerLists;
+    api.apiGetShoppingLists.mockReturnValue(new Promise((resolve) => { answerLists = resolve; }));
+    api.apiGetTasks.mockResolvedValue({ ok: false, status: 500, data: null });
+    api.apiGetQuickCaptureInbox.mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<AppProvider><LoadProbe /></AppProvider>);
+    const probe = await screen.findByRole('button', { name: /"tasks":"failed"/ });
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed' }));
+
+    await act(async () => { answerLists({ ok: true, data: [] }); });
+    api.apiGetTasks.mockResolvedValue({ ok: true, data: [] });
+    fireEvent.click(probe);
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toMatchObject({ tasks: 'ready', shoppingLists: 'ready' }));
+
+    // A later failure keeps what is there instead of hiding it.
+    api.apiGetTasks.mockResolvedValue({ ok: false, status: 500, data: null });
+    await act(async () => { fireEvent.click(probe); });
+    expect(JSON.parse(probe.textContent)).toMatchObject({ tasks: 'ready' });
+  });
+
   test('applies dark theme through data-theme without exposing a generated ui object', async () => {
     render(
       <AppProvider>
@@ -299,7 +323,7 @@ describe('AppProvider bootstrap', () => {
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('ready'));
     expect(api.apiGetTasks).toHaveBeenCalledWith('7');
     expect(api.apiGetActivity).toHaveBeenCalledWith('7', 10, 0);
-    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('7', 10, 0);
+    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('7', 50, 0);
   });
 
   test('switches the selected family and refreshes app-wide data from the flattened context', async () => {
@@ -326,7 +350,7 @@ describe('AppProvider bootstrap', () => {
     expect(api.apiGetTasks).toHaveBeenCalledWith('8');
     expect(api.apiGetShoppingLists).toHaveBeenCalledWith('8');
     expect(api.apiGetActivity).toHaveBeenCalledWith('8', 10, 0);
-    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('8', 10, 0);
+    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('8', 50, 0);
   });
   test('ignores delayed household data from the previous household', async () => {
     const finish = [];

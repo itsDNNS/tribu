@@ -9,13 +9,14 @@ import {
   plannerText,
 } from '../responsive/PlannerUI';
 import { calendarEventColors } from '../../lib/calendar-colors';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Cake,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   Plus,
   Pencil,
   Copy,
@@ -27,10 +28,12 @@ import { useCalendar } from '../../hooks/useCalendar';
 import { t, tc } from '../../lib/i18n';
 import { parseDate } from '../../lib/helpers';
 import { localeForLang } from '../../lib/dates';
-import { eventOccursOn } from '../../lib/calendar-dates';
+import { eventOccursOn, overlapEnd } from '../../lib/calendar-dates';
 import { getMemberColor } from '../../lib/member-colors';
 import { getCalendarEventIcon } from '../../lib/calendar-icons';
-import MemberAvatar from '../MemberAvatar';
+import ListPlaceholder from '../ListPlaceholder';
+import PersonFilter from '../PersonFilter';
+import BottomSheet from '../responsive/BottomSheet';
 import { weekStartIndex } from '../../lib/dates';
 import CalendarDialog from './CalendarDialog';
 import EventEditor from './EventEditor';
@@ -47,6 +50,7 @@ export default function CalendarView(props) {
     messages,
     lang,
     isChild,
+    isMobile,
     members = [],
     timeFormat,
     weekStart,
@@ -57,7 +61,7 @@ export default function CalendarView(props) {
   const cal = useCalendar();
   const { ref: plannerRef, compact } = usePlannerLayout();
   // Phones (Tribu 2.0, K1): the agenda under a week strip; the month opens
-  // by pulling the strip down or with its toggle.
+  // by pulling the strip down or with its name in the toolbar.
   const [monthOpen, setMonthOpen] = useState(false);
   const phoneDefault = useRef(false);
   const stripDrag = useRef(null);
@@ -229,6 +233,9 @@ export default function CalendarView(props) {
     setMonthOpen(open);
     cal.setCalendarView(open ? 'month' : 'agenda');
   };
+  const compactLabel = (monthOpen ? cal.calendarMonth : selected)
+    .toLocaleDateString(locale, { month: 'short', year: 'numeric' });
+  const chooseDate = () => setModal({ kind: 'date', date: dateKey(selected) });
   const navigate = (direction) => {
     if (compact && !monthOpen) selectDate(addDays(selected, direction * 7));
     else if (cal.calendarView === 'agenda')
@@ -251,50 +258,57 @@ export default function CalendarView(props) {
       direction < 0 ? cal.prevWeek() : cal.nextWeek();
     }
   };
-  const agendaDay = (date, condensed = false) => (
-    <AgendaDay
-      key={dateKey(date)}
-      date={date}
-      locale={locale}
-      messages={messages}
-      count={eventsOn(date).length}
-      onAdd={isChild ? null : create}
-      condensed={condensed}
-    >
-      {eventsOn(date).length ? (
-        eventsOn(date).map((event) => (
-          <EventCard
-            key={`${event.id}:${event.starts_at}`}
-            event={event}
-            members={members}
-            participants={participants}
-            time={time}
-            messages={messages}
-            onOpen={(event) => setModal({ kind: 'event', event })}
-          />
-        ))
-      ) : (
-        <EmptyDay
-          messages={messages}
-          condensed={condensed}
-          onAdd={isChild ? null : () => create(date)}
-        />
-      )}
-    </AgendaDay>
-  );
+  const agendaDay = (date) => {
+    const events = eventsOn(date);
+    return (
+      <AgendaDay
+        key={dateKey(date)}
+        date={date}
+        locale={locale}
+        messages={messages}
+        onAdd={isChild ? null : create}
+      >
+        {events.map((event, index) => {
+          // Said once, on the day the later event starts.
+          const until = dateKey(parseDate(event.starts_at)) === dateKey(date) && overlapEnd(event, events.slice(0, index));
+          return (
+            <Fragment key={`${event.id}:${event.starts_at}`}>
+              {until && (
+                <p className="ui-event-overlap">
+                  <CircleAlert size={18} aria-hidden="true" />
+                  {t(messages, 'module.calendar.overlap')
+                    .replace('{start}', time(event.starts_at))
+                    .replace('{end}', time(until))}
+                </p>
+              )}
+              <EventCard
+                event={event}
+                members={members}
+                participants={participants}
+                time={time}
+                messages={messages}
+                onOpen={(event) => setModal({ kind: 'event', event })}
+                onOptions={isChild || event._isBirthday ? null : (event) => setModal({ kind: 'options', event })}
+              />
+            </Fragment>
+          );
+        })}
+      </AgendaDay>
+    );
+  };
   // The agenda list, shown on its own and below the week strip.
   const agendaList = () => {
     const days = Array.from({ length: cal.agendaDays || 14 }, (_, i) => addDays(selected, i));
     const withEvents = days.filter((date) => eventsOn(date).length);
     return (
       <div className="ui-agenda-list">
-        {withEvents.map((date) => agendaDay(date, true))}
-        {!withEvents.length && (
+        {withEvents.map(agendaDay)}
+        {!withEvents.length && (cal.rangeLoading ? <ListPlaceholder messages={messages} /> : (
           <EmptyDay
             messages={messages}
             onAdd={isChild ? null : () => create(selected)}
           />
-        )}
+        ))}
         <button
           className="tc-btn"
           disabled={cal.rangeLoading}
@@ -382,6 +396,16 @@ export default function CalendarView(props) {
     setModal((current) => (current === modal ? { ...current, focusReminder: false } : current));
   }, [modal]);
   const selectedEvent = modal?.event;
+  const personFilter = (
+    <PersonFilter
+      members={members}
+      value={memberFilter}
+      onChange={setMemberFilter}
+      label={plannerText(messages, 'family_filter')}
+      messages={messages}
+      compact={compact}
+    />
+  );
   return (
     <div
       ref={plannerRef}
@@ -389,7 +413,7 @@ export default function CalendarView(props) {
       data-density={compact ? 'compact' : 'wide'}
     >
       {/* Tribu 2.0 (K4): a plain title; new events come from the global "+". */}
-      <header className="list-header tc-list-header">
+      <header className={`list-header tc-list-header${isMobile ? ' sr-only' : ''}`}>
         <h1>{t(messages, 'calendar')}</h1>
       </header>
       <div className="tc-toolbar">
@@ -408,14 +432,14 @@ export default function CalendarView(props) {
             type="button"
             className="ui-date-label"
             aria-live="polite"
-            aria-label={plannerText(messages, 'choose_date')}
-            onClick={() => setModal({ kind: 'date', date: dateKey(selected) })}
+            aria-expanded={compact ? monthOpen : undefined}
+            aria-label={compact
+              ? `${t(messages, monthOpen ? 'module.calendar.week' : 'module.calendar.month')}, ${compactLabel}`
+              : plannerText(messages, 'choose_date')}
+            onClick={() => (compact ? toggleMonth(!monthOpen) : chooseDate())}
           >
-            {compact && !monthOpen
-              ? selected.toLocaleDateString(locale, {
-                  month: 'long',
-                  year: 'numeric',
-                })
+            {compact
+              ? compactLabel
               : cal.calendarView === 'agenda'
               ? selected.toLocaleDateString(locale, {
                   day: 'numeric',
@@ -427,6 +451,7 @@ export default function CalendarView(props) {
                     year: 'numeric',
                   })
                 : `${cal.weekInfo.weekStart.toLocaleDateString(locale, { day: 'numeric' })} – ${new Date(cal.weekInfo.weekEnd.getTime() - 1).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`}
+            {compact && <ChevronDown size={14} aria-hidden="true" />}
           </button>
           <button
             className="tc-icon"
@@ -448,9 +473,11 @@ export default function CalendarView(props) {
           >
             {t(messages, 'module.calendar.today')}
           </button>
+          {compact && personFilter}
         </div>
         {!compact && (
           <div className="ui-planner-controls">
+            {cal.rangeLoading && <span role="status">{copy('loading')}</span>}
             <div className="tc-segmented">
               {['month', 'week', 'agenda'].map((mode) => (
                 <button
@@ -467,36 +494,7 @@ export default function CalendarView(props) {
           </div>
         )}
       </div>
-      {members.length > 1 && (
-        <div className="person-filter" role="group" aria-label={plannerText(messages, 'family_filter')}>
-          {[
-            { key: null, label: t(messages, 'module.tasks.all') },
-            ...members.map((member) => ({
-              key: String(member.user_id),
-              label: member.display_name?.split(' ')[0],
-              member,
-            })),
-          ].map((filter) => (
-            <button
-              key={filter.key ?? 'all'}
-              type="button"
-              className={`person-filter-chip${memberFilter === filter.key ? ' active' : ''}`}
-              aria-pressed={memberFilter === filter.key}
-              onClick={() => setMemberFilter(filter.key)}
-            >
-              {filter.member && (
-                <MemberAvatar
-                  member={filter.member}
-                  index={members.indexOf(filter.member)}
-                  size={22}
-                />
-              )}
-              {filter.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {cal.rangeLoading && <p role="status">{copy('loading')}</p>}
+      {!compact && personFilter}
       {cal.rangeError && (
         <p role="alert">
           {copy('load_error')}{' '}
@@ -560,15 +558,12 @@ export default function CalendarView(props) {
                   }
                 />
               )}
-              <button
-                type="button"
-                className="ui-strip-toggle"
-                aria-expanded={monthOpen}
-                onClick={() => toggleMonth(!monthOpen)}
-              >
-                <ChevronDown size={16} aria-hidden="true" />
-                {t(messages, monthOpen ? 'module.calendar.week' : 'module.calendar.month')}
-              </button>
+              {monthOpen && (
+                <button type="button" className="ui-strip-toggle" onClick={chooseDate}>
+                  <CalendarDays size={16} aria-hidden="true" />
+                  {plannerText(messages, 'choose_date')}
+                </button>
+              )}
             </div>
           {agendaList()}
           </>
@@ -835,6 +830,26 @@ export default function CalendarView(props) {
             )}
           </div>
         </CalendarDialog>
+      )}
+      {modal?.kind === 'options' && (
+        <BottomSheet title={selectedEvent.title} messages={messages} onClose={close} className="task-actions-sheet">
+          <div className="task-actions-list">
+            {!readonly(selectedEvent) && (
+              <button type="button" className="task-action" onClick={() => edit(selectedEvent)}>
+                <Pencil size={18} aria-hidden="true" />
+                {copy('edit')}
+              </button>
+            )}
+            <button type="button" className="task-action" onClick={() => duplicate(selectedEvent)}>
+              <Copy size={18} aria-hidden="true" />
+              {t(messages, 'module.calendar.duplicate_event')}
+            </button>
+            <button type="button" className="task-action danger" onClick={() => setModal({ kind: 'delete', event: selectedEvent })}>
+              <Trash2 size={18} aria-hidden="true" />
+              {copy('remove')}
+            </button>
+          </div>
+        </BottomSheet>
       )}
       {modal?.kind === 'event' && (
         <CalendarDialog

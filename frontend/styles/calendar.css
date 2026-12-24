@@ -174,7 +174,6 @@
   text-align: left;
   padding: 5px 7px;
   border-radius: 5px;
-  border-left: 3px solid var(--event-color, var(--tc-purple));
   background: var(--tc-purple-bg);
   color: var(--text-secondary);
   font-size: 10px;
@@ -246,7 +245,6 @@
   background: var(--tc-purple-bg);
   border-radius: 8px;
   text-align: left;
-  border-left: 3px solid var(--tc-purple);
   font-size: 11px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-week-free {
@@ -487,7 +485,6 @@
 }
 .tc-calendar-event {
   border: 0;
-  border-left: 3px solid var(--event-color, var(--tc-purple));
 }
 .tc-calendar-event svg {
   vertical-align: middle;
@@ -539,7 +536,6 @@
   width: 100%;
   text-align: left;
   border: 0;
-  border-left: 3px solid var(--tc-purple);
   background: var(--tc-purple-bg);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -916,12 +912,21 @@
 }
 /* Automatic member colors are shared by month, week and day-detail views. */
 .tc-page :is(.tc-calendar-event, .tc-week-item) {
-  border-left: 0;
-  background:
-    var(--event-stripe) left / 3px 100% no-repeat,
-    var(--event-tint);
-  padding-left: 10px;
+  position: relative;
+  padding-left: 19px;
+  background: var(--event-tint);
 }
+.tc-page :is(.tc-calendar-event, .tc-week-item)::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--event-stripe);
+}
+.tc-page .tc-week-item::before { top: 13px; }
 .tc-event-dot {
   background: var(--event-stripe);
 }
@@ -976,11 +981,11 @@
 }
 
 /* Tribu 2.0 (K1): on phones the agenda sits under a week strip; pulling the
-   strip down or its toggle opens the month. */
+   strip down or the month's name opens the month. */
 .ui-phone-strip {
   display: grid;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
   touch-action: pan-y;
 }
 .ui-strip-toggle {
@@ -1000,8 +1005,6 @@
   cursor: pointer;
 }
 .ui-strip-toggle:hover { background: var(--color-surface-hover); }
-.ui-strip-toggle svg { transition: transform var(--motion-standard) ease-out; }
-.ui-strip-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 .tc-page .tc-list-header { margin-bottom: var(--space-2); }
 .tc-page > .person-filter { margin-bottom: var(--space-4); }
 

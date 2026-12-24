@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cake, CalendarDays, Check, ChevronDown, CloudOff, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
+import { Cake, CalendarDays, Check, ChevronDown, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { useToast } from '../../contexts/ToastContext';
 import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
 import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
-import { t, tc } from '../../lib/i18n';
+import { t } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
 import { calendarEventStyle } from '../../lib/calendar-colors';
 import { buildToday } from '../../lib/today/buildToday';
 import { clock, dayLabel, greeting, isoDate } from '../../lib/today/todayFormat';
 import { peekHandOff, takeHandOff } from '../../lib/handoff';
+import { OVERDUE_FOLD_LIMIT } from '../../lib/taskGroups';
+import ListPlaceholder from '../ListPlaceholder';
 import MemberAvatar from '../MemberAvatar';
 import SwipeReveal, { swipeStyle } from '../SwipeReveal';
+import PersonFilter from '../PersonFilter';
 import RewardsDashboardWidget from '../RewardsDashboardWidget';
+import TaskGroup from '../TaskGroup';
+import TaskRow, { TaskMeta } from '../TaskRow';
 import { SetupChecklist, useSetupChecklist } from './SetupChecklist';
 import KidsToday from './KidsToday';
 import CalendarDialog from '../calendar/CalendarDialog';
@@ -23,13 +29,12 @@ import { handOff } from '../../lib/viewHandoff';
 
 const DAYS = 7;
 
-function openShopping(setActiveView, listId = null) {
-  if (listId != null) {
-    try { sessionStorage.removeItem('tribu_shopping_trip'); } catch { /* private mode */ }
-    handOff('tribu_shopping_list', listId);
-  } else {
-    try { sessionStorage.setItem('tribu_shopping_trip', '1'); } catch { /* private mode */ }
-  }
+function openShopping(setActiveView, { listId = null, trip = false } = {}) {
+  try {
+    if (trip) sessionStorage.setItem('tribu_shopping_trip', '1');
+    else sessionStorage.removeItem('tribu_shopping_trip');
+  } catch { /* private mode */ }
+  if (listId != null) handOff('tribu_shopping_list', listId);
   setActiveView('shopping');
 }
 
@@ -56,7 +61,7 @@ function People({ ids, members, messages }) {
   );
 }
 
-function TodayRow({ item, task, past, ctx, timeLabel = null }) {
+function TodayRow({ item, task, past = false, ctx }) {
   const { messages, locale, timeFormat, members, setActiveView, toggleTask, canComplete, openEvent } = ctx;
   const title = item.kind === 'birthday'
     ? t(messages, 'module.today.birthday').replace('{name}', item.title)
@@ -73,8 +78,8 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
   });
   const row = (
     <div className={`today-row today-row-${item.kind}${past ? ' past' : ''}${item.done ? ' done' : ''}${swipeable ? ' swipe-slide' : ''}`} style={swipeStyle(offset)} {...(swipeable ? handlers : {})}>
-      <span className={`today-row-time${timeLabel ? ' overdue' : ''}`}>
-        {timeLabel || (item.kind === 'meal' ? t(messages, `module.meal_plans.slot.${item.slot}`) : clock(item.time, locale, timeFormat))}
+      <span className="today-row-time">
+        {item.kind === 'meal' ? t(messages, `module.meal_plans.slot.${item.slot}`) : clock(item.time, locale, timeFormat)}
         {item.endTime && <small>{clock(item.endTime, locale, timeFormat)}</small>}
       </span>
       {item.kind === 'task' ? (
@@ -98,12 +103,7 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
       )}
       <button type="button" className="today-row-main" onClick={open}>
         <span className="today-row-title">{title}</span>
-        {task?.waiting && (
-          <span className="today-row-waiting">
-            <CloudOff size={13} aria-hidden="true" />
-            {t(messages, 'offline.waiting')}
-          </span>
-        )}
+        {task && <TaskMeta task={task} />}
       </button>
       <People ids={item.people} members={members} messages={messages} />
     </div>
@@ -117,14 +117,14 @@ function TodayRow({ item, task, past, ctx, timeLabel = null }) {
   );
 }
 
-function InboxHint({ items, members, messages, familyId, loadQuickCaptureInbox, loadTasks, loadShoppingLists }) {
-  const [open, setOpen] = useState(false);
+// The open quick notes, each with where it can go.
+function NoteList({ id, items, onMove }) {
+  const { members, messages } = useApp();
   const [busyId, setBusyId] = useState(null);
-  const run = async (id, action, reload) => {
-    setBusyId(id);
+  const run = async (item, destination) => {
+    setBusyId(item.id);
     try {
-      const result = await action();
-      if (result?.ok) await Promise.allSettled([loadQuickCaptureInbox?.(familyId), reload?.(familyId)]);
+      await onMove(item, destination);
     } finally {
       setBusyId(null);
     }
@@ -136,40 +136,30 @@ function InboxHint({ items, members, messages, familyId, loadQuickCaptureInbox, 
     return member?.display_name?.split(' ')[0] || '';
   };
   return (
-    <section className="today-hint" aria-label={t(messages, 'module.dashboard.quick_capture_inbox_title')}>
-      <div className="today-hint-head">
-        <span className="today-hint-icon" aria-hidden="true"><Inbox size={18} /></span>
-        <span className="today-hint-text">{tc(messages, 'module.dashboard.quick_capture_inbox_count', items.length)}</span>
-        <button type="button" className="today-hint-action" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          {t(messages, 'module.today.inbox_review')}
-          <ChevronDown size={14} className={open ? 'open' : ''} aria-hidden="true" />
-        </button>
-      </div>
-      {open && (
-        <ul className="today-inbox">
-          {items.map((item) => (
-            <li key={item.id}>
-              <span className="today-inbox-text">
-                {item.text}
-                {suggestedBy(item) && (
-                  <small>{t(messages, 'module.today.suggested_by').replace('{name}', suggestedBy(item))}</small>
-                )}
-              </span>
-              <span className="today-inbox-actions">
-                <button type="button" disabled={busyId === item.id} onClick={() => run(item.id, () => apiConvertQuickCapture(item.id, { destination: 'task' }), loadTasks)}>
-                  {t(messages, 'module.dashboard.quick_capture_to_task')}
-                </button>
-                <button type="button" disabled={busyId === item.id} onClick={() => run(item.id, () => apiConvertQuickCapture(item.id, { destination: 'shopping' }), loadShoppingLists)}>
-                  {t(messages, 'module.dashboard.quick_capture_to_shopping')}
-                </button>
-                <button type="button" disabled={busyId === item.id} aria-label={t(messages, 'module.dashboard.quick_capture_dismiss')} onClick={() => run(item.id, () => apiDismissQuickCapture(item.id))}>
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <section id={id} className="today-hint" aria-label={t(messages, 'module.calendar.mockup.notes')}>
+      <ul className="today-inbox">
+        {items.map((item) => (
+          <li key={item.id}>
+            <span className="today-inbox-text">
+              {item.text}
+              {suggestedBy(item) && (
+                <small>{t(messages, 'module.today.suggested_by').replace('{name}', suggestedBy(item))}</small>
+              )}
+            </span>
+            <span className="today-inbox-actions">
+              <button type="button" disabled={busyId === item.id} onClick={() => run(item, 'task')}>
+                {t(messages, 'module.dashboard.quick_capture_to_task')}
+              </button>
+              <button type="button" disabled={busyId === item.id} onClick={() => run(item, 'shopping')}>
+                {t(messages, 'module.dashboard.quick_capture_to_shopping')}
+              </button>
+              <button type="button" disabled={busyId === item.id} aria-label={t(messages, 'module.dashboard.quick_capture_dismiss')} onClick={() => run(item, null)}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -184,14 +174,16 @@ function countOpenShopping(lists) {
   }, 0);
 }
 
-// Today (Tribu 2.0): the day as one timeline, the overdue tasks folded away,
-// the week ahead in a line per day and hints only when they help.
+// Today (Tribu 2.0): what is overdue first, then the day as one timeline,
+// tomorrow, and the rest of the week in a line per day.
 export default function TodayView({ onOpenCapture } = {}) {
   const {
     summary, me, members = [], events = [], shoppingLists, mealPlans = [], quickCaptureInbox, familyId,
-    families, setActiveView, messages, lang, timeFormat, isChild, isAdmin, demoMode,
+    families, setActiveView, messages, lang, timeFormat, isChild, isAdmin, isMobile, demoMode, loadState = {},
+    setTasks, setShoppingLists, setQuickCaptureInbox,
     loadQuickCaptureInbox, loadTasks, loadShoppingLists, hiddenAreas = NO_HIDDEN_AREAS,
   } = useApp();
+  const { error: toastError } = useToast();
   const tk = useTasks();
   const now = useCurrentMinute();
   const today = isoDate(now);
@@ -200,7 +192,9 @@ export default function TodayView({ onOpenCapture } = {}) {
   const [memberId, setMemberId] = useState(() => peekHandOff('today_member') ?? null);
   useEffect(() => { takeHandOff('today_member'); }, []);
   const [setupOpen, setSetupOpen] = useState(false);
-  const [range, setRange] = useState({ key: null, events: [] });
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [range, setRange] = useState({ key: null, events: [], failed: false });
+  const [attempt, setAttempt] = useState(0);
   const [meals, setMeals] = useState({ key: null, items: [] });
   const [school, setSchool] = useState({ key: null, plans: [] });
   const rangeKey = `${familyId}:${today}`;
@@ -215,11 +209,14 @@ export default function TodayView({ onOpenCapture } = {}) {
     const [year, month, day] = today.split('-').map(Number);
     const start = new Date(year, month - 1, day);
     const end = new Date(year, month - 1, day + DAYS);
-    apiGetEvents(familyId, start.toISOString(), end.toISOString()).then((res) => {
-      if (!cancelled && res?.ok && Array.isArray(res.data)) setRange({ key: rangeKey, events: res.data });
-    }).catch(() => {});
+    apiGetEvents(familyId, start.toISOString(), end.toISOString()).catch(() => null).then((res) => {
+      if (cancelled) return;
+      if (res?.ok && Array.isArray(res.data)) setRange({ key: rangeKey, events: res.data, failed: false });
+      // A failed refresh keeps the events that are there.
+      else setRange((current) => (current.key === rangeKey ? current : { key: rangeKey, events: [], failed: true }));
+    });
     return () => { cancelled = true; };
-  }, [familyId, demoMode, today, rangeKey, events]);
+  }, [familyId, demoMode, today, rangeKey, events, attempt]);
 
   useEffect(() => {
     if (!familyId || demoMode) return undefined;
@@ -245,7 +242,7 @@ export default function TodayView({ onOpenCapture } = {}) {
     return () => { cancelled = true; };
   }, [schoolKey, familyId, me?.user_id]);
 
-  const dayEvents = demoMode ? events : range.key === rangeKey ? range.events : events;
+  const dayEvents = !demoMode && range.key === rangeKey && !range.failed ? range.events : events;
   const dayMeals = demoMode ? mealPlans : meals.key === rangeKey ? meals.items : [];
   const schoolPlans = schoolKey && school.key === schoolKey ? school.plans : [];
 
@@ -258,6 +255,7 @@ export default function TodayView({ onOpenCapture } = {}) {
     members,
     // Children see only their own day (Tribu 2.0, F5).
     memberId: isChild ? me?.user_id ?? null : memberId,
+    isChild,
     days: DAYS,
   }), [now, dayEvents, tk.visibleTasks, dayMeals, summary, members, memberId, isChild, me]);
 
@@ -266,6 +264,8 @@ export default function TodayView({ onOpenCapture } = {}) {
   });
   const inboxItems = (Array.isArray(quickCaptureInbox) ? quickCaptureInbox : [])
     .filter((item) => item && (!item.status || item.status === 'open'));
+  const notesFailed = loadState.quickCaptureInbox === 'failed';
+  const hasNotes = inboxItems.length > 0 || notesFailed;
   const shoppingCount = countOpenShopping(shoppingLists);
   const shoppingTime = now.getHours() >= 15 || now.getDay() === 6;
   // Someone else out shopping right now (Tribu 2.0, L4).
@@ -283,7 +283,36 @@ export default function TodayView({ onOpenCapture } = {}) {
     if (hasShopper && refreshLists && document.visibilityState !== 'hidden') refreshLists()?.catch?.(() => {});
   }, [minute, hasShopper, refreshLists]);
 
-  const showShopping = hasShopper || (shoppingCount > 0 && shoppingTime);
+  const loading = !demoMode && (range.key !== rangeKey || loadState.tasks === 'loading');
+  const failed = !demoMode && (range.failed || loadState.tasks === 'failed');
+  const retry = () => {
+    setAttempt((value) => value + 1);
+    if (loadState.tasks === 'failed') loadTasks(familyId);
+  };
+  // A note becomes a task or a shopping item, or is dismissed (no destination).
+  const moveNote = async (note, destination) => {
+    if (demoMode) {
+      const created = { id: Date.now(), created_at: now.toISOString() };
+      if (destination === 'task') setTasks((current) => [{ ...created, title: note.text, status: 'open', priority: 'normal' }, ...current]);
+      if (destination === 'shopping') {
+        const newList = { id: created.id, name: t(messages, 'module.shopping.name'), items: [], item_count: 0, checked_count: 0 };
+        setShoppingLists(([list = newList, ...rest]) => [{
+          ...list,
+          items: [...list.items, { ...created, list_id: list.id, name: note.text, spec: null, checked: false }],
+          item_count: list.item_count + 1,
+        }, ...rest]);
+      }
+      setQuickCaptureInbox((current) => current.filter((entry) => entry.id !== note.id));
+      return;
+    }
+    const { ok } = await (destination ? apiConvertQuickCapture(note.id, { destination }) : apiDismissQuickCapture(note.id)).catch(() => ({ ok: false }));
+    if (!ok) {
+      toastError(t(messages, 'toast.error'));
+      return;
+    }
+    const reload = { task: loadTasks, shopping: loadShoppingLists }[destination];
+    await Promise.allSettled([loadQuickCaptureInbox?.(familyId), reload?.(familyId)]);
+  };
   const tasksById = new Map(tk.visibleTasks.map((task) => [task.id, task]));
   const canComplete = (task) => !isChild || (me?.user_id != null && String(task.assigned_to_user_id) === String(me.user_id));
   // Tribu 2.0 (K5): an event opens its details over Today.
@@ -319,10 +348,16 @@ export default function TodayView({ onOpenCapture } = {}) {
   });
   if (hasTimed && day.nowIndex >= day.today.length) rows.push(<NowMarker key="now" label={nowLabel} messages={messages} />);
 
+  const [tomorrow, later] = day.week[0]?.date === isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    ? [day.week[0], day.week.slice(1)]
+    : [null, day.week];
+
+  const placeholder = (failed || loading) && <ListPlaceholder failed={failed} onRetry={retry} messages={messages} />;
   if (isChild) {
     return (
       <KidsToday
         day={day}
+        placeholder={placeholder}
         tasksById={tasksById}
         toggleTask={tk.toggleTask}
         canComplete={canComplete}
@@ -349,50 +384,48 @@ export default function TodayView({ onOpenCapture } = {}) {
       </header>
 
       <div className="today-main">
-        {members.length > 1 && (
-          <div className="person-filter" role="group" aria-label={t(messages, 'module.today.filter')}>
-            {[{ key: null, label: t(messages, 'module.tasks.all') }, ...members.map((member) => ({ key: member.user_id, label: member.display_name?.split(' ')[0], member }))].map((filter) => (
-              <button
-                key={filter.key ?? 'all'}
-                type="button"
-                className={`person-filter-chip${memberId === filter.key ? ' active' : ''}`}
-                aria-pressed={memberId === filter.key}
-                onClick={() => setMemberId(filter.key)}
-              >
-                {filter.member && <MemberAvatar member={filter.member} index={members.indexOf(filter.member)} size={22} />}
-                {filter.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="today-bar">
+          <PersonFilter
+            members={members}
+            value={memberId}
+            onChange={setMemberId}
+            label={t(messages, 'module.today.filter')}
+            messages={messages}
+            compact={isMobile}
+          />
+          <button type="button" className="today-quick" onClick={() => openShopping(setActiveView)}>
+            <ShoppingCart size={18} aria-hidden="true" />
+            {t(messages, 'module.shopping.name')} {shoppingCount || ''}
+          </button>
+          <button type="button" className="today-quick" aria-expanded={notesOpen} aria-controls="today-notes" disabled={!hasNotes} onClick={() => setNotesOpen(!notesOpen)}>
+            <Inbox size={18} aria-hidden="true" />
+            {t(messages, 'module.calendar.mockup.notes')} {inboxItems.length || ''}
+          </button>
+          {!isMobile && !hasShopper && shoppingTime && shoppingCount > 0 && (
+            <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, { trip: true })}>
+              {t(messages, 'module.today.shopping_start')}
+            </button>
+          )}
+        </div>
 
-        {(setup.show || inboxItems.length > 0 || showShopping) && (
+        {(setup.show || (notesOpen && hasNotes) || hasShopper) && (
           <div className="today-hints">
-            {showShopping && (
+            {notesOpen && notesFailed && (
+              <ListPlaceholder failed onRetry={() => loadQuickCaptureInbox(familyId)} messages={messages} />
+            )}
+            {notesOpen && inboxItems.length > 0 && <NoteList id="today-notes" items={inboxItems} onMove={moveNote} />}
+            {hasShopper && (
               <section className="today-hint" aria-label={t(messages, 'module.shopping.name')}>
                 <div className="today-hint-head">
                   <span className="today-hint-icon" aria-hidden="true"><ShoppingCart size={18} /></span>
                   <span className="today-hint-text">
-                    {shopper
-                      ? `${t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)}\u00a0· ${shopperList.name}`
-                      : tc(messages, 'module.today.shopping_hint', shoppingCount)}
+                    {`${t(messages, 'module.shopping.shopper_now').replace('{name}', shopper.display_name?.split(' ')[0] || shopper.display_name)}\u00a0· ${shopperList.name}`}
                   </span>
-                  <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, shopper ? shopperList.id : null)}>
-                    {t(messages, shopper ? 'module.today.shopping_view' : 'module.today.shopping_start')}
+                  <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, { listId: shopperList.id })}>
+                    {t(messages, 'module.today.shopping_view')}
                   </button>
                 </div>
               </section>
-            )}
-            {inboxItems.length > 0 && !isChild && (
-              <InboxHint
-                items={inboxItems}
-                members={members}
-                messages={messages}
-                familyId={familyId}
-                loadQuickCaptureInbox={loadQuickCaptureInbox}
-                loadTasks={loadTasks}
-                loadShoppingLists={loadShoppingLists}
-              />
             )}
             {setup.show && (
               <section className="today-hint" aria-label={t(messages, 'module.dashboard.setup_checklist_title')}>
@@ -414,52 +447,71 @@ export default function TodayView({ onOpenCapture } = {}) {
           </div>
         )}
 
-        <section className="today-day" aria-labelledby="today-day-title">
-          <h2 id="today-day-title" className="today-section-title">{t(messages, 'module.today.title')}</h2>
-          {day.today.length > 0 ? (
-            <ol className="today-list">{rows}</ol>
-          ) : (
-            <div className="today-empty">
-              <span>{t(messages, 'module.today.empty')}</span>
-              {typeof onOpenCapture === 'function' && (
-                <button type="button" className="bento-empty-action" onClick={onOpenCapture}>{t(messages, 'module.today.empty_action')}</button>
-              )}
-            </div>
-          )}
-        </section>
-
-        {day.overdue.length > 0 && (
-          <details className="today-overdue">
-            <summary className="today-section-title">
-              {t(messages, 'module.today.still_open')}
-              <span className="today-count">{day.overdue.length}</span>
-              <ChevronDown size={14} aria-hidden="true" />
-            </summary>
-            <ol className="today-list">
-              {day.overdue.map((item) => {
-                const label = dayLabel(item.date, locale);
-                return (
-                  <TodayRow
-                    key={`overdue-${item.id}`}
-                    item={{ ...item, time: null }}
+        {placeholder}
+        {!loading && (
+          <>
+            {day.overdue.length > 0 && (
+              <TaskGroup
+                name="overdue"
+                label={t(messages, 'module.tasks.overdue')}
+                count={day.overdue.length}
+                foldable={day.overdue.length > OVERDUE_FOLD_LIMIT}
+              >
+                {day.overdue.map((item) => (
+                  <TaskRow
+                    key={item.id}
                     task={tasksById.get(item.id)}
-                    past={false}
-                    ctx={ctx}
-                    timeLabel={`${label.weekday} ${label.date}`}
+                    group="overdue"
+                    onToggle={tk.toggleTask}
+                    onOpen={() => setActiveView('tasks')}
                   />
-                );
-              })}
-            </ol>
-          </details>
+                ))}
+              </TaskGroup>
+            )}
+
+            {(!failed || day.today.length > 0) && (
+              <section className="today-day" aria-labelledby="today-day-title">
+                <h2 id="today-day-title" className="task-group-head">{t(messages, 'module.today.title')}</h2>
+                {day.today.length > 0 ? (
+                  <ol className="today-list">{rows}</ol>
+                ) : (
+                  <div className="today-empty">
+                    <span>{t(messages, 'module.today.empty')}</span>
+                    {typeof onOpenCapture === 'function' && (
+                      <button type="button" className="bento-empty-action" onClick={onOpenCapture}>{t(messages, 'module.today.empty_action')}</button>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {tomorrow && (
+              <section className="today-day" aria-labelledby="today-tomorrow-title">
+                <h2 id="today-tomorrow-title" className="task-group-head">
+                  {`${t(messages, 'display.stage.tomorrow')}, ${Object.values(dayLabel(tomorrow.date, locale, 'long')).join(' ')}`}
+                </h2>
+                <ol className="today-list">
+                  {tomorrow.items.map((item) => (
+                    <TodayRow
+                      key={`${item.kind}-${item.id ?? item.title}-${item.time ?? ''}`}
+                      item={{ ...item, endTime: null }}
+                      task={item.kind === 'task' ? tasksById.get(item.id) : null}
+                      ctx={ctx}
+                    />
+                  ))}
+                </ol>
+              </section>
+            )}
+          </>
         )}
       </div>
 
       <aside className="today-side">
-        {day.week.length > 0 && (
+        {!loading && later.length > 0 && (
           <section className="today-week" aria-labelledby="today-week-title">
-            <h2 id="today-week-title" className="today-section-title">{t(messages, 'module.today.week')}</h2>
+            <h2 id="today-week-title" className="task-group-head">{t(messages, 'module.today.week')}</h2>
             <ul>
-              {day.week.map((entry) => {
+              {later.map((entry) => {
                 const label = dayLabel(entry.date, locale);
                 return (
                   <li key={entry.date}>

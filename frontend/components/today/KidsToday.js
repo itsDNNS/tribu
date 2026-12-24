@@ -118,7 +118,7 @@ function KidsRow({ item, task, timeLabel, ctx, onDone }) {
 // Today for children (Tribu 2.0, F5): only their own day, larger, their
 // stars and a way to suggest something. Ticking off cheers them on.
 export default function KidsToday({
-  day, tasksById, toggleTask, canComplete, name, now, locale, timeFormat, messages,
+  day, placeholder, tasksById, toggleTask, canComplete, name, now, locale, timeFormat, messages,
   showRewards, schoolPlans = [], onOpenRewards, onSuggest,
 }) {
   const [cheer, setCheer] = useState(null);
@@ -189,7 +189,7 @@ export default function KidsToday({
                 />
               ))}
             </ol>
-          ) : (
+          ) : placeholder || (
             <p className="kids-empty">{t(messages, 'module.kids.empty')}</p>
           )}
         </section>

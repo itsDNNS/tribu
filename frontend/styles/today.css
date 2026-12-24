@@ -36,6 +36,16 @@
   letter-spacing: -0.01em;
   color: var(--color-text);
 }
+/* What is needed most often: whose day, the lists and the notes. */
+.today-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.today-bar .person-filter { min-width: 0; }
+.today-quick { justify-content: center; gap: 6px; }
+.today-quick svg { flex: none; color: var(--color-accent); }
+.today-quick:hover:not(:disabled) { background: var(--color-surface-hover); }
+.today-quick:disabled { color: var(--color-text-muted); cursor: default; }
+.today-quick:disabled svg { color: inherit; }
+.today-quick[aria-expanded='true'] { border-color: var(--color-accent-fill); background: var(--color-accent-soft); }
+
 .today-head p {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
@@ -77,11 +87,15 @@
     font-weight: var(--type-display-weight);
   }
 }
-/* The phone header already greets and has search and alerts; the date
-   becomes the page title there. */
+/* The phone header greets and shows the date; here both stay for screen
+   readers. Children see the date as their page title. */
 @media (max-width: 768px) {
   .today-head-actions { display: none; }
-  .today-head h1 {
+  .today-page:not(.kids-today),
+  .today-main,
+  .today-side { gap: var(--space-4); }
+  .today-head h1,
+  .today-page:not(.kids-today) .today-head {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -97,6 +111,8 @@
     font-weight: var(--type-title-l-weight);
     letter-spacing: -0.01em;
   }
+  .today-bar .today-quick { flex: 1; }
+  .today-side :is(.dashboard-card-link, .rewards-widget-pending) { min-height: 44px; }
 }
 
 .today-section-title {
@@ -112,7 +128,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.today-count { font-variant-numeric: tabular-nums; letter-spacing: 0; opacity: 0.8; }
 
 .today-list {
   list-style: none;
@@ -125,6 +140,7 @@
 }
 
 .today-row {
+  position: relative;
   display: grid;
   grid-template-columns: 64px 24px minmax(0, 1fr) auto;
   align-items: center;
@@ -142,7 +158,6 @@
   font-variant-numeric: tabular-nums;
 }
 .today-row-time small { color: var(--color-text-muted); font-weight: 400; font-size: inherit; }
-.today-row-time.overdue { color: var(--color-warning); }
 .today-row-mark {
   display: grid;
   place-items: center;
@@ -170,18 +185,11 @@
   overflow-wrap: anywhere;
 }
 .today-row.done .today-row-title { color: var(--color-text-muted); text-decoration: line-through; }
-.today-row-waiting {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--type-body-small-size);
-  line-height: var(--type-body-small-line);
-  color: var(--color-text-muted);
-}
-.today-row-waiting svg { color: var(--color-warning); flex: none; }
 .today-row.past .today-row-title,
 .today-row.past .today-row-time { color: var(--color-text-muted); }
 .today-row .task-row-check:disabled { cursor: default; opacity: 0.6; }
+
+.today-page .task-row { padding-right: var(--space-3); }
 
 .today-people { display: inline-flex; align-items: center; }
 .today-people > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--color-surface); border-radius: 50%; }
@@ -198,11 +206,11 @@
   grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-3);
-  min-height: 28px;
+  min-height: 30px;
   padding: 0 var(--space-4);
   background: var(--color-accent-soft);
 }
-.today-now .today-row-time { color: var(--color-accent); }
+.today-now .today-row-time { color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text)); }
 .today-now-line {
   position: relative;
   height: 2px;
@@ -219,29 +227,6 @@
   border-radius: 50%;
   background: var(--color-accent);
 }
-
-.today-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--space-4);
-  border: 1px dashed var(--color-line);
-  border-radius: var(--radius-card);
-  color: var(--color-text-muted);
-  font-size: var(--type-body-size);
-  text-align: center;
-}
-
-.today-overdue summary {
-  min-height: 44px;
-  margin: 0;
-  color: var(--color-warning);
-  cursor: pointer;
-  list-style: none;
-}
-.today-overdue summary::-webkit-details-marker { display: none; }
-.today-overdue summary svg { margin-left: auto; transition: transform var(--motion-standard) ease-out; }
-.today-overdue[open] summary svg { transform: rotate(180deg); }
 
 .today-hints { display: grid; gap: var(--space-2); }
 .today-hint {
@@ -311,7 +296,7 @@
 .today-inbox-actions button {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
@@ -379,9 +364,16 @@
 [data-dashboard-density="compact"] .today-side { gap: var(--space-4); }
 [data-dashboard-density="compact"] .today-row { min-height: 44px; padding-block: var(--space-1); }
 [data-dashboard-density="compact"] .today-week-day { min-height: 40px; padding-block: var(--space-2); }
+@media (max-width: 768px) {
+  .today-row { min-height: 52px; padding-block: 5px; }
+  .today-row-main { padding-block: var(--space-1); }
+  [data-dashboard-density="compact"] :is(.today-page, .today-main, .today-side) { gap: var(--space-3); }
+}
 
 /* Loading placeholder (AppShell). */
-.today-skeleton-chips { height: 44px; width: min(100%, 420px); border-radius: var(--radius-pill); }
+.today-skeleton-bar { height: 44px; }
+.today-skeleton-head { height: 53px; }
+@media (min-width: 1100px) { .today-skeleton-head { grid-column: 1 / -1; } }
 .today-list .today-row .skeleton-text { grid-column: 1 / -1; margin: 0; width: 70%; }
 
 /* Today for children (Tribu 2.0, F5): their own day, larger and friendlier,

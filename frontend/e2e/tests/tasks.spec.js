@@ -1,6 +1,6 @@
 const { test, expect } = require('../helpers/fixtures');
 const { getFamilyId, seedTask, completeTask } = require('../helpers/api-setup');
-const { navigateTo } = require('../helpers/navigation');
+const { navigateTo, showAllUpcomingTasks } = require('../helpers/navigation');
 
 // The undo window (hooks/useTasks.js) before a completion or deletion is sent.
 const UNDO_WINDOW_MS = 10000;
@@ -46,6 +46,7 @@ test.describe('Tasks', () => {
 
     await openTasks(page, 'Whenever');
     await expect(page.getByRole('region', { name: 'Overdue' }).getByText('Was due yesterday')).toBeVisible({ timeout: 10000 });
+    await showAllUpcomingTasks(page);
     await expect(page.getByRole('region', { name: 'Upcoming' }).getByText('Due in three days')).toBeVisible();
     await expect(page.getByRole('region', { name: 'No date' }).getByText('Whenever')).toBeVisible();
     await expect(page.getByText('Finished already')).toHaveCount(0);

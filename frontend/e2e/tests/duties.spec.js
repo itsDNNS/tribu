@@ -1,5 +1,5 @@
 const { test, expect } = require('../helpers/fixtures');
-const { navigateTo } = require('../helpers/navigation');
+const { navigateTo, showAllUpcomingTasks } = require('../helpers/navigation');
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -35,6 +35,7 @@ test.describe('Weekly duties', () => {
     const todayTask = page.getByRole('region', { name: 'Today' }).locator('.task-row-shell', { hasText: 'Water the plants' });
     await expect(todayTask).toHaveCount(1, { timeout: 10000 });
     await expect(todayTask).toContainText('Weekly duty');
+    await showAllUpcomingTasks(page);
     await expect(page.locator('.task-row-shell', { hasText: 'Water the plants' })).toHaveCount(7);
 
     await openDuties(page);
@@ -42,6 +43,7 @@ test.describe('Weekly duties', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Skip this date' }).click();
     await expect(todayEntry).toContainText('Skipped');
     await navigateTo(page, 'Tasks');
+    await showAllUpcomingTasks(page);
     await expect(page.locator('.task-row-shell', { hasText: 'Water the plants' })).toHaveCount(6, { timeout: 10000 });
     await expect(todayTask).toHaveCount(0);
 

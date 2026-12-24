@@ -53,7 +53,7 @@ test.describe('Today', () => {
     await expect(page.getByPlaceholder(/Search|suchen/i)).toBeFocused();
   });
 
-  test('shows the day, the week ahead and folds overdue tasks', async ({ authedPage: page, apiCtx }) => {
+  test('shows overdue tasks first, then the day, tomorrow and the week ahead', async ({ authedPage: page, apiCtx }) => {
     const familyId = await getFamilyId(apiCtx);
     const today = localIsoDaysFromToday(0, 0, 0).slice(0, 10);
     await seedTask(apiCtx, familyId, { title: 'E2E today task', due_date: `${today}T00:00:00`, due_is_date: true });
@@ -62,6 +62,7 @@ test.describe('Today', () => {
       title: 'E2E all-day event', starts_at: `${today}T00:00:00`, ends_at: `${localIsoDaysFromToday(1, 0, 0)}`, all_day: true,
     });
     await seedCalendarEvent(apiCtx, familyId, { title: 'E2E tomorrow event', starts_at: localIsoDaysFromToday(1, 9, 0) });
+    await seedCalendarEvent(apiCtx, familyId, { title: 'E2E later event', starts_at: localIsoDaysFromToday(3, 9, 0) });
     await seedMealPlan(apiCtx, familyId, { plan_date: today, meal_name: 'E2E pasta', slot: 'noon' });
 
     await page.reload();
@@ -74,16 +75,18 @@ test.describe('Today', () => {
     await expect(day).not.toContainText('E2E overdue task');
     await expect(day).not.toContainText('E2E tomorrow event');
 
+    const tomorrow = page.getByRole('region', { name: /^Tomorrow, / });
+    await expect(tomorrow.locator('.today-row', { hasText: 'E2E tomorrow event' })).toContainText(/0?9:00/);
     const week = page.getByRole('region', { name: 'This week' });
-    await expect(week).toContainText('E2E tomorrow event');
-    await expect(week.locator('.today-week-item', { hasText: 'E2E tomorrow event' })).toContainText(/0?9:00/);
+    await expect(week.locator('.today-week-item', { hasText: 'E2E later event' })).toContainText(/0?9:00/);
+    await expect(week).not.toContainText('E2E tomorrow event');
 
-    const overdue = page.locator('.today-overdue');
-    await expect(overdue.getByText('E2E overdue task')).toBeHidden();
-    await overdue.getByText('Still open').click();
+    const overdue = page.getByRole('region', { name: 'Overdue' });
     await expect(overdue.getByText('E2E overdue task')).toBeVisible();
+    await expect(overdue.locator('.task-row-due')).toContainText('Since');
+    expect((await overdue.boundingBox()).y).toBeLessThan((await day.boundingBox()).y);
 
-    await week.getByRole('button', { name: /E2E tomorrow event/ }).click();
+    await week.getByRole('button', { name: /E2E later event/ }).click();
     await expect(page.locator('.tc-calendar-grid, .ui-month-grid, .ui-day-strip').first()).toBeVisible({ timeout: 10000 });
   });
 
@@ -170,12 +173,14 @@ test.describe('Today', () => {
     expect(res.ok()).toBeTruthy();
     await page.reload();
 
-    const hint = page.getByRole('region', { name: 'Inbox' });
-    await expect(hint).toContainText('1 quick note open', { timeout: 10000 });
-    await hint.getByRole('button', { name: /Review/ }).click();
-    await expect(hint).toContainText('Buy apples from market');
-    await hint.getByRole('button', { name: 'Shopping', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Inbox' })).toHaveCount(0, { timeout: 10000 });
+    const notes = page.getByRole('button', { name: /^Notes/ });
+    await expect(notes).toHaveText('Notes 1', { timeout: 10000 });
+    await notes.click();
+    const list = page.getByRole('region', { name: 'Notes' });
+    await expect(list).toContainText('Buy apples from market');
+    await list.getByRole('button', { name: 'Shopping', exact: true }).click();
+    await expect(list).toHaveCount(0, { timeout: 10000 });
+    await expect(notes).toBeDisabled();
   });
 
   test('keeps the timeline readable in all themes', async ({ authedPage: page, apiCtx }) => {

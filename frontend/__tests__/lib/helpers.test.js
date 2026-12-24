@@ -54,6 +54,14 @@ describe('prettyDate', () => {
     expect(typeof result).toBe('string');
     expect(result.length).toBeGreaterThan(3);
   });
+
+  it.each([
+    ['de', 'So., 15.03.'],
+    ['fr', 'dim. 15/03'],
+    ['en', 'Sun, 03/15'],
+  ])('writes the date as %s readers do', (lang, expected) => {
+    expect(prettyDate('2026-03-15T10:30:00', lang)).toContain(expected);
+  });
 });
 
 describe('errorText', () => {

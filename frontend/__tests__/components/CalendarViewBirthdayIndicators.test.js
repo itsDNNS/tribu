@@ -67,6 +67,29 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByRole('option', { name: '🏊 Schwimmen' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Swimming/ })).not.toBeInTheDocument();
   });
+  it('names overlaps between events and offers actions apart from the details', () => {
+    render(<Harness initialEvents={[event, { ...event, id: 2, title: 'Dentist', starts_at: '2026-05-04T14:30:00', ends_at: '2026-05-04T16:00:00' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+    const day = document.querySelector('.ui-agenda-day');
+    expect(day.textContent.indexOf('Overlap from 14:30 to 15:00')).toBeGreaterThan(day.textContent.indexOf('Piano lesson'));
+    // The time belongs to the button that opens the details.
+    fireEvent.click(within(day).getByText('14:00'));
+    expect(screen.getByRole('dialog', { name: 'A family moment' })).toHaveTextContent('Piano lesson');
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+
+    fireEvent.click(within(day).getByRole('button', { name: 'Options for: Piano lesson' }));
+    const sheet = screen.getByRole('dialog', { name: 'Piano lesson' });
+    expect(within(sheet).getByRole('button', { name: 'Duplicate event' })).toBeVisible();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Edit' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByDisplayValue('Piano lesson')).toBeVisible();
+  });
+  it('gives children the details but no actions', () => {
+    render(<Harness isChild />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+    expect(screen.getByRole('button', { name: /Piano lesson/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Options for/ })).not.toBeInTheDocument();
+  });
   it('filters the calendar by member and restores all events when toggled off', () => {
     render(<Harness initialEvents={[event,{...event,id:2,title:'Sam appointment',assigned_to:[2]}]} />);
     fireEvent.click(screen.getByRole('button',{name:'Sam',exact:true}));

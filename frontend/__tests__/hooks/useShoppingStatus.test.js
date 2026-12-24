@@ -785,3 +785,27 @@ test('a demo deletion that waited while another list opened updates the list it 
   expect(next.find((list) => list.id === 10)).toEqual(expect.objectContaining({ item_count: 0, items: [] }));
   expect(next.find((list) => list.id === 20)).toEqual(expect.objectContaining({ item_count: 1 }));
 });
+
+test.each([
+  ['answers with an error', () => Promise.resolve({ ok: false, data: null })],
+  ['has no network', () => Promise.reject(new TypeError('Failed to fetch'))],
+])('a list whose articles request %s is not an empty list, and loads again', async (_name, answer) => {
+  api.apiGetShoppingItems.mockImplementationOnce(answer);
+  const { result } = renderHook(() => useShopping());
+  expect(result.current.itemsState).toBe('loading');
+  await waitFor(() => expect(result.current.itemsState).toBe('failed'));
+
+  await act(() => result.current.reloadItems());
+  expect(result.current.itemsState).toBe('ready');
+  expect(result.current.items).toHaveLength(1);
+
+  // Once the articles are there, a failed refresh keeps them.
+  api.apiGetShoppingItems.mockImplementationOnce(answer);
+  await act(() => result.current.reloadItems());
+  expect(result.current.itemsState).toBe('ready');
+
+  act(() => result.current.setActiveListId(20));
+  expect(result.current.itemsState).toBe('loading');
+  await waitFor(() => expect(result.current.itemsState).toBe('ready'));
+  expect(result.current.items).toHaveLength(0);
+});

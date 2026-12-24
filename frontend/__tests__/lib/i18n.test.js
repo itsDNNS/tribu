@@ -379,16 +379,16 @@ describe('t()', () => {
 describe('tc() counted texts (#539)', () => {
   it('picks the singular for one and the plain text otherwise', () => {
     const en = buildMessages('en');
-    expect(tc(en, 'module.dashboard.quick_capture_inbox_count', 1)).toBe('1 quick note open');
-    expect(tc(en, 'module.dashboard.quick_capture_inbox_count', 3)).toBe('3 quick notes open');
+    expect(tc(en, 'module.tasks.more', 1)).toBe('1 more task');
+    expect(tc(en, 'module.tasks.more', 3)).toBe('3 more tasks');
     const de = buildMessages('de');
     expect(tc(de, 'module.today.shopping_hint', 1)).toBe('1 Ding auf der Einkaufsliste');
     expect(tc(de, 'module.today.shopping_hint', 12)).toBe('12 Dinge auf der Einkaufsliste');
   });
 
   it('uses the forms of the language, never English ones', () => {
-    // Polish words this count neutrally and has no key_one: no "1 quick note".
-    expect(tc(buildMessages('pl'), 'module.dashboard.quick_capture_inbox_count', 1)).toBe('Otwarte szybkie notatki: 1');
+    // Polish words this count neutrally and has no key_one: no "1 more task".
+    expect(tc(buildMessages('pl'), 'module.tasks.more', 1)).toBe('Więcej zadań: 1');
     // Czech: 1 den, 2–4 dny, 5+ dní.
     const cs = buildMessages('cs');
     expect(tc(cs, 'display.stage.in_days', 1)).toBe('za 1 den');
@@ -412,7 +412,7 @@ describe('tc() counted texts (#539)', () => {
       'family.open_tasks',
       'family.gift_ideas',
       'module.calendar.import_success',
-      'module.dashboard.quick_capture_inbox_count',
+      'module.tasks.more',
       'module.meal_plans.ingredients_summary',
       'module.meal_plans.week_ingredients_count',
       'module.recipes.ingredients_summary',

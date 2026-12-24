@@ -70,7 +70,7 @@ for (const width of [320, 390, 1024, 1440]) {
     } else {
       await page.locator('.sidebar .nav-item').filter({hasText:'Heute'}).click();
     }
-    await expect(page.locator('.today-main')).toHaveCSS('row-gap','16px');
+    await expect(page.locator('.today-main')).toHaveCSS('row-gap', width <= 768 ? '12px' : '16px');
     await expect(page.locator('.app-header-badge')).toHaveCount(0);
   });
 }

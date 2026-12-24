@@ -193,16 +193,38 @@ describe('AppShell mobile bottom navigation', () => {
     expect(within(pages).getByRole('button', { name: /Tasks/ })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(within(pages).getByRole('button', { name: /Shopping/ }));
     expect(setActiveView).toHaveBeenCalledWith('shopping');
-    expect(screen.getByText('Lists', { selector: '.app-header-title' })).toBeInTheDocument();
+    expect(screen.getByText('Lists', { selector: '.app-header-title strong' })).toBeInTheDocument();
   });
 
-  it('greets on Today and names the group elsewhere', () => {
-    mockAppState = baseState();
+  it.each([
+    ['en', 'Thu, December 24'],
+    ['de', 'Do., 24. Dezember'],
+  ])('greets above the date on Today and names the group elsewhere (%s)', (lang, date) => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 24, 18, 36) });
+    try {
+      mockAppState = baseState({ lang });
+      const { rerender } = render(<AppShell />);
+      const header = document.querySelector('.app-header-title');
+      expect(header.querySelector('small')).toHaveTextContent(/^Good evening, Dennis$/);
+      expect(header.querySelector('strong')).toHaveTextContent(date);
+      mockAppState = { ...mockAppState, activeView: 'rewards' };
+      rerender(<AppShell />);
+      expect(header).toHaveTextContent(/^Family$/);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('marks a demo in the header and explains it behind the avatar', () => {
+    mockAppState = baseState({ demoMode: true, messages: { ...messages, demo_label: 'Demo', demo_banner: 'Nothing is saved' } });
     const { rerender } = render(<AppShell />);
-    expect(document.querySelector('.app-header-title')).toHaveTextContent(/^Good (morning|afternoon|evening), Dennis$/);
-    mockAppState = { ...mockAppState, activeView: 'rewards' };
+    expect(document.querySelector('.app-header-demo')).toHaveTextContent('DemoNothing is saved');
+    fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
+    expect(within(screen.getByRole('dialog')).getByText('Nothing is saved')).toBeInTheDocument();
+
+    mockAppState = { ...mockAppState, isMobile: false };
     rerender(<AppShell />);
-    expect(document.querySelector('.app-header-title')).toHaveTextContent('Family');
+    expect(document.querySelector('.app-header > .app-header-demo')).toHaveTextContent('DemoNothing is saved');
   });
 
   it('carries the shopping count on Lists and caps it', () => {

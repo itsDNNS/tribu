@@ -13,6 +13,8 @@ import { getTheme, isKnownTheme, lastThemeFor, listThemes, rememberTheme, themeS
 
 export const DEFAULT_NAV_ORDER = ['dashboard', 'calendar', 'weekly_plan', 'shopping', 'tasks', 'duties', 'activity', 'templates', 'meal_plans', 'school_timetables', 'recipes', 'family', 'rewards', 'gifts', 'contacts', 'notifications', 'settings', 'admin'];
 
+const LISTS_LOADING = { tasks: 'loading', shoppingLists: 'loading', quickCaptureInbox: 'loading' };
+
 const AppContext = createContext(null);
 
 function storedTheme() {
@@ -63,6 +65,7 @@ export function AppProvider({ children }) {
   const [mealPlans, setMealPlans] = useState([]);
   const [activity, setActivity] = useState([]);
   const [quickCaptureInbox, setQuickCaptureInbox] = useState([]);
+  const [loadState, setLoadState] = useState({});
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   useNotificationExpiry(notifications, setNotifications, setUnreadCount);
@@ -171,25 +174,34 @@ export function AppProvider({ children }) {
     if (ok && String(activeFamilyRef.current) === String(fid)) setBirthdays(data);
   }, []);
 
-  const loadTasks = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetTasks(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setTasks(data);
+  // A failed first load is remembered, so its view offers a retry instead of
+  // an empty list. Once something is there, a failed refresh keeps it.
+  const loadList = useCallback(async (key, fid, request, apply) => {
+    const { ok, data } = await request.catch(() => ({ ok: false }));
+    if (String(activeFamilyRef.current) !== String(fid)) return;
+    if (ok) apply(data);
+    setLoadState((current) => ({ ...current, [key]: ok || current[key] === 'ready' ? 'ready' : 'failed' }));
   }, []);
 
-  const loadShoppingLists = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetShoppingLists(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setShoppingLists(data);
-  }, []);
+  const loadTasks = useCallback((fid) => (
+    loadList('tasks', fid, api.apiGetTasks(fid), setTasks)
+  ), [loadList]);
+
+  const loadShoppingLists = useCallback((fid) => (
+    loadList('shoppingLists', fid, api.apiGetShoppingLists(fid), setShoppingLists)
+  ), [loadList]);
 
   const loadActivity = useCallback(async (fid) => {
     const { ok, data } = await api.apiGetActivity(fid, 10, 0);
     if (ok && String(activeFamilyRef.current) === String(fid)) setActivity(Array.isArray(data?.items) ? data.items : []);
   }, []);
 
-  const loadQuickCaptureInbox = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetQuickCaptureInbox(fid, 10, 0);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []);
-  }, []);
+  const loadQuickCaptureInbox = useCallback((fid) => loadList(
+    'quickCaptureInbox',
+    fid,
+    api.apiGetQuickCaptureInbox(fid, 50, 0),
+    (data) => setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []),
+  ), [loadList]);
 
   const loadNotifications = useCallback(async () => {
     const { ok, data: loaded } = await api.apiGetNotifications(50, 0);
@@ -281,6 +293,7 @@ export function AppProvider({ children }) {
 
   const switchFamily = useCallback(async (fid) => {
     setLoading(true);
+    setLoadState(LISTS_LOADING);
     activeFamilyRef.current = fid;
     setFamilyId(fid);
     setEvents([]);
@@ -300,6 +313,7 @@ export function AppProvider({ children }) {
   }, [families, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
 
   const loadFamilyDataInBackground = useCallback((fid) => {
+    setLoadState(LISTS_LOADING);
     void Promise.allSettled([
       loadDashboard(fid),
       loadEvents(fid, rangeEventsVersionRef.current),
@@ -320,6 +334,7 @@ export function AppProvider({ children }) {
   const enterDemo = useCallback(() => {
     const demo = buildDemoData(lang);
     setDemoMode(true);
+    setLoadState({});
     setMe(demo.me);
     setFamilies(demo.families);
     setFamilyId(String(demo.families[0].family_id));
@@ -641,6 +656,7 @@ export function AppProvider({ children }) {
     mealPlans, setMealPlans,
     activity, setActivity,
     quickCaptureInbox, setQuickCaptureInbox,
+    loadState,
     notifications, setNotifications,
     unreadCount, setUnreadCount,
     lastEventIdRef,

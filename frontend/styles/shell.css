@@ -21,6 +21,37 @@
   text-overflow: ellipsis;
   transition: font-size var(--motion-standard) ease-out;
 }
+.app-header-title strong { font-weight: inherit; }
+.app-header-title small {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--type-label-size);
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.app-header-title small > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.app-header-demo {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  margin-left: 9px;
+  padding: 0 7px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.account-sheet .account-sheet-demo {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--type-body-small-size);
+}
 .app-header-search {
   display: inline-flex;
   align-items: center;
@@ -91,7 +122,6 @@
    It reaches the page edges, whatever padding the page has. */
 @media (max-width: 768px) {
   .app-shell .main-content { --page-top: 12px; --page-x: 16px; }
-  .app-shell:has(.shop-page) .main-content { --page-top: 15px; --page-x: 15px; }
   /* Scrolling to a field or row keeps it clear of the header and tab bar. */
   html {
     scroll-padding-top: 72px;
@@ -115,6 +145,7 @@
   }
   .app-header.scrolled .app-header-title { font-size: var(--type-title-s-size); }
   .app-header-title { display: block; flex: 1; }
+  .app-header-title small + strong { font-size: min(1em, 4.7vw); }
   .app-header-search {
     width: 44px;
     margin: 0;
@@ -126,6 +157,11 @@
   }
   .app-header-search-text,
   .app-header-search kbd { display: none; }
+}
+
+/* These views have their own bar right below the area's pages. */
+@media (max-width: 768px) {
+  .app-shell:has(.shop-page, .tc-page, .tasks-v2:not(.duties-page)) .app-subnav { margin-bottom: 10px; }
 }
 
 /* The pages of the open area, on phones. */
@@ -160,15 +196,9 @@
   color: var(--color-text);
 }
 .app-subnav-count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-fill);
-  color: var(--color-text-on-accent);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The account menu opens below the avatar on wide screens. */
@@ -184,22 +214,10 @@
 /* Shopping on phones keeps the tab bar; its dock sits right above it and
    the page leaves room for both. */
 @media (max-width: 768px) {
-  .app-shell .shop-page .shop-mobile-dock {
-    bottom: calc(66px + env(safe-area-inset-bottom));
-    padding-bottom: 11px;
-  }
   .app-shell:has(.shop-page:not(.shopping-trip)) .main-content {
     padding-bottom: calc(66px + env(safe-area-inset-bottom));
   }
   .app-shell .shop-page:not(.shopping-trip) { padding-bottom: 80px; }
-}
-
-/* Very narrow phones: the dock's count, catalogue, shopping and menu fit. */
-@media (max-width: 360px) {
-  .app-shell .shop-page .shop-mobile-dock { gap: 6px; padding-inline: 10px; }
-  .app-shell .shop-page .shop-mobile-dock .btn { padding: 0 10px; }
-  .app-shell .shop-page .shop-dock-count { font-size: 0; gap: 4px; }
-  .app-shell .shop-page .shop-dock-count strong { font-size: 17px; }
 }
 
 /* The global "+" on wide screens; phones have it in the tab bar. */

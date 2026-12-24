@@ -1,7 +1,7 @@
 const { test, expect } = require('../helpers/fixtures');
 const { navigateTo } = require('../helpers/navigation');
 
-test('settings preferences persist for a real account and all eleven sections open', async ({ authedPage: page }) => {
+test('settings preferences persist for a real account and all eleven sections open', async ({ authedPage: page, isMobile }) => {
   await navigateTo(page, 'Settings');
   await page.getByRole('switch', { name: 'Compact view', exact: true }).click();
   await page.getByRole('switch', { name: 'Notification badge', exact: true }).click();
@@ -19,14 +19,14 @@ test('settings preferences persist for a real account and all eleven sections op
   await page.locator('.ms-grid select').nth(1).selectOption('en');
 
   await navigateTo(page, 'Dashboard');
-  await expect(page.locator('.today-main')).toHaveCSS('row-gap', '16px');
+  await expect(page.locator('.today-main')).toHaveCSS('row-gap', isMobile ? '12px' : '16px');
   await navigateTo(page, 'Calendar');
   await expect(page.locator('.tc-calendar-grid, .ui-day-strip').first()).toBeVisible();
   const compact = await page.locator('.calendar-page').getAttribute('data-density') === 'compact';
   if (compact) {
-    // Phones open on the week strip; the month opens from its toggle.
+    // Phones open on the week strip; the month opens from its name.
     await expect(page.locator('.ui-day-strip button').first()).toHaveAttribute('aria-label', /^Sunday,/);
-    await page.getByRole('button', { name: 'Month', exact: true }).click();
+    await page.getByRole('button', { name: /^Month, / }).click();
     await expect(page.locator('.ui-weekday').first()).toHaveText('Sun');
     await expect(page.locator('[data-date]').first()).toHaveAttribute('aria-label', /^Sunday,/);
   } else {
@@ -57,5 +57,5 @@ test('settings preferences persist for a real account and all eleven sections op
   await expect(page.getByRole('switch', { name: 'Compact view', exact: true })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: 'Notification badge', exact: true })).toBeChecked();
   await navigateTo(page, 'Dashboard');
-  await expect(page.locator('.today-main')).toHaveCSS('row-gap', '24px');
+  await expect(page.locator('.today-main')).toHaveCSS('row-gap', isMobile ? '16px' : '24px');
 });

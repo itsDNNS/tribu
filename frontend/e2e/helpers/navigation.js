@@ -39,4 +39,11 @@ async function navigateTo(page, viewName) {
   await page.locator('#main-content [role="status"][aria-busy="true"]').waitFor({ state: 'detached', timeout: 15000 });
 }
 
-module.exports = { navigateTo };
+// Phones show four upcoming tasks before "more".
+async function showAllUpcomingTasks(page) {
+  await page.getByRole('region', { name: 'Upcoming' }).waitFor();
+  const more = page.locator('.task-group-more[aria-expanded=false]');
+  if (await more.count()) await more.click();
+}
+
+module.exports = { navigateTo, showAllUpcomingTasks };

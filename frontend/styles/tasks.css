@@ -64,6 +64,22 @@
   background: var(--color-accent-soft);
   color: var(--color-text);
 }
+/* On phones one chip opens the device's own picker; the select covers it. */
+.person-filter-picker {
+  position: relative;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--color-text);
+}
+.person-filter-picker select {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.person-filter-picker:focus-within { outline: 2px solid var(--color-accent-fill); outline-offset: 2px; }
 .tasks-filters {
   display: flex;
   flex-wrap: wrap;
@@ -94,12 +110,28 @@
   text-align: left;
 }
 button.task-group-head { min-height: 44px; cursor: pointer; }
-.task-group-overdue .task-group-head { color: var(--color-warning); }
-.task-group-count {
-  font-variant-numeric: tabular-nums;
+:is(.tasks-v2:not(.duties-page), .today-page) :is(.task-group, .today-day) { gap: 0; }
+:is(.tasks-v2:not(.duties-page), .today-page) .task-group-head {
+  min-height: 30px;
+  gap: 6px;
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
   letter-spacing: 0;
-  opacity: 0.8;
+  text-transform: none;
 }
+:is(.tasks-v2:not(.duties-page), .today-page) button.task-group-head { min-height: 44px; }
+.task-group-count { color: var(--color-text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+/* What is overdue is the one group with a color of its own. */
+.task-group-overdue {
+  --task-surface: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+  --overdue-ink: color-mix(in srgb, var(--color-warning) 82%, var(--color-text));
+}
+.task-group-overdue .task-group-head > span:first-child,
+.task-row-due.overdue { color: var(--overdue-ink); }
+.task-group-overdue .task-list { border-color: color-mix(in srgb, var(--color-warning) 38%, var(--color-line)); }
+.task-group-overdue .task-row-title { font-weight: 650; }
 .task-group-head svg { margin-left: auto; transition: transform var(--motion-standard) ease-out; }
 .task-group-head svg.open { transform: rotate(180deg); }
 
@@ -117,7 +149,24 @@ button.task-group-head { min-height: 44px; cursor: pointer; }
   position: relative;
   background: var(--color-surface-raised);
 }
-.task-row-shell + .task-row-shell { border-top: 1px solid var(--color-line); }
+.task-list > li + li { border-top: 1px solid var(--color-line); }
+.task-group-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 21px 0 52px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--type-body-small-size);
+  text-align: left;
+  cursor: pointer;
+}
+.task-group-more:hover { background: var(--color-surface-hover); }
+.task-group-more svg.open { transform: rotate(180deg); }
 
 .task-row-swipe {
   position: absolute;
@@ -143,10 +192,9 @@ button.task-group-head { min-height: 44px; cursor: pointer; }
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
   min-height: 56px;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  background: var(--color-surface);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-4);
+  background: var(--task-surface, var(--color-surface));
   touch-action: pan-y;
   transition: transform var(--motion-standard) ease-out;
 }
@@ -180,7 +228,7 @@ button.task-group-head { min-height: 44px; cursor: pointer; }
   min-width: 0;
   display: grid;
   gap: 2px;
-  padding: var(--space-1) 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
   border: 0;
   background: none;
   color: inherit;
@@ -188,6 +236,15 @@ button.task-group-head { min-height: 44px; cursor: pointer; }
   text-align: left;
 }
 button.task-row-main { cursor: pointer; }
+/* The whole row opens it; what does something else lies above. */
+button.task-row-main::after,
+.today-row-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+:is(.task-row, .today-row) > .task-row-check,
+.task-row-more { z-index: 1; }
 .task-row-title {
   font-size: var(--type-body-size);
   line-height: 1.35;
@@ -201,9 +258,9 @@ button.task-row-main { cursor: pointer; }
 .task-row-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--type-body-small-size);
-  line-height: var(--type-body-small-line);
+  gap: 2px var(--space-3);
+  font-size: var(--type-label-size);
+  line-height: 18px;
   color: var(--color-text-muted);
 }
 .task-row-meta > span {
@@ -212,11 +269,12 @@ button.task-row-main { cursor: pointer; }
   gap: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
-.task-row-due.overdue { color: var(--color-warning); font-weight: 600; }
+.task-row-due.overdue { flex-basis: 100%; font-weight: 700; }
 .task-row-flag { color: var(--color-danger); font-weight: 600; }
 .task-row-waiting svg { color: var(--color-warning); }
 
 .task-row-more {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -236,7 +294,9 @@ button.task-row-main { cursor: pointer; }
   .task-row:focus-within .task-row-more { opacity: 1; }
 }
 
-.tasks-v2 .tasks-empty {
+.tasks-v2 .tasks-empty,
+.today-empty,
+.list-notice {
   display: grid;
   justify-items: center;
   gap: var(--space-3);
@@ -285,9 +345,17 @@ button.task-row-main { cursor: pointer; }
   .task-row, .task-group-head svg { transition: none; }
 }
 
+@media (max-width: 768px) {
+  .tasks-filters { gap: 7px; }
+  .tasks-filters .tasks-priority-chip { gap: 6px; padding: 0 10px; color: var(--color-text); }
+  .tasks-filters .tasks-new-btn { flex: 1; justify-content: center; gap: 6px; padding: 0 6px; }
+  .tasks-v2 > .tasks-duties-btn { margin-left: 0; justify-content: center; }
+}
+
 /* Weekly duties (discussion #586): the week with who does what, and the duties. */
-.tasks-duties-btn {
-  margin-left: auto;
+.tasks-duties-btn { margin-left: auto; }
+.tasks-duties-btn,
+.today-quick {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

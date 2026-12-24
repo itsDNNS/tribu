@@ -20,7 +20,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import MemberAvatar from './MemberAvatar';
+import PersonFilter from './PersonFilter';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../lib/api';
 import { handOff } from '../lib/viewHandoff';
 import { startOfWeek, weekStartIndex } from '../lib/dates';
@@ -618,25 +618,15 @@ export default function WeeklyPlanView({
       </section>
     );
   };
-  const memberChips = members.length > 1 && (
-    <div className="person-filter" role="group" aria-label={t(messages, 'module.weekly_plan.filter_member')}>
-      {[{ key: '', label: t(messages, 'module.weekly_plan.filter_all_members') }, ...members.map((member) => ({
-        key: String(member.user_id || member.id),
-        label: (member.display_name || member.name || '').split(' ')[0],
-        member,
-      }))].map((filter) => (
-        <button
-          key={filter.key || 'all'}
-          type="button"
-          className={`person-filter-chip${selectedMemberId === filter.key ? ' active' : ''}`}
-          aria-pressed={selectedMemberId === filter.key}
-          onClick={() => setSelectedMemberId(filter.key)}
-        >
-          {filter.member && <MemberAvatar member={filter.member} index={members.indexOf(filter.member)} size={22} />}
-          {filter.label}
-        </button>
-      ))}
-    </div>
+  const memberChips = (
+    <PersonFilter
+      members={members}
+      value={selectedMemberId}
+      onChange={(id) => setSelectedMemberId(id || '')}
+      label={t(messages, 'module.weekly_plan.filter_member')}
+      allLabel={t(messages, 'module.weekly_plan.filter_all_members')}
+      messages={messages}
+    />
   );
 
   return (

@@ -33,8 +33,8 @@ async function catalog(page) {
     level: 1
   })).toBeVisible();
   if (await page.locator('.shop-rail').isVisible()) return page.locator('.shop-rail');
-  await page.getByRole('button', {
-    name: 'Artikelkatalog öffnen'
+  await page.locator('.shop-mobile-dock, .shop-board-tools').getByRole('button', {
+    name: /katalog/i
   }).click();
   return page.getByRole('dialog');
 }
@@ -169,15 +169,20 @@ test('department order is saved per list; text snapshot and display preference p
   }).click();
   await page.reload();
   await expect(page.locator('.shop-category-title').first()).toContainText('Kühlregal');
+  // Phones have one button that names the other view, wide screens a pair.
+  await page.getByRole('button', {
+    name: 'Kachelansicht',
+    exact: true
+  }).click();
+  await expect(page.locator('.shop-tile-grid').first()).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.shop-tile-grid').first()).toBeVisible();
   await page.getByRole('button', {
     name: 'Listenansicht',
     exact: true
   }).click();
   await page.reload();
-  await expect(page.getByRole('button', {
-    name: 'Listenansicht',
-    exact: true
-  })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.shop-line-list').first()).toBeVisible();
   await menu(page);
   await page.getByRole('dialog').getByRole('button', {
     name: 'Liste weitergeben',
@@ -222,7 +227,7 @@ for (const width of [320, 390, 768, 1024, 1448]) test(`visual shopping at ${widt
       style: 'nextjs-portal{display:none}'
     });
   }
-  await page.locator(width <= 680 ? '.shop-mobile-dock .shop-mode-button' : '.shop-list-extra .shop-mode-button').click();
+  await page.locator(width <= 768 ? '.shop-mobile-dock .shop-mode-button' : '.shop-list-extra .shop-mode-button').click();
   await expect(page.getByText('Einkaufsmodus', {
     exact: true
   })).toBeVisible();

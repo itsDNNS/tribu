@@ -91,43 +91,25 @@ export function WeekPresentation({ value, onChange, messages }) {
     </div>
   );
 }
-export function AgendaDay({
-  date,
-  locale,
-  messages,
-  count,
-  onAdd,
-  children,
-  condensed = false,
-}) {
+export function AgendaDay({ date, locale, messages, onAdd, children }) {
   return (
     <section className="ui-agenda-day" data-agenda-date={dateKey(date)}>
       <header className="ui-agenda-head">
-        <div>
-          {!condensed && (
-            <div className="ui-eyebrow">
-              {plannerText(messages, 'your_day')}
-            </div>
-          )}
-          <h3>
-            {date.toLocaleDateString(locale, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-          </h3>
-          {count != null && (
-            <p>{tc(messages, 'module.responsive.entries', count)}</p>
-          )}
-        </div>
+        <h3>
+          {date.toLocaleDateString(locale, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })}
+        </h3>
         {onAdd && (
           <button
-            className="tc-icon"
+            className="tc-icon bare"
             type="button"
             onClick={() => onAdd(date)}
             aria-label={`${t(messages, 'create_event')}: ${date.toLocaleDateString(locale)}`}
           >
-            <Plus size={19} />
+            <Plus size={20} />
           </button>
         )}
       </header>
@@ -135,6 +117,8 @@ export function AgendaDay({
     </section>
   );
 }
+// One event as a row: all of it opens the details, "⋮" has the actions.
+// The color dot only shows when it says something, a chosen color or people.
 export function EventCard({
   event,
   members,
@@ -142,6 +126,7 @@ export function EventCard({
   time,
   messages,
   onOpen,
+  onOptions,
 }) {
   const people = participants(event);
   const source = eventSourceMeta(event, messages);
@@ -150,57 +135,65 @@ export function EventCard({
       className="ui-event-card"
       style={calendarEventStyle(event, members)}
     >
-      <div className="ui-event-time">
-        <time>
-          {event.all_day ? t(messages, 'all_day') : time(event.starts_at)}
-        </time>
-        {!event.all_day && event.ends_at && (
-          <small>{time(event.ends_at)}</small>
-        )}
-      </div>
       <button
         className="ui-event-content"
         type="button"
         onClick={() => onOpen(event)}
       >
-        <strong>{event.title}</strong>
-        {event.location && (
-          <span className="ui-event-location">
-            <MapPin size={13} />
-            {event.location}
-          </span>
-        )}
-        {source && (
-          <span className="ui-event-location">
-            <source.Icon size={13} aria-hidden="true" />
-            {source.label}
-          </span>
-        )}
-        <span className="ui-event-people">
-          <span className="ui-avatars">
-            {people.slice(0, 3).map((member) => (
-              <MemberAvatar key={member.user_id} member={member} size={19} />
-            ))}
-          </span>
-          <span>{people.map((member) => member.display_name).join(', ')}</span>
+        <span className="ui-event-time">
+          <time>
+            {event.all_day ? t(messages, 'all_day') : time(event.starts_at)}
+          </time>
+          {!event.all_day && event.ends_at && (
+            <small>{time(event.ends_at)}</small>
+          )}
+        </span>
+        <span className="ui-event-copy">
+          <strong>
+            {(event.color || people.length > 0) && (
+              <span className="ui-event-dot" aria-hidden="true" />
+            )}
+            {event.title}
+          </strong>
+          {event.location && (
+            <span className="ui-event-location">
+              <MapPin size={13} aria-hidden="true" />
+              {event.location}
+            </span>
+          )}
+          {source && (
+            <span className="ui-event-location">
+              <source.Icon size={13} aria-hidden="true" />
+              {source.label}
+            </span>
+          )}
+          {people.length > 0 && (
+            <span className="ui-event-people">
+              <span className="ui-avatars" aria-hidden="true">
+                {people.slice(0, 3).map((member) => (
+                  <MemberAvatar key={member.user_id} member={member} size={19} />
+                ))}
+              </span>
+              <span>{people.map((member) => member.display_name).join(', ')}</span>
+            </span>
+          )}
         </span>
       </button>
-      <button
-        className="tc-icon bare ui-event-more"
-        type="button"
-        aria-label={`${plannerText(messages, 'event_options')}: ${event.title}`}
-        onClick={() => onOpen(event)}
-      >
-        <MoreVertical size={17} />
-      </button>
+      {onOptions && (
+        <button
+          className="tc-icon bare ui-event-more"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`${plannerText(messages, 'event_options')}: ${event.title}`}
+          onClick={() => onOptions(event)}
+        >
+          <MoreVertical size={18} />
+        </button>
+      )}
     </article>
   );
 }
-export function EmptyDay({ messages, onAdd, condensed = false }) {
-  if (condensed)
-    return (
-      <p className="ui-week-empty">{plannerText(messages, 'empty_hint')}</p>
-    );
+export function EmptyDay({ messages, onAdd }) {
   return (
     <div className="ui-agenda-empty">
       <CalendarDays size={24} />
