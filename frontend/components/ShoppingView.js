@@ -16,6 +16,7 @@ import ShoppingDialog from './shopping/ShoppingDialog';
 import ProductEditor from './shopping/ProductEditor';
 import ProductTile from './shopping/ProductTile';
 import OnceHint from './OnceHint';
+import ListPlaceholder from './ListPlaceholder';
 import { ShoppingTemplateForm, ShoppingTemplateCard } from './shopping/ShoppingTemplates';
 import { CATEGORIES, GroceryArt, catalogFor, categoryLabel, fold, parseProduct, productKey, groupShoppingItems } from './shopping/catalog';
 import CategoriesSheet from './shopping/CategoriesSheet';
@@ -47,12 +48,15 @@ export default function ShoppingView(props) {
     members = [],
     messages = {},
     isChild,
+    isMobile,
     demoMode,
     familyId,
     me,
     lang,
     setActiveView,
-    shoppingCategories = true
+    shoppingCategories = true,
+    loadState = {},
+    loadShoppingLists
   } = useApp();
   const sh = useShopping();
   const today = useCurrentMinute().toLocaleDateString('en-CA');
@@ -235,6 +239,11 @@ export default function ShoppingView(props) {
   const otherShopper = list?.shopper && Number(list.shopper.user_id) !== Number(me?.user_id)
     ? list.shopper.display_name?.split(' ')[0] || list.shopper.display_name
     : null;
+  // Phones show the list itself, without the board's head; shopping mode keeps it.
+  const compact = isMobile && !trip;
+  const loading = sh.shoppingLists.length ? sh.itemsState : loadState.shoppingLists;
+  const missing = loading === 'loading' || loading === 'failed';
+  const urgentCount = open.filter(i => i.priority === 'urgent').length;
   const pct = open.length + done.length ? Math.round(done.length / (open.length + done.length) * 100) : 0;
   const shown = urgent ? open.filter(i => i.priority === 'urgent') : open;
   // Without categories (#512) the list is one flat section.
@@ -332,6 +341,14 @@ export default function ShoppingView(props) {
     });
   }
   const canRemove = !isChild && !trip;
+  const views = [['tiles', tr("module.shopping.visual.kachelansicht"), Grid2X2], ['list', tr("module.shopping.visual.listenansicht"), List]];
+  const viewToggle = <div className="shop-view-toggle" role="group" aria-label={tr("module.shopping.visual.darstellung")}>{views.filter(([name]) => !compact || name !== prefs.layout).map(([name, label, Icon]) => <button key={compact ? 'switch' : name} className={prefs.layout === name ? 'active' : ''} aria-label={label} aria-pressed={compact ? undefined : prefs.layout === name} onClick={() => preference({
+      layout: name
+    })}><Icon className="icon sm" /></button>)}</div>;
+  const progress = <><span className="shop-progress-track" role="progressbar" aria-label={tr("module.shopping.visual.einkaufsfortschritt")} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{
+      width: `${pct}%`
+    }} /></span>{done.length} {tr("module.shopping.visual.von")} {open.length + done.length} {tr("module.shopping.visual.im_korb")}</>;
+  const swipeHint = canRemove && !missing && groups.length > 0 && prefs.layout === 'list' && <OnceHint id="shopping_swipe" text={tr('module.hints.shopping_swipe')} touchOnly />;
   const layout = prefs.layout === 'list' ? 'shop-line-list' : 'shop-tile-grid';
   const tiles = entries => <div className={layout}>{entries.map(item => <ProductTile key={item.id} item={item} pending={sh.pendingItemIds?.has(item.id)} waiting={sh.waitingItemIds?.has(item.id)} onToggle={sh.toggleItem} onEdit={isChild ? null : edit} onRemove={canRemove ? removeLater : null} swipe={prefs.layout === 'list'} />)}</div>;
   function discovery() {
@@ -377,13 +394,13 @@ export default function ShoppingView(props) {
     selected: (recipe.ingredients || []).filter(i => !items.some(p => !p.archived && productKey(p.name) === productKey(i.name))).map(i => i.name),
     list_id: sh.activeListId
   });
-  return <div className={`shopping-page dashboard-today-page shop-page ${trip ? 'shopping-trip' : ''}`}>
+  return <div className={`shopping-page dashboard-today-page shop-page ${trip ? 'shopping-trip' : ''}${compact ? 'shop-compact' : ''}`}>
  {trip && <div className="shop-trip-banner"><div className="shop-trip-copy"><span className="badge-icon"><ShoppingCart size={21} /></span><div><strong>{tr("module.shopping.visual.einkaufsmodus")}</strong><small>{list?.name} · {open.length ? tc(messages, "module.shopping.visual.0_artikel_fehlen_noch", open.length) : tr("module.shopping.visual.alles_im_korb")}</small></div></div><button className="btn soft" onClick={() => setTrip(false)}><X className="icon sm" />{tr("module.shopping.visual.beenden")}</button></div>}
- <header className="list-header shop-list-header"><h1>{t(messages, 'module.shopping.name')}</h1></header>
+ <header className={`list-header shop-list-header${compact ? ' sr-only' : ''}`}><h1>{t(messages, 'module.shopping.name')}</h1></header>
  <nav className="shop-listbar" aria-label={tr("module.shopping.visual.einkaufslisten")}>{sh.shoppingLists.map(l => <button key={l.id} className={`shop-list-tab ${l.id === sh.activeListId ? 'active' : ''}`} aria-pressed={l.id === sh.activeListId} onClick={() => sh.setActiveListId(l.id)}><ListIcon name={l.icon} />{l.name}<span className="shop-list-count">{l.id === sh.activeListId ? open.length : Math.max(0, (l.item_count || 0) - (l.checked_count || 0))}</span></button>)}{!isChild && <button className="shop-list-new" aria-label={tr("module.shopping.visual.neue_einkaufsliste")} onClick={() => {
         sh.setNewListName('');
         show('new-list');
-      }}><Plus className="icon sm" />{tr("module.shopping.visual.neue_liste")}</button>}<div className="shop-list-extra"><button className="btn small shop-copy-button" disabled={!list} onClick={() => show('share')}><Upload className="icon sm" />{tr("module.shopping.visual.liste_weitergeben")}</button><button className="btn small shop-mode-button" disabled={!list} onClick={() => setTrip(true)}><ShoppingCart className="icon sm" />{tr("module.shopping.visual.einkaufen")}</button><button className="icon-button bare" disabled={!list} aria-label={tr("module.shopping.visual.listenoptionen")} onClick={() => show('list-menu')}><MoreVertical className="icon sm" /></button></div></nav>
+      }}><Plus className="icon sm" />{tr("module.shopping.visual.neue_liste")}</button>}{compact ? viewToggle : <div className="shop-list-extra"><button className="btn small shop-copy-button" disabled={!list} onClick={() => show('share')}><Upload className="icon sm" />{tr("module.shopping.visual.liste_weitergeben")}</button><button className="btn small shop-mode-button" disabled={!list} onClick={() => setTrip(true)}><ShoppingCart className="icon sm" />{tr("module.shopping.visual.einkaufen")}</button><button className="icon-button bare" disabled={!list} aria-label={tr("module.shopping.visual.listenoptionen")} onClick={() => show('list-menu')}><MoreVertical className="icon sm" /></button></div>}</nav>
  {!isChild && <div className="shop-addbar"><form className="shop-add-form" onSubmit={e => {
         e.preventDefault();
         add(parsed, true);
@@ -419,27 +436,22 @@ export default function ShoppingView(props) {
           } : {})
         }, true)}><GroceryArt name={p.name} art={p.art} /><span className="grow">{p.name}{shoppingCategories && p.category && <small>{categoryLabel(p.category, tr)}</small>}</span><Plus size={15} /></button>)}</div>}</div>}
  {error && !modal && <p className="shop-error" role="alert">{error}</p>}
- <div className="shop-layout"><div className="shop-main"><section className="panel shop-board"><div className="shop-board-head"><div className="shop-board-name"><ListIcon name={list?.icon} /><h3>{list?.name || tr("module.shopping.visual.eure_einkaufslisten")}</h3></div><div className="shop-board-tools">{!isChild && <button className="shop-sort shop-catalog-mobile" aria-label={tr("module.shopping.visual.artikelkatalog_offnen")} onClick={() => show('catalog')}><Plus className="icon sm" /></button>}{!isChild && <button className="shop-sort" disabled={!list} onClick={openCategories}><SlidersHorizontal className="icon sm" /><span>{tr("module.shopping.categories.title")}</span></button>}<div className="shop-view-toggle" role="group" aria-label={tr("module.shopping.visual.darstellung")}><button className={prefs.layout === 'tiles' ? 'active' : ''} aria-label={tr("module.shopping.visual.kachelansicht")} aria-pressed={prefs.layout === 'tiles'} onClick={() => preference({
-                  layout: 'tiles'
-                })}><Grid2X2 className="icon sm" /></button><button className={prefs.layout === 'list' ? 'active' : ''} aria-label={tr("module.shopping.visual.listenansicht")} aria-pressed={prefs.layout === 'list'} onClick={() => preference({
-                  layout: 'list'
-                })}><List className="icon sm" /></button></div></div></div>
+ <div className="shop-layout"><div className="shop-main"><section className="panel shop-board">{!compact && <div className="shop-board-head"><div className="shop-board-name"><ListIcon name={list?.icon} /><h3>{list?.name || tr("module.shopping.visual.eure_einkaufslisten")}</h3></div><div className="shop-board-tools">{!isChild && <button className="shop-sort shop-catalog-mobile" aria-label={tr("module.shopping.visual.artikelkatalog_offnen")} onClick={() => show('catalog')}><Plus className="icon sm" /></button>}{!isChild && <button className="shop-sort" disabled={!list} onClick={openCategories}><SlidersHorizontal className="icon sm" /><span>{tr("module.shopping.categories.title")}</span></button>}{viewToggle}</div></div>}
  {otherShopper && <p className="shop-shopper" role="status"><ShoppingCart className="icon sm" aria-hidden="true" />{t(messages, 'module.shopping.shopper_now').replace('{name}', otherShopper)}</p>}
- <div className="shop-board-status"><span className="shop-open-count"><span className="shop-open-dot" /><strong>{open.length}</strong> {tr("module.shopping.visual.noch_besorgen")}</span>{open.some(i => i.priority === 'urgent') && <button className={`shop-priority-filter ${urgent ? 'active' : ''}`} aria-pressed={urgent} onClick={() => setUrgent(!urgent)}>{tr("module.shopping.visual.dringend")} {open.filter(i => i.priority === 'urgent').length}</button>}<span className="shop-board-progress"><span className="shop-progress-track" role="progressbar" aria-label={tr("module.shopping.visual.einkaufsfortschritt")} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{
-                  width: `${pct}%`
-                }} /></span>{done.length} {tr("module.shopping.visual.von")} {open.length + done.length} {tr("module.shopping.visual.im_korb")}</span></div>
- {canRemove && groups.length > 0 && prefs.layout === 'list' && <OnceHint id="shopping_swipe" text={tr('module.hints.shopping_swipe')} touchOnly />}{groups.length ? <div className="shop-sections">{groups.map(group => <section key={group.key} className={`shop-section ${group.items.length <= 2 && prefs.layout === 'tiles' && !group.flat ? 'shop-section-half' : ''}`} aria-label={group.label}>{!group.flat && <h4 className="shop-category-title"><GroceryArt name={group.items[0].name} />{group.label}<span className="category-count">{group.items.length}</span></h4>}{tiles(group.items)}</section>)}</div> : <div className="shop-empty"><ShoppingCart className="icon" /><h4>{!list ? tr("module.shopping.visual.platz_fur_eure_einkaufslisten") : urgent ? tr("module.shopping.visual.nichts_dringendes_mehr") : done.length ? tr("module.shopping.visual.alles_im_korb_gut_gemacht") : tr("module.shopping.visual.platz_fur_eure_lieblingsdinge")}</h4><p>{list ? tr("module.shopping.visual.fugt_artikel_uber_die_suche_hinzu_oder_tippt_im_katalog") : tr("module.shopping.visual.legt_eure_erste_liste_an_und_sammelt_gemeinsam_was_fehl")}</p>{!isChild && <button className="btn small soft" onClick={() => urgent ? setUrgent(false) : show(list ? 'catalog' : 'new-list')}><Plus className="icon sm" />{urgent ? tr("module.shopping.visual.alle_artikel_anzeigen") : list ? tr("module.shopping.visual.artikel_auswahlen") : tr("module.shopping.visual.neue_liste")}</button>}</div>}
+ {(!compact || urgentCount > 0) && <div className="shop-board-status">{!compact && <span className="shop-open-count"><span className="shop-open-dot" /><strong>{open.length}</strong> {tr("module.shopping.visual.noch_besorgen")}</span>}{urgentCount > 0 && <button className={`shop-priority-filter ${urgent ? 'active' : ''}`} aria-pressed={urgent} onClick={() => setUrgent(!urgent)}>{tr("module.shopping.visual.dringend")} {urgentCount}</button>}{!compact && <span className="shop-board-progress">{progress}</span>}</div>}
+ {!compact && swipeHint}{missing ? <ListPlaceholder failed={loading === 'failed'} onRetry={sh.shoppingLists.length ? sh.reloadItems : () => loadShoppingLists()} messages={messages} /> : groups.length ? <div className="shop-sections">{groups.map(group => <section key={group.key} className={`shop-section ${group.items.length <= 2 && prefs.layout === 'tiles' && !group.flat ? 'shop-section-half' : ''}`} aria-label={group.label}>{!group.flat && <h4 className={`shop-category-title${compact && prefs.layout === 'list' ? ' sr-only' : ''}`}><GroceryArt name={group.items[0].name} />{group.label}<span className="category-count">{group.items.length}</span></h4>}{tiles(group.items)}</section>)}</div> : <div className="shop-empty"><ShoppingCart className="icon" /><h4>{!list ? tr("module.shopping.visual.platz_fur_eure_einkaufslisten") : urgent ? tr("module.shopping.visual.nichts_dringendes_mehr") : done.length ? tr("module.shopping.visual.alles_im_korb_gut_gemacht") : tr("module.shopping.visual.platz_fur_eure_lieblingsdinge")}</h4><p>{list ? tr("module.shopping.visual.fugt_artikel_uber_die_suche_hinzu_oder_tippt_im_katalog") : tr("module.shopping.visual.legt_eure_erste_liste_an_und_sammelt_gemeinsam_was_fehl")}</p>{!isChild && <button className="btn small soft" onClick={() => urgent ? setUrgent(false) : show(list ? 'catalog' : 'new-list')}><Plus className="icon sm" />{urgent ? tr("module.shopping.visual.alle_artikel_anzeigen") : list ? tr("module.shopping.visual.artikel_auswahlen") : tr("module.shopping.visual.neue_liste")}</button>}</div>}
  {done.length > 0 && <details className="shop-done" open={prefs.doneOpen} onToggle={e => {
             if (e.currentTarget.open !== prefs.doneOpen) preference({
               doneOpen: e.currentTarget.open
             });
-          }}><summary><CheckCircle className="icon sm" /><strong>{tr("module.shopping.visual.schon_im_korb")}</strong><span>· {done.length}</span><ChevronDown className="icon sm" /></summary>{tiles(done)}<div className="shop-done-info"><span>{tr("module.shopping.visual.ein_tipp_setzt_einen_artikel_wieder_auf_die_liste")}</span>{!isChild && <button onClick={() => show('complete')}>{tr("module.shopping.visual.einkauf_abschlie_en")}</button>}</div></details>}
+          }}><summary>{compact ? progress : <><CheckCircle className="icon sm" /><strong>{tr("module.shopping.visual.schon_im_korb")}</strong><span>· {done.length}</span></>}<ChevronDown className="icon sm" /></summary>{tiles(done)}<div className="shop-done-info"><span>{tr("module.shopping.visual.ein_tipp_setzt_einen_artikel_wieder_auf_die_liste")}</span>{!isChild && <button onClick={() => show('complete')}>{tr("module.shopping.visual.einkauf_abschlie_en")}</button>}</div></details>}
+ {compact && !done.length && open.length > 0 && <div className="shop-basket-row">{progress}</div>}
  {sh.undo && <div className="shop-undo" role="status">{sh.undo.name || tr("module.shopping.visual.artikel")} {sh.undo.checked ? tr("module.shopping.visual.im_korb_70") : tr("module.shopping.visual.wieder_auf_der_liste")}<button onClick={sh.undoToggle}>{tr("module.shopping.visual.ruckgangig")}</button></div>}
- </section></div>
+ </section>{compact && swipeHint}</div>
  {!isChild && <aside className="shop-rail" aria-label={tr("module.shopping.visual.artikelkatalog_und_essensplan")}><section className="panel shop-catalog-panel"><div className="shop-catalog-heading"><Plus className="icon sm" /><h3>{tr("module.shopping.visual.schnell_hinzufugen")}</h3></div><p className="shop-catalog-intro">{tr("module.shopping.visual.ein_tipp_schon_auf_eurer_liste")}</p>{discovery()}</section>
  <section className="panel shop-recipe-card"><div className="eyebrow">{selectedRecipe ? tr("module.shopping.visual.aus_eurem_essensplan") : tr("module.shopping.visual.aus_euren_rezepten")}</div>{selectedRecipe ? <><div className="shop-recipe-content">{/nudel|pasta/i.test(selectedRecipe.title) ? <img className="meal-photo" src="/illustrations/meal-lunch.jpg" alt="" /> : <span className="shop-recipe-art"><BookOpen size={28} /></span>}<div><h3>{selectedRecipe.title}</h3><p>{selectedRecipe.servings} {tr("module.shopping.visual.portionen")}</p></div></div><button className="btn" onClick={() => chooseRecipe(selectedRecipe)}><BookOpen className="icon sm" />{tr("module.shopping.visual.zutaten_auswahlen")}<ArrowRight className="icon xs" /></button></> : <><p>{tr("module.shopping.visual.was_kommt_bei_euch_auf_den_tisch")}</p><button className="btn" onClick={() => recipes.length ? show('recipes') : setActiveView('recipes')}><BookOpen className="icon sm" />{tr("module.shopping.visual.rezepte_auswahlen")}<ArrowRight className="icon xs" /></button></>}</section>
 </aside>}</div>
- <div className="shop-mobile-dock"><span className="shop-dock-count"><ShoppingCart className="icon sm" /><strong>{open.length}</strong> {tr("module.shopping.visual.offen")}</span>{!isChild && <button className="btn" onClick={() => show('catalog')}><Plus className="icon sm" />{tr("module.shopping.visual.katalog")}</button>}<button className="btn shop-mode-button" disabled={!list} onClick={() => setTrip(true)}>{tr("module.shopping.visual.einkaufen")}<ArrowRight className="icon sm" /></button><button className="shop-dock-more" aria-label={tr("module.shopping.visual.listenoptionen")} disabled={!list} onClick={() => show('list-menu')}><MoreVertical className="icon sm" /></button></div>
+ {compact && <div className="shop-mobile-dock">{!isChild && <button className="btn" onClick={() => show('catalog')}><BookOpen className="icon sm" />{tr("module.shopping.visual.katalog")}</button>}<button className="btn shop-mode-button" disabled={!list} onClick={() => setTrip(true)}><ShoppingCart className="icon sm" />{tr("module.shopping.visual.einkaufen")}</button><button className="btn shop-dock-more" aria-label={tr("module.shopping.visual.listenoptionen")} disabled={!list} onClick={() => show('list-menu')}><MoreVertical className="icon sm" /></button></div>}
  {modal === 'product' && <ProductEditor showCategory={shoppingCategories} item={draft} lists={sh.shoppingLists} activeListId={sh.activeListId} categories={sh.categories || []} onClose={close} favorites={prefs.favorites} onStoreSearch={stores.length ? () => {
       setStoreItem(draft);
       close();

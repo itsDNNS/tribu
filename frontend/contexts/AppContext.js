@@ -13,6 +13,8 @@ import { getTheme, isKnownTheme, lastThemeFor, listThemes, rememberTheme, themeS
 
 export const DEFAULT_NAV_ORDER = ['dashboard', 'calendar', 'weekly_plan', 'shopping', 'tasks', 'duties', 'activity', 'templates', 'meal_plans', 'school_timetables', 'recipes', 'family', 'rewards', 'gifts', 'contacts', 'notifications', 'settings', 'admin'];
 
+const LISTS_LOADING = { tasks: 'loading', shoppingLists: 'loading', quickCaptureInbox: 'loading' };
+
 const AppContext = createContext(null);
 
 function storedTheme() {
@@ -63,6 +65,9 @@ export function AppProvider({ children }) {
   const [mealPlans, setMealPlans] = useState([]);
   const [activity, setActivity] = useState([]);
   const [quickCaptureInbox, setQuickCaptureInbox] = useState([]);
+  // How many notes are open; the inbox holds the first 50.
+  const [quickCaptureTotal, setQuickCaptureTotal] = useState(0);
+  const [loadState, setLoadState] = useState({});
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   useNotificationExpiry(notifications, setNotifications, setUnreadCount);
@@ -171,25 +176,44 @@ export function AppProvider({ children }) {
     if (ok && String(activeFamilyRef.current) === String(fid)) setBirthdays(data);
   }, []);
 
-  const loadTasks = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetTasks(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setTasks(data);
+  // A failed first load is remembered, so its view offers a retry instead of
+  // an empty list. Once something is there, a failed refresh keeps it. Only
+  // the newest request for the open family counts.
+  const listRequests = useRef({});
+  const loadList = useCallback(async (key, fid, request, apply) => {
+    const isActive = () => String(activeFamilyRef.current) === String(fid);
+    if (isActive()) {
+      listRequests.current[key] = request;
+      setLoadState((current) => (current[key] === 'failed' ? { ...current, [key]: 'loading' } : current));
+    }
+    const { ok, data } = await request.catch(() => ({ ok: false }));
+    if (!isActive() || listRequests.current[key] !== request) return;
+    if (ok) apply(data);
+    setLoadState((current) => ({ ...current, [key]: ok || current[key] === 'ready' ? 'ready' : 'failed' }));
   }, []);
 
-  const loadShoppingLists = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetShoppingLists(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setShoppingLists(data);
-  }, []);
+  const loadTasks = useCallback((fid) => (
+    loadList('tasks', fid, api.apiGetTasks(fid), setTasks)
+  ), [loadList]);
+
+  const loadShoppingLists = useCallback((fid) => (
+    loadList('shoppingLists', fid, api.apiGetShoppingLists(fid), setShoppingLists)
+  ), [loadList]);
 
   const loadActivity = useCallback(async (fid) => {
     const { ok, data } = await api.apiGetActivity(fid, 10, 0);
     if (ok && String(activeFamilyRef.current) === String(fid)) setActivity(Array.isArray(data?.items) ? data.items : []);
   }, []);
 
-  const loadQuickCaptureInbox = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetQuickCaptureInbox(fid, 10, 0);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []);
-  }, []);
+  const loadQuickCaptureInbox = useCallback((fid) => loadList(
+    'quickCaptureInbox',
+    fid,
+    api.apiGetQuickCaptureInbox(fid, 50, 0),
+    (data) => {
+      setQuickCaptureInbox(Array.isArray(data?.items) ? data.items : []);
+      setQuickCaptureTotal(data?.total || 0);
+    },
+  ), [loadList]);
 
   const loadNotifications = useCallback(async () => {
     const { ok, data: loaded } = await api.apiGetNotifications(50, 0);
@@ -204,7 +228,8 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  const resetData = useCallback(() => {
+  const resetFamilyData = useCallback(() => {
+    setMembers([]);
     setEvents([]);
     setSummary({ next_events: [], upcoming_birthdays: [] });
     setContacts([]);
@@ -214,9 +239,14 @@ export function AppProvider({ children }) {
     setMealPlans([]);
     setActivity([]);
     setQuickCaptureInbox([]);
+    setQuickCaptureTotal(0);
+  }, []);
+
+  const resetData = useCallback(() => {
+    resetFamilyData();
     setNotifications([]);
     setUnreadCount(0);
-  }, []);
+  }, [resetFamilyData]);
 
   // Wrap data loaders to inject familyId default and skip in demo mode
   const loadDashboardWrapped = useCallback(async (fid = familyId) => {
@@ -281,11 +311,10 @@ export function AppProvider({ children }) {
 
   const switchFamily = useCallback(async (fid) => {
     setLoading(true);
+    setLoadState(LISTS_LOADING);
     activeFamilyRef.current = fid;
     setFamilyId(fid);
-    setEvents([]);
-    setMembers([]);
-    setBirthdays([]);
+    resetFamilyData();
     const selected = families.find((f) => String(f.family_id) === String(fid));
     if (selected) {
       setMyFamilyRole(selected.role);
@@ -297,9 +326,10 @@ export function AppProvider({ children }) {
       // A failed request must not leave the app loading.
       if (String(activeFamilyRef.current) === String(fid)) setLoading(false);
     }
-  }, [families, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
+  }, [families, resetFamilyData, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
 
   const loadFamilyDataInBackground = useCallback((fid) => {
+    setLoadState(LISTS_LOADING);
     void Promise.allSettled([
       loadDashboard(fid),
       loadEvents(fid, rangeEventsVersionRef.current),
@@ -320,6 +350,7 @@ export function AppProvider({ children }) {
   const enterDemo = useCallback(() => {
     const demo = buildDemoData(lang);
     setDemoMode(true);
+    setLoadState({});
     setMe(demo.me);
     setFamilies(demo.families);
     setFamilyId(String(demo.families[0].family_id));
@@ -360,7 +391,6 @@ export function AppProvider({ children }) {
     resetData();
     setFamilies([]);
     setFamilyId('1');
-    setMembers([]);
     setMyFamilyRole('member');
     setMyFamilyIsAdult(true);
     setNavOrder(DEFAULT_NAV_ORDER);
@@ -640,7 +670,8 @@ export function AppProvider({ children }) {
     shoppingLists, setShoppingLists,
     mealPlans, setMealPlans,
     activity, setActivity,
-    quickCaptureInbox, setQuickCaptureInbox,
+    quickCaptureInbox, setQuickCaptureInbox, quickCaptureTotal,
+    loadState,
     notifications, setNotifications,
     unreadCount, setUnreadCount,
     lastEventIdRef,

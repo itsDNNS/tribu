@@ -103,6 +103,33 @@ describe('AppProvider bootstrap', () => {
     }
   });
 
+  test('tells apart lists that are loading, failed or empty, and recovers on a retry', async () => {
+    function LoadProbe() {
+      const { loadState, loadTasks } = useApp();
+      return <button type="button" onClick={() => loadTasks()}>{JSON.stringify(loadState)}</button>;
+    }
+    let answerLists;
+    api.apiGetShoppingLists.mockReturnValue(new Promise((resolve) => { answerLists = resolve; }));
+    api.apiGetTasks.mockResolvedValue({ ok: false, status: 500, data: null });
+    api.apiGetQuickCaptureInbox.mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<AppProvider><LoadProbe /></AppProvider>);
+    const probe = await screen.findByRole('button', { name: /"tasks":"failed"/ });
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed' }));
+
+    await act(async () => { answerLists({ ok: true, data: [] }); });
+    let answerTasks;
+    api.apiGetTasks.mockReturnValue(new Promise((resolve) => { answerTasks = resolve; }));
+    fireEvent.click(probe);
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toMatchObject({ tasks: 'loading', shoppingLists: 'ready' }));
+    await act(async () => { answerTasks({ ok: true, data: [] }); });
+    expect(JSON.parse(probe.textContent)).toMatchObject({ tasks: 'ready', shoppingLists: 'ready' });
+
+    // A later failure keeps what is there instead of hiding it.
+    api.apiGetTasks.mockResolvedValue({ ok: false, status: 500, data: null });
+    await act(async () => { fireEvent.click(probe); });
+    expect(JSON.parse(probe.textContent)).toMatchObject({ tasks: 'ready' });
+  });
+
   test('applies dark theme through data-theme without exposing a generated ui object', async () => {
     render(
       <AppProvider>
@@ -299,7 +326,7 @@ describe('AppProvider bootstrap', () => {
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('ready'));
     expect(api.apiGetTasks).toHaveBeenCalledWith('7');
     expect(api.apiGetActivity).toHaveBeenCalledWith('7', 10, 0);
-    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('7', 10, 0);
+    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('7', 50, 0);
   });
 
   test('switches the selected family and refreshes app-wide data from the flattened context', async () => {
@@ -326,7 +353,7 @@ describe('AppProvider bootstrap', () => {
     expect(api.apiGetTasks).toHaveBeenCalledWith('8');
     expect(api.apiGetShoppingLists).toHaveBeenCalledWith('8');
     expect(api.apiGetActivity).toHaveBeenCalledWith('8', 10, 0);
-    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('8', 10, 0);
+    expect(api.apiGetQuickCaptureInbox).toHaveBeenCalledWith('8', 50, 0);
   });
   test('ignores delayed household data from the previous household', async () => {
     const finish = [];
@@ -440,6 +467,54 @@ describe('AppProvider bootstrap', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Switch family' })); });
 
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('ready'));
+  });
+
+  test('shows nothing of the last family when the next one cannot be loaded', async () => {
+    const lists = [api.apiGetTasks, api.apiGetShoppingLists, api.apiGetActivity, api.apiGetContacts, api.apiGetQuickCaptureInbox];
+    api.apiGetTasks.mockResolvedValue({ ok: true, data: [{ id: 1 }] });
+    api.apiGetShoppingLists.mockResolvedValue({ ok: true, data: [{ id: 2 }] });
+    api.apiGetContacts.mockResolvedValue({ ok: true, data: [{ id: 3 }] });
+    api.apiGetActivity.mockResolvedValue({ ok: true, data: { items: [{ id: 4 }] } });
+    api.apiGetQuickCaptureInbox.mockResolvedValue({ ok: true, data: { items: [{ id: 5 }], total: 73 } });
+    api.apiGetDashboard.mockResolvedValue({ ok: true, data: { next_events: [], upcoming_birthdays: [{ person_name: 'Grandpa' }] } });
+    function StateProbe() {
+      const { loadState, quickCaptureTotal } = useApp();
+      return <output data-testid="state">{JSON.stringify({ ...loadState, quickCaptureTotal })}</output>;
+    }
+    render(<AppProvider><Probe /><StateProbe /></AppProvider>);
+    const data = () => JSON.parse(screen.getByTestId('household-data').textContent);
+    const state = () => JSON.parse(screen.getByTestId('state').textContent);
+    await waitFor(() => expect(data()).toMatchObject({
+      tasks: [{ id: 1 }], shoppingLists: [{ id: 2 }], contacts: [{ id: 3 }], activity: [{ id: 4 }], quickCaptureInbox: [{ id: 5 }], summary: { upcoming_birthdays: [{ person_name: 'Grandpa' }] },
+    }));
+    expect(state()).toEqual({ tasks: 'ready', shoppingLists: 'ready', quickCaptureInbox: 'ready', quickCaptureTotal: 73 });
+
+    for (const request of [...lists, api.apiGetDashboard]) request.mockResolvedValue({ ok: false, status: 500, data: null });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Switch family' })); });
+    expect(data()).toMatchObject({
+      tasks: [], shoppingLists: [], contacts: [], activity: [], quickCaptureInbox: [], summary: { upcoming_birthdays: [] },
+    });
+    expect(state()).toEqual({ tasks: 'failed', shoppingLists: 'failed', quickCaptureInbox: 'failed', quickCaptureTotal: 0 });
+  });
+
+  test('keeps the newest answer for a list, also after a request for the last family', async () => {
+    const answers = [];
+    api.apiGetTasks.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+    function ReloadProbe() {
+      const { loadTasks } = useApp();
+      return ['8', '7'].map((id) => <button key={id} type="button" onClick={() => loadTasks(id)}>Reload {id}</button>);
+    }
+    render(<AppProvider><Probe /><ReloadProbe /></AppProvider>);
+    await waitFor(() => expect(answers).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch family' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reload 8' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reload 7' }));
+    expect(answers).toHaveLength(4);
+    const tasks = () => JSON.parse(screen.getByTestId('household-data').textContent).tasks;
+    for (const [index, seen] of [[2, 2], [1, 2], [3, 2], [0, 2]]) {
+      await act(async () => { answers[index]({ ok: true, data: [{ id: index }] }); });
+      expect(tasks()).toEqual([{ id: seen }]);
+    }
   });
 
   test('keeps a "Don\'t remind me" push link that arrives while starting', async () => {

@@ -16,7 +16,7 @@ test('calendar header contains wrapped content above month and week headings', a
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       for (const view of ['Month', 'Week']) {
-        await page.getByRole('button', { name: view, exact: true }).click();
+        await page.getByRole('button', { name: new RegExp(`^${view}(,|$)`) }).click();
         await expect(
           page.locator(
             view === 'Month' ? '.tc-calendar-grid, .ui-month-grid' : '.tc-week-grid, .ui-day-strip',

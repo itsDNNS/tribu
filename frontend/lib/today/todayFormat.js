@@ -22,11 +22,11 @@ export function clock(time, locale, timeFormat) {
   });
 }
 
-export function dayLabel(iso, locale) {
+export function dayLabel(iso, locale, weekday = 'short') {
   const [year, month, day] = iso.split('-').map(Number);
   const date = new Date(year, month - 1, day);
   return {
-    weekday: date.toLocaleDateString(locale, { weekday: 'short' }),
+    weekday: date.toLocaleDateString(locale, { weekday }),
     date: date.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' }),
   };
 }

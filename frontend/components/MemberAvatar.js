@@ -1,4 +1,4 @@
-import { getMemberColor } from '../lib/member-colors';
+import { getMemberColor, getMemberInk } from '../lib/member-colors';
 
 /**
  * @typedef {{
@@ -57,7 +57,7 @@ export default function MemberAvatar({ member, index = 0, size = 28 }) {
         alignItems: 'center',
         justifyContent: 'center',
         background: getMemberColor(member, index),
-        color: '#fff',
+        color: getMemberInk(member, index),
         flexShrink: 0,
       }}
     >

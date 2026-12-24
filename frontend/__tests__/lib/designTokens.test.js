@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { render, renderBackendThemes, validate } = require('../../scripts/generate-design-tokens');
 
+const { COLOR_PALETTE, getMemberInk } = require('../../lib/member-colors');
+
 const tokens = JSON.parse(fs.readFileSync(path.join(__dirname, '../../design/tokens.json'), 'utf8'));
 
 function channel(value) {
@@ -40,6 +42,15 @@ describe('design tokens', () => {
     ['danger', 'surface'],
     ['info', 'surface'],
   ];
+  it('initials on every member colour reach 4.5:1', () => {
+    const chosen = COLOR_PALETTE.map((color) => [{ color }, color]);
+    const given = tokens.member.slice(0, 4).map((color) => [{}, color]);
+    [...chosen, ...given].forEach(([member, color], index) => {
+      const ink = getMemberInk(member, index - chosen.length);
+      expect({ color, ink, readable: contrast(ink, color) >= 4.5 }).toEqual({ color, ink, readable: true });
+    });
+  });
+
   // Every theme, so a new one is checked as soon as it is in tokens.json.
   for (const theme of Object.keys(tokens.themes)) {
     it.each(pairs)(`${theme}: %s on %s reaches 4.5:1`, (fg, bg) => {

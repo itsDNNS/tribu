@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import messages from '../../i18n/en.json';
 import TodayView from '../../components/today/TodayView';
 import { handOff, peekHandOff } from '../../lib/handoff';
-import { apiConvertQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiListSchoolTimetables, apiUpdateEvent } from '../../lib/api';
+import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiListSchoolTimetables, apiUpdateEvent } from '../../lib/api';
 import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
 
 let mockApp = {};
@@ -12,6 +12,8 @@ const mockToggleTask = jest.fn();
 let mockTasks = [];
 
 jest.mock('../../contexts/AppContext', () => ({ useApp: () => mockApp }));
+const mockToastError = jest.fn();
+jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ error: mockToastError }) }));
 jest.mock('../../hooks/useCurrentMinute', () => ({ useCurrentMinute: () => mockNow }));
 jest.mock('../../hooks/useTasks', () => ({
   useTasks: () => ({ visibleTasks: mockTasks, toggleTask: mockToggleTask }),
@@ -129,14 +131,72 @@ describe('TodayView', () => {
     expect(apiListSchoolTimetables).not.toHaveBeenCalled();
   });
 
-  it('folds overdue tasks away and lists the week ahead', async () => {
+  const chores = [14, 15, 16, 17].map((id) => ({
+    id, title: `Chore ${id}`, status: 'open', due_date: '2026-09-27T07:00:00', priority: 'high', recurrence: 'weekly', assigned_to_user_id: 1,
+  }));
+
+  it('puts what is overdue first, with its real due date, priority, repetition and person', async () => {
+    mockTasks = [...mockTasks.slice(0, 2), chores[0]];
     await renderToday();
-    const overdue = screen.getByText('Still open').closest('details');
-    expect(overdue).not.toHaveAttribute('open');
-    expect(within(overdue).getByText('Tax return')).toBeInTheDocument();
+    const overdue = screen.getByRole('region', { name: 'Overdue' });
+    expect(overdue).toHaveTextContent('Since Sun, 09/27, 07:00');
+    expect(overdue).toHaveTextContent('High');
+    expect(overdue).toHaveTextContent('Weekly');
+    expect(within(overdue).getByText('MM')).toBeInTheDocument();
+    const day = screen.getByRole('region', { name: 'Today' });
+    expect(overdue.compareDocumentPosition(day)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getAllByText('Chore 14')).toHaveLength(1);
+    fireEvent.click(within(overdue).getByRole('checkbox', { name: /Chore 14/ }));
+    expect(mockToggleTask).toHaveBeenCalledWith(expect.objectContaining({ id: 14 }));
+  });
+
+  it('folds a long overdue list away', async () => {
+    mockTasks = chores;
+    await renderToday();
+    expect(screen.queryByText('Chore 14')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue 4' }));
+    expect(screen.getByText('Chore 14')).toBeInTheDocument();
+  });
+
+  it('lists tomorrow in rows and the days after it as the week', async () => {
+    await renderToday();
+    expect(within(screen.getByRole('region', { name: 'Tomorrow, Thursday 10/1' })).getByText('Yoga')).toBeInTheDocument();
     const week = screen.getByRole('region', { name: 'This week' });
-    expect(within(week).getByText('Yoga')).toBeInTheDocument();
+    expect(within(week).queryByText('Yoga')).not.toBeInTheDocument();
     expect(within(week).getByText("Grandpa's birthday")).toBeInTheDocument();
+  });
+
+  it.each([
+    ['tasks', { loadState: { tasks: 'failed' } }],
+    ['events', {}],
+  ])('says so when the %s could not be loaded, and tries again', async (what, overrides) => {
+    mockTasks = [];
+    apiGetEvents.mockResolvedValue(what === 'events' ? { ok: false, status: 500 } : { ok: true, data: [] });
+    await renderToday(overrides);
+    expect(screen.queryByText('Nothing planned for today.')).not.toBeInTheDocument();
+    let answer;
+    apiGetEvents.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    if (what === 'events') {
+      expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+    await act(async () => { answer({ ok: true, data: events }); });
+    expect(screen.getByText('Dentist')).toBeInTheDocument();
+    expect(mockApp.loadTasks).toHaveBeenCalledTimes(what === 'tasks' ? 1 : 0);
+  });
+
+  it.each([
+    ['tasks', 'loading', () => Promise.resolve({ ok: false, status: 500 })],
+    ['events', 'failed', () => new Promise(() => {})],
+  ])('shows one placeholder while the %s load, whatever failed before', async (_, tasks, answer) => {
+    mockApp = baseApp({ loadState: { tasks } });
+    apiGetEvents.mockImplementation(answer);
+    render(<TodayView />);
+    await act(async () => {});
+    expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
   });
 
   it('filters the whole view by person', async () => {
@@ -146,7 +206,7 @@ describe('TodayView', () => {
     expect(within(day).getByText('Football')).toBeInTheDocument();
     expect(within(day).queryByText('Dentist')).not.toBeInTheDocument();
     expect(within(day).queryByText('Sign the letter')).not.toBeInTheDocument();
-    expect(screen.queryByText('Still open')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Overdue' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'This week' })).toHaveTextContent("Grandpa's birthday");
   });
 
@@ -191,6 +251,37 @@ describe('TodayView', () => {
       mockTasks = mockTasks.map((task) => (task.id === 12 ? { ...task, token_reward_amount: 2, token_require_confirmation: false } : task));
     });
 
+    const schoolPlan = (lessons, overrides = {}) => ({
+      id: 1,
+      family_id: 7,
+      assigned_member_user_ids: [2],
+      include_saturday: false,
+      periods: [
+        { position: 1, start_time: '08:00:00', end_time: '08:45:00', kind: 'lesson' },
+        { position: 2, start_time: '08:45:00', end_time: '09:00:00', kind: 'break', break_label: 'Recess' },
+        { position: 3, start_time: '09:50:00', end_time: '10:35:00', kind: 'lesson' },
+      ],
+      lessons,
+      ...overrides,
+    });
+
+    it.each([
+      ['loading', 'status', 'Loading…'],
+      ['failed', 'alert', undefined],
+    ])('say that tasks are %s, on a free day, beside events and on a school day', async (tasks, role, name) => {
+      mockTasks = [];
+      const school = [schoolPlan([{ weekday: 3, period_position: 3, subject: 'Art' }])];
+      for (const [assigned_to, plans] of [[[3], []], [[2], []], [[3], school]]) {
+        apiGetEvents.mockResolvedValue({ ok: true, data: [{ ...events[0], assigned_to }] });
+        apiListSchoolTimetables.mockResolvedValue({ ok: true, data: plans });
+        const { unmount } = await renderToday({ ...child, loadState: { tasks } });
+        expect(within(screen.getByRole('region', { name: 'Your day' })).getByRole(role, { name })).toBeInTheDocument();
+        expect(document.querySelector('.kids-empty')).toBeNull();
+        expect(Boolean(screen.queryByText('Dentist'))).toBe(tasks === 'failed' && assigned_to[0] === 2);
+        unmount();
+      }
+    });
+
     it('shows only their own day, their stars and the next reward', async () => {
       await renderToday(child);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hi Anna!');
@@ -204,6 +295,13 @@ describe('TodayView', () => {
       expect(screen.getByText('4 more for Cinema')).toBeInTheDocument();
       expect(screen.getByRole('progressbar', { name: 'Cinema' })).toHaveAttribute('aria-valuenow', '6');
       expect(screen.queryByRole('region', { name: /School/ })).not.toBeInTheDocument();
+    });
+
+    it("shows a missed routine as today's, without calling it overdue", async () => {
+      mockTasks = [{ ...chores[0], assigned_to_user_id: 2 }];
+      await renderToday(child);
+      expect(within(screen.getByRole('region', { name: 'Your day' })).getByText('Chore 14')).toBeInTheDocument();
+      expect(screen.queryByText(/Overdue|Since|Still/)).not.toBeInTheDocument();
     });
 
     it('cheers when a task is done and names the stars it earns', async () => {
@@ -236,20 +334,6 @@ describe('TodayView', () => {
     it('leaves the stars out when the family hides rewards', async () => {
       await renderToday({ ...child, hiddenAreas: ['rewards'] });
       expect(screen.queryByText('4 more for Cinema')).not.toBeInTheDocument();
-    });
-
-    const schoolPlan = (lessons, overrides = {}) => ({
-      id: 1,
-      family_id: 7,
-      assigned_member_user_ids: [2],
-      include_saturday: false,
-      periods: [
-        { position: 1, start_time: '08:00:00', end_time: '08:45:00', kind: 'lesson' },
-        { position: 2, start_time: '08:45:00', end_time: '09:00:00', kind: 'break', break_label: 'Recess' },
-        { position: 3, start_time: '09:50:00', end_time: '10:35:00', kind: 'lesson' },
-      ],
-      lessons,
-      ...overrides,
     });
 
     it('shows own lessons chronologically, read-only, filtering breaks and foreign plans', async () => {
@@ -333,7 +417,12 @@ describe('TodayView', () => {
   it('suggests shopping in the afternoon and starts shopping mode', async () => {
     const shoppingLists = [{ id: 1, item_count: 5, checked_count: 1 }];
     const { unmount } = await renderToday({ shoppingLists });
-    expect(screen.queryByText('4 things on the shopping list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start shopping' })).not.toBeInTheDocument();
+    // The list itself is one tap away at any time.
+    sessionStorage.setItem('tribu_shopping_trip', '1');
+    fireEvent.click(screen.getByRole('button', { name: 'Shopping 4' }));
+    expect(sessionStorage.getItem('tribu_shopping_trip')).toBeNull();
+    expect(mockApp.setActiveView).toHaveBeenCalledWith('shopping');
     unmount();
 
     mockNow = new Date(2026, 8, 30, 16, 0);
@@ -366,10 +455,81 @@ describe('TodayView', () => {
 
   it('turns open quick notes into tasks', async () => {
     await renderToday({ quickCaptureInbox: [{ id: 5, text: 'Call the plumber', status: 'open' }] });
-    fireEvent.click(screen.getByRole('button', { name: /Review/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
     fireEvent.click(screen.getByRole('button', { name: messages['module.dashboard.quick_capture_to_task'] }));
     await waitFor(() => expect(apiConvertQuickCapture).toHaveBeenCalledWith(5, { destination: 'task' }));
     await waitFor(() => expect(mockApp.loadQuickCaptureInbox).toHaveBeenCalledWith(7));
+  });
+
+  it('moves quick notes in the demo without calling the server', async () => {
+    const note = { id: 5, text: 'New shoes', status: 'open' };
+    const list = { id: 1, name: 'Shop', items: [], item_count: 0, checked_count: 0 };
+    const setters = { setTasks: jest.fn(), setShoppingLists: jest.fn(), setQuickCaptureInbox: jest.fn() };
+    mockApp = baseApp({ demoMode: true, quickCaptureInbox: [note], shoppingLists: [list], ...setters });
+    render(<TodayView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Notes 1' }));
+    for (const name of ['Task', 'Shopping', 'Dismiss']) {
+      await act(async () => { fireEvent.click(within(screen.getByRole('region', { name: 'Notes' })).getByRole('button', { name })); });
+    }
+    expect(setters.setTasks.mock.calls[0][0]([])).toEqual([expect.objectContaining({ title: 'New shoes', status: 'open' })]);
+    expect(setters.setShoppingLists.mock.calls[0][0]([list])).toEqual([
+      expect.objectContaining({ item_count: 1, items: [expect.objectContaining({ name: 'New shoes', checked: false })] }),
+    ]);
+    // Without a list there is a new one, as on the server.
+    expect(setters.setShoppingLists.mock.calls[0][0]([])).toEqual([
+      expect.objectContaining({ name: 'Shopping', item_count: 1, items: [expect.objectContaining({ name: 'New shoes' })] }),
+    ]);
+    expect(setters.setQuickCaptureInbox).toHaveBeenCalledTimes(3);
+    expect(setters.setQuickCaptureInbox.mock.calls[2][0]([note])).toEqual([]);
+    expect(apiConvertQuickCapture).not.toHaveBeenCalled();
+    expect(apiDismissQuickCapture).not.toHaveBeenCalled();
+  });
+
+  it('counts every open note, closes with the last and stays closed when new ones come', async () => {
+    const note = { id: 5, text: 'Call the plumber', status: 'open' };
+    const view = await renderToday({ quickCaptureInbox: [note], quickCaptureTotal: 73 });
+    const button = screen.getByRole('button', { name: 'Notes 73' });
+    expect(button).not.toHaveAttribute('aria-controls');
+    fireEvent.click(button);
+    expect(document.getElementById(button.getAttribute('aria-controls'))).toHaveTextContent('Call the plumber');
+    mockApp = baseApp();
+    view.rerender(<TodayView />);
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-controls');
+    mockApp = baseApp({ quickCaptureInbox: [note] });
+    view.rerender(<TodayView />);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(screen.getByRole('region', { name: 'Notes' })).toBeInTheDocument();
+  });
+
+  it('says on the button that the notes could not be loaded, and tries again', async () => {
+    const view = await renderToday({ loadState: { quickCaptureInbox: 'failed' } });
+    const button = screen.getByRole('button', { name: 'Notes Something went wrong' });
+    fireEvent.click(button);
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    fireEvent.click(within(within(panel).getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    expect(mockApp.loadQuickCaptureInbox).toHaveBeenCalledWith(7);
+    mockApp = baseApp({ loadState: { quickCaptureInbox: 'loading' } });
+    view.rerender(<TodayView />);
+    expect(within(panel).getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toBeInTheDocument();
+  });
+
+  it('names the people of a row', async () => {
+    await renderToday();
+    expect(within(screen.getByRole('region', { name: 'Today' })).getByRole('img', { name: 'Lena' })).toBeInTheDocument();
+  });
+
+  it('keeps a note and says so when moving it fails', async () => {
+    apiConvertQuickCapture.mockResolvedValueOnce({ ok: false, status: 500 });
+    await renderToday({ quickCaptureInbox: [{ id: 5, text: 'Call the plumber', status: 'open' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Notes 1' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Task' })); });
+    expect(mockToastError).toHaveBeenCalledWith(messages['toast.error']);
+    expect(mockApp.loadQuickCaptureInbox).not.toHaveBeenCalled();
   });
 
   it("names the child behind a suggestion", async () => {
@@ -377,7 +537,7 @@ describe('TodayView', () => {
       { id: 6, text: 'Pizza on Friday', status: 'open', suggested_by_user_id: 3 },
       { id: 5, text: 'Call the plumber', status: 'open', suggested_by_user_id: null },
     ] });
-    fireEvent.click(screen.getByRole('button', { name: /Review/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
     expect(screen.getByText('Suggestion from Lena')).toBeInTheDocument();
     expect(screen.getAllByText(/^Suggestion from/)).toHaveLength(1);
   });

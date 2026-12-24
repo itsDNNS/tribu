@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import {
-  Plus, Check, ChevronDown, CloudOff, MoreHorizontal, Flag, Repeat, Clock, Moon, Sun, CalendarArrowUp, CalendarClock, Pencil, Trash2,
-} from 'lucide-react';
+import { Plus, ChevronDown, Flag, Moon, Sun, CalendarArrowUp, CalendarClock, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useTasks } from '../hooks/useTasks';
-import { useSwipeActions } from '../hooks/useSwipeActions';
-import { prettyDate, prettyDateOnly } from '../lib/helpers';
-import { t } from '../lib/i18n';
+import { t, tc } from '../lib/i18n';
 import { groupTasks, postponeOptions, OVERDUE_FOLD_LIMIT } from '../lib/taskGroups';
-import MemberAvatar from './MemberAvatar';
+import ListPlaceholder from './ListPlaceholder';
+import PersonFilter from './PersonFilter';
 import TaskEditDialog from './TaskEditDialog';
+import TaskGroup from './TaskGroup';
+import TaskRow from './TaskRow';
 import OnceHint from './OnceHint';
 import BottomSheet from './responsive/BottomSheet';
 
@@ -21,118 +20,15 @@ const GROUP_LABELS = {
   done: 'module.tasks.done',
 };
 
+// Phones show this many upcoming tasks before "more".
+const UPCOMING_PREVIEW = 4;
+
 const POSTPONE_ICONS = { tonight: Moon, tomorrow: Sun, next_week: CalendarArrowUp };
 
-// One task: check it, tap it to edit, swipe right to finish, swipe left
-// (or the "…" button) for postpone, edit and delete.
-function TaskRow({ task, group, members, messages, lang, timeFormat, canEdit, onToggle, onEdit, onActions }) {
-  const done = task.status === 'done';
-  const { offset, handlers } = useSwipeActions({
-    onSwipeRight: done ? undefined : () => onToggle(task),
-    onSwipeLeft: canEdit && !done ? () => onActions(task) : undefined,
-  });
-  const assignee = members.find((m) => m.user_id === task.assigned_to_user_id);
-  const due = task.due_date
-    ? (task.due_is_date ? prettyDateOnly(task.due_date, lang) : prettyDate(task.due_date, lang, timeFormat))
-    : null;
-  const high = task.priority === 'high' && !done;
-  const content = (
-    <>
-      <span className="task-row-title">{task.title}</span>
-      {(due || high || task.recurrence || task.duty_id || task.waiting) && (
-        <span className="task-row-meta">
-          {high && (
-            <span className="task-row-flag">
-              <Flag size={13} aria-hidden="true" />
-              {t(messages, 'module.tasks.priority.high')}
-            </span>
-          )}
-          {due && (
-            <span className={`task-row-due${group === 'overdue' ? ' overdue' : ''}`}>
-              <Clock size={13} aria-hidden="true" />
-              {due}
-            </span>
-          )}
-          {task.recurrence && (
-            <span className="task-row-repeat">
-              <Repeat size={13} aria-hidden="true" />
-              {t(messages, `module.tasks.recurrence.${task.recurrence}`)}
-            </span>
-          )}
-          {task.duty_id && (
-            <span className="task-row-repeat">
-              <CalendarClock size={13} aria-hidden="true" />
-              {t(messages, 'module.duties.badge')}
-            </span>
-          )}
-          {task.waiting && (
-            <span className="task-row-waiting">
-              <CloudOff size={13} aria-hidden="true" />
-              {t(messages, 'offline.waiting')}
-            </span>
-          )}
-        </span>
-      )}
-    </>
-  );
-  return (
-    <li className="task-row-shell">
-      <div className="task-row-swipe" aria-hidden="true">
-        <span className={`task-row-swipe-done${offset > 0 ? ' visible' : ''}`}>
-          <Check size={18} />{t(messages, 'module.tasks.done')}
-        </span>
-        <span className={`task-row-swipe-later${offset < 0 ? ' visible' : ''}`}>
-          {t(messages, 'module.tasks.postpone')}<Clock size={18} />
-        </span>
-      </div>
-      <div
-        className={`task-row${done ? ' done' : ''}`}
-        style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
-        {...handlers}
-      >
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={done}
-          aria-label={t(messages, 'aria.mark_task').replace('{title}', task.title)}
-          className={`task-row-check${done ? ' checked' : ''}`}
-          onClick={() => onToggle(task)}
-        >
-          {done && <Check size={14} aria-hidden="true" />}
-        </button>
-        {canEdit ? (
-          <button
-            type="button"
-            className="task-row-main"
-            onClick={() => onEdit(task)}
-            aria-label={`${t(messages, 'aria.edit_task').replace('{title}', task.title)}${task.waiting ? `. ${t(messages, 'offline.waiting')}` : ''}`}
-          >
-            {content}
-          </button>
-        ) : (
-          <div className="task-row-main">{content}</div>
-        )}
-        {assignee && <MemberAvatar member={assignee} index={members.indexOf(assignee)} size={28} />}
-        {canEdit && (
-          <button
-            type="button"
-            className="task-row-more"
-            aria-haspopup="dialog"
-            aria-label={t(messages, 'module.tasks.actions').replace('{title}', task.title)}
-            onClick={() => onActions(task)}
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </li>
-  );
-}
-
 export default function TasksView({ createRequest, onCreateHandled }) {
-  const { members, messages, lang, isChild, timeFormat, demoMode, setActiveView } = useApp();
+  const { members, messages, isChild, isMobile, demoMode, setActiveView, loadTasks, loadState = {} } = useApp();
   const tk = useTasks();
-  const [openGroups, setOpenGroups] = useState({});
+  const [allUpcoming, setAllUpcoming] = useState(false);
   const [actionTask, setActionTask] = useState(null);
   const canEdit = !isChild;
 
@@ -149,11 +45,30 @@ export default function TasksView({ createRequest, onCreateHandled }) {
   const emptyKey = tk.highPriorityOnly
     ? 'module.tasks.no_high_priority'
     : (tk.visibleTasks.length ? 'module.tasks.all_done' : 'module.tasks.no_tasks');
-  const isOpen = (key) => openGroups[key] ?? (key === 'done'
-    ? false
-    : key !== 'overdue' || groups.overdue.length <= OVERDUE_FOLD_LIMIT);
-  const toggleGroup = (key) => setOpenGroups((current) => ({ ...current, [key]: !isOpen(key) }));
-  const filters = [{ key: '', label: t(messages, 'module.tasks.all') }, ...members.map((m) => ({ key: String(m.user_id), label: m.display_name, member: m }))];
+  const missing = ['loading', 'failed'].includes(loadState.tasks);
+  const title = t(messages, 'module.tasks.name');
+  const dutiesButton = !demoMode && (
+    <button className="tasks-duties-btn" type="button" onClick={() => setActiveView('duties')}>
+      <CalendarClock size={16} aria-hidden="true" />
+      {t(messages, 'module.duties.name')}
+    </button>
+  );
+  const newButton = canEdit && (
+    <button className="tasks-new-btn" type="button" aria-label={t(messages, 'module.tasks.new_task')} onClick={tk.openCreate}>
+      <Plus size={16} aria-hidden="true" />
+      {t(messages, isMobile ? 'module.dashboard.quick_capture_to_task' : 'module.tasks.new_task')}
+    </button>
+  );
+  const row = (group) => (task) => (
+    <TaskRow
+      key={task.id}
+      task={task}
+      group={group}
+      onToggle={tk.toggleTask}
+      onOpen={canEdit ? tk.openEdit : undefined}
+      onActions={canEdit ? setActionTask : undefined}
+    />
+  );
 
   return (
     <div className="tasks-page tasks-v2">
@@ -201,55 +116,38 @@ export default function TasksView({ createRequest, onCreateHandled }) {
         </BottomSheet>
       )}
 
-      <header className="list-header">
-        <h1>{t(messages, 'module.tasks.name')}</h1>
-        {!demoMode && (
-          <button className="tasks-duties-btn" type="button" onClick={() => setActiveView('duties')}>
-            <CalendarClock size={16} aria-hidden="true" />
-            {t(messages, 'module.duties.name')}
-          </button>
-        )}
-        {canEdit && (
-          <button className="tasks-new-btn" type="button" onClick={tk.openCreate}>
-            <Plus size={16} aria-hidden="true" />
-            {t(messages, 'module.tasks.new_task')}
-          </button>
-        )}
-      </header>
+      {isMobile ? <h1 className="sr-only">{title}</h1> : (
+        <header className="list-header">
+          <h1>{title}</h1>
+          {dutiesButton}
+          {newButton}
+        </header>
+      )}
 
       <div className="tasks-filters">
-        {members.length > 1 && (
-          <div className="person-filter" role="group" aria-label={t(messages, 'module.tasks.filter_assignee')}>
-            {filters.map((filter) => (
-              <button
-                key={filter.key || 'all'}
-                type="button"
-                className={`person-filter-chip${tk.assigneeFilter === filter.key ? ' active' : ''}`}
-                aria-pressed={tk.assigneeFilter === filter.key}
-                onClick={() => tk.setAssigneeFilter(filter.key)}
-              >
-                {filter.member && <MemberAvatar member={filter.member} index={members.indexOf(filter.member)} size={22} />}
-                {filter.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <PersonFilter
+          members={members}
+          value={tk.assigneeFilter}
+          onChange={tk.setAssigneeFilter}
+          label={t(messages, 'module.tasks.filter_assignee')}
+          messages={messages}
+          compact={isMobile}
+        />
         <button
           type="button"
           className={`person-filter-chip tasks-priority-chip${tk.highPriorityOnly ? ' active' : ''}`}
           aria-pressed={tk.highPriorityOnly}
           onClick={() => tk.setHighPriorityOnly(!tk.highPriorityOnly)}
         >
-          <Flag size={15} aria-hidden="true" />
+          <Flag size={18} aria-hidden="true" />
           {t(messages, 'module.tasks.filter_high_priority')}
         </button>
+        {isMobile && newButton}
       </div>
 
-      {openCount > 0 && canEdit && (
-        <OnceHint id="tasks_swipe" text={t(messages, 'module.hints.tasks_swipe')} touchOnly />
-      )}
+      {missing && <ListPlaceholder failed={loadState.tasks === 'failed'} onRetry={() => loadTasks()} messages={messages} />}
 
-      {openCount === 0 && (
+      {!missing && openCount === 0 && (
         <div className="tasks-empty">
           <span>{t(messages, emptyKey)}</span>
           {canEdit && !tk.highPriorityOnly && tk.visibleTasks.length === 0 && (
@@ -260,48 +158,34 @@ export default function TasksView({ createRequest, onCreateHandled }) {
         </div>
       )}
 
-      {Object.entries(groups).map(([key, items]) => {
+      {!missing && Object.entries(groups).map(([key, items]) => {
         if (!items.length) return null;
-        const label = t(messages, GROUP_LABELS[key]);
-        const foldable = key === 'done' || (key === 'overdue' && items.length > OVERDUE_FOLD_LIMIT);
-        const expanded = isOpen(key);
-        const listId = `task-group-${key}`;
+        const hidden = isMobile && key === 'upcoming' ? Math.max(0, items.length - UPCOMING_PREVIEW) : 0;
         return (
-          <section key={key} className={`task-group task-group-${key}`} aria-label={label}>
-            {foldable ? (
-              <button type="button" className="task-group-head" aria-expanded={expanded} aria-controls={listId} onClick={() => toggleGroup(key)}>
-                <span>{label}</span>
-                <span className="task-group-count">{items.length}</span>
-                <ChevronDown size={16} aria-hidden="true" className={expanded ? 'open' : ''} />
-              </button>
-            ) : (
-              <h2 className="task-group-head">
-                <span>{label}</span>
-                <span className="task-group-count">{items.length}</span>
-              </h2>
+          <TaskGroup
+            key={key}
+            name={key}
+            label={t(messages, GROUP_LABELS[key])}
+            count={items.length}
+            foldable={key === 'done' || (key === 'overdue' && items.length > OVERDUE_FOLD_LIMIT)}
+          >
+            {(hidden && !allUpcoming ? items.slice(0, UPCOMING_PREVIEW) : items).map(row(key))}
+            {hidden > 0 && (
+              <li>
+                <button type="button" className="task-group-more" aria-expanded={allUpcoming} onClick={() => setAllUpcoming(!allUpcoming)}>
+                  {allUpcoming ? t(messages, 'module.rewards.less') : tc(messages, 'module.tasks.more', hidden)}
+                  <ChevronDown size={18} aria-hidden="true" className={allUpcoming ? 'open' : ''} />
+                </button>
+              </li>
             )}
-            {expanded && (
-              <ul id={listId} className="task-list">
-                {items.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    group={key}
-                    members={members}
-                    messages={messages}
-                    lang={lang}
-                    timeFormat={timeFormat}
-                    canEdit={canEdit}
-                    onToggle={tk.toggleTask}
-                    onEdit={tk.openEdit}
-                    onActions={setActionTask}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
+          </TaskGroup>
         );
       })}
+
+      {openCount > 0 && canEdit && (
+        <OnceHint id="tasks_swipe" text={t(messages, 'module.hints.tasks_swipe')} touchOnly />
+      )}
+      {isMobile && dutiesButton}
     </div>
   );
 }

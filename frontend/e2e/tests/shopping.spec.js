@@ -34,8 +34,8 @@ async function openList(page, name) {
 async function discovery(page) {
   await expect(page.locator('.shop-board')).toBeVisible();
   if (await page.locator('.shop-rail').isVisible()) return page.locator('.shop-rail');
-  await page.getByRole('button', {
-    name: 'Open product catalogue'
+  await page.locator('.shop-mobile-dock, .shop-board-tools').getByRole('button', {
+    name: /catalogue/i
   }).click();
   return page.getByRole('dialog');
 }

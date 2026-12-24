@@ -290,19 +290,6 @@
             "done": false
           },
           {
-            "kind": "task",
-            "id": 15,
-            "title": "Zähne putzen",
-            "date": "2026-09-30",
-            "time": "07:30",
-            "endTime": null,
-            "slot": null,
-            "people": [
-              3
-            ],
-            "done": false
-          },
-          {
             "kind": "event",
             "id": 1,
             "title": "Zahnarzt",
@@ -353,7 +340,7 @@
             "done": false
           }
         ],
-        "nowIndex": 8,
+        "nowIndex": 7,
         "overdue": [
           {
             "kind": "task",
@@ -378,6 +365,19 @@
             "slot": null,
             "people": [
               2
+            ],
+            "done": false
+          },
+          {
+            "kind": "task",
+            "id": 15,
+            "title": "Zähne putzen",
+            "date": "2026-09-29",
+            "time": "07:30",
+            "endTime": null,
+            "slot": null,
+            "people": [
+              3
             ],
             "done": false
           }
@@ -695,19 +695,6 @@
             "done": false
           },
           {
-            "kind": "task",
-            "id": 15,
-            "title": "Zähne putzen",
-            "date": "2026-09-30",
-            "time": "07:30",
-            "endTime": null,
-            "slot": null,
-            "people": [
-              3
-            ],
-            "done": false
-          },
-          {
             "kind": "event",
             "id": 2,
             "title": "Fußball",
@@ -732,8 +719,22 @@
             "done": false
           }
         ],
-        "nowIndex": 6,
-        "overdue": [],
+        "nowIndex": 5,
+        "overdue": [
+          {
+            "kind": "task",
+            "id": 15,
+            "title": "Zähne putzen",
+            "date": "2026-09-29",
+            "time": "07:30",
+            "endTime": null,
+            "slot": null,
+            "people": [
+              3
+            ],
+            "done": false
+          }
+        ],
         "week": [
           {
             "date": "2026-10-01",
@@ -851,19 +852,6 @@
             "done": false
           },
           {
-            "kind": "task",
-            "id": 15,
-            "title": "Zähne putzen",
-            "date": "2026-09-30",
-            "time": "07:30",
-            "endTime": null,
-            "slot": null,
-            "people": [
-              3
-            ],
-            "done": false
-          },
-          {
             "kind": "event",
             "id": 1,
             "title": "Zahnarzt",
@@ -914,7 +902,7 @@
             "done": false
           }
         ],
-        "nowIndex": 11,
+        "nowIndex": 10,
         "overdue": [
           {
             "kind": "task",
@@ -939,6 +927,19 @@
             "slot": null,
             "people": [
               2
+            ],
+            "done": false
+          },
+          {
+            "kind": "task",
+            "id": 15,
+            "title": "Zähne putzen",
+            "date": "2026-09-29",
+            "time": "07:30",
+            "endTime": null,
+            "slot": null,
+            "people": [
+              3
             ],
             "done": false
           }

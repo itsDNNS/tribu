@@ -137,6 +137,8 @@ export function useShopping() {
   // The weekly plan opens a given list.
   const wantedList = useHandoff('tribu_shopping_list');
   const [items, setItems] = useState([]);
+  // What the last answer said about the open list: 'ready' or 'failed'.
+  const [itemsLoad, setItemsLoad] = useState({});
   const [newListName, setNewListName] = useState('');
   const [newItemName, setNewItemName] = useState('');
   const [newItemSpec, setNewItemSpec] = useState('');
@@ -174,6 +176,7 @@ export function useShopping() {
   const isCurrent = useCallback(() => mounted.current && scope.current === currentScope, [currentScope]);
   const sameStatus = (item, expected) => item && !item.archived && item.list_id === expected.list_id
     && item.checked === expected.checked && (item.checked_at || null) === (expected.checked_at || null);
+  const itemsState = demoMode ? 'ready' : itemsLoad.scope === currentScope ? itemsLoad.state : 'loading';
   const undo = undoState?.scope === currentScope && sameStatus(items.find((item) => item.id === undoState.id), undoState)
     ? undoState : null;
 
@@ -344,29 +347,30 @@ export function useShopping() {
     if (ok && isCurrent()) setTemplates(data);
   }, [familyId, demoMode, isCurrent]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const reloadItems = useCallback(async () => {
+    if (!activeListId || demoMode || !isCurrent()) return;
     const requestScope = scope.current;
     const version = revision.current;
     const sequence = ++readSequence.current;
+    setItemsLoad((previous) => (previous.state === 'failed' ? {} : previous));
+    const { ok, data } = await api.apiGetShoppingItems(activeListId, true).catch(() => ({ ok: false }));
+    if (!mounted.current || scope.current !== requestScope || revision.current !== version || readSequence.current !== sequence) return;
+    setItemsLoad((previous) => ({ scope: requestScope, state: ok || (previous.scope === requestScope && previous.state === 'ready') ? 'ready' : 'failed' }));
+    if (!ok) return;
+    setItems(withWaiting(data, pending.current));
+    setUndoState((previous) => previous && sameStatus(data.find((item) => item.id === previous.id), previous) ? previous : null);
+  }, [activeListId, demoMode, isCurrent]);
+
+  useEffect(() => {
     const selectedList = shoppingLists.find((list) => list.id === activeListId);
     if (!activeListId || (selectedList?.family_id != null && Number(selectedList.family_id) !== Number(familyId))) {
       setItems([]);
-      return;
+    } else if (demoMode) {
+      if (selectedList?.items) setItems(selectedList.items);
+    } else {
+      reloadItems();
     }
-    if (demoMode) {
-      const list = shoppingLists.find((l) => l.id === activeListId);
-      if (list?.items) setItems(list.items);
-      return;
-    }
-    api.apiGetShoppingItems(activeListId, true).then(({ ok, data }) => {
-      if (!cancelled && ok && mounted.current && scope.current === requestScope && revision.current === version && readSequence.current === sequence) {
-        setItems(withWaiting(data, pending.current));
-        setUndoState((previous) => previous && sameStatus(data.find((item) => item.id === previous.id), previous) ? previous : null);
-      }
-    });
-    return () => { cancelled = true; };
-  }, [activeListId, familyId, demoMode, shoppingLists]);
+  }, [activeListId, familyId, demoMode, shoppingLists, reloadItems]);
 
   const activeList = useMemo(
     () => shoppingLists.find((l) => l.id === activeListId) || null,
@@ -375,18 +379,6 @@ export function useShopping() {
 
   const uncheckedItems = useMemo(() => items.filter((i) => !i.checked && !i.archived), [items]);
   const checkedItems = useMemo(() => items.filter((i) => i.checked && !i.archived).sort(compareCheckedItems), [items]);
-
-  const reloadItems = useCallback(async () => {
-    if (!activeListId || demoMode || !isCurrent()) return;
-    const requestScope = scope.current;
-    const version = revision.current;
-    const sequence = ++readSequence.current;
-    const { ok, data } = await api.apiGetShoppingItems(activeListId, true);
-    if (ok && mounted.current && scope.current === requestScope && revision.current === version && readSequence.current === sequence) {
-      setItems(withWaiting(data, pending.current));
-      setUndoState((previous) => previous && sameStatus(data.find((item) => item.id === previous.id), previous) ? previous : null);
-    }
-  }, [activeListId, demoMode, isCurrent]);
 
   useEffect(() => {
     if (!categoriesVersion) return;
@@ -915,7 +907,7 @@ export function useShopping() {
     shoppingLists,
     activeListId, setActiveListId,
     activeList,
-    items, uncheckedItems, checkedItems, categories, refreshCategories, undo, undoToggle, pendingItemIds, waitingItemIds,
+    items, itemsState, uncheckedItems, checkedItems, categories, refreshCategories, undo, undoToggle, pendingItemIds, waitingItemIds,
     newListName, setNewListName,
     newItemName, setNewItemName,
     newItemSpec, setNewItemSpec,

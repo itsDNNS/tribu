@@ -1,5 +1,5 @@
 // Today (Tribu 2.0): one chronological list of the
-// day, the overdue tasks folded away and a line per day for the week ahead.
+// day, what is overdue before it and a line per day for the week ahead.
 // The Flutter app's lib/features/today/today_model.dart follows the same
 // rules and shared cases (todayCases.json).
 
@@ -22,7 +22,7 @@ function addDays(iso, days) {
 
 // "2026-09-30T15:00:00" → ["2026-09-30", "15:00"]. The API sends local wall
 // times; values with a time zone are read in the device's zone.
-function wallParts(value) {
+export function wallParts(value) {
   if (!value) return [null, null];
   const text = String(value);
   const match = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(text);
@@ -129,11 +129,12 @@ function forMember(memberId) {
  * @param {Array} input.birthdays upcoming birthdays (person_name, occurs_on)
  * @param {Array} input.members family members (user_id), for events for everyone
  * @param {number|null} input.memberId only what concerns this person
+ * @param {boolean} input.isChild the day as the child sees it
  * @param {number} input.days days including today, for the week ahead
  * @returns {{ today: object[], nowIndex: number, overdue: object[], week: {date: string, items: object[]}[] }}
  */
 export function buildToday({
-  now = new Date(), events = [], tasks = [], meals = [], birthdays = [], members = [], memberId = null, days = 7,
+  now = new Date(), events = [], tasks = [], meals = [], birthdays = [], members = [], memberId = null, isChild = false, days = 7,
 } = {}) {
   const today = isoDate(now);
   const nowTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -157,8 +158,8 @@ export function buildToday({
     }
     if (task.status !== 'open') continue;
     if (dueDay < today) {
-      // Routines roll over into today; one-off tasks wait under "Still open".
-      if (task.recurrence) addTo(today, taskItem(task, today));
+      // For children a missed routine simply is today's again.
+      if (isChild && task.recurrence) addTo(today, taskItem(task, today));
       else overdue.push({ ...taskItem(task, dueDay), date: dueDay });
     } else if (dueDay <= lastWantedDay) {
       addTo(dueDay, taskItem(task, dueDay));

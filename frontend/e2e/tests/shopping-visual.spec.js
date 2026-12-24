@@ -5,6 +5,7 @@ const {
 const {
   mockVisualShopping
 } = require('../helpers/shopping-visual');
+const { contrastRatio } = require('../helpers/contrast');
 test.use({
   locale: 'de-DE',
   serviceWorkers: 'block'
@@ -33,8 +34,8 @@ async function catalog(page) {
     level: 1
   })).toBeVisible();
   if (await page.locator('.shop-rail').isVisible()) return page.locator('.shop-rail');
-  await page.getByRole('button', {
-    name: 'Artikelkatalog öffnen'
+  await page.locator('.shop-mobile-dock, .shop-board-tools').getByRole('button', {
+    name: /katalog/i
   }).click();
   return page.getByRole('dialog');
 }
@@ -169,15 +170,20 @@ test('department order is saved per list; text snapshot and display preference p
   }).click();
   await page.reload();
   await expect(page.locator('.shop-category-title').first()).toContainText('Kühlregal');
+  // Phones have one button that names the other view, wide screens a pair.
+  await page.getByRole('button', {
+    name: 'Kachelansicht',
+    exact: true
+  }).click();
+  await expect(page.locator('.shop-tile-grid').first()).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.shop-tile-grid').first()).toBeVisible();
   await page.getByRole('button', {
     name: 'Listenansicht',
     exact: true
   }).click();
   await page.reload();
-  await expect(page.getByRole('button', {
-    name: 'Listenansicht',
-    exact: true
-  })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.shop-line-list').first()).toBeVisible();
   await menu(page);
   await page.getByRole('dialog').getByRole('button', {
     name: 'Liste weitergeben',
@@ -222,7 +228,7 @@ for (const width of [320, 390, 768, 1024, 1448]) test(`visual shopping at ${widt
       style: 'nextjs-portal{display:none}'
     });
   }
-  await page.locator(width <= 680 ? '.shop-mobile-dock .shop-mode-button' : '.shop-list-extra .shop-mode-button').click();
+  await page.locator(width <= 768 ? '.shop-mobile-dock .shop-mode-button' : '.shop-list-extra .shop-mode-button').click();
   await expect(page.getByText('Einkaufsmodus', {
     exact: true
   })).toBeVisible();
@@ -276,3 +282,25 @@ test('children can check purchases but cannot modify list or product details', a
     exact: true
   })).toHaveCount(0);
 });
+for (const theme of ['light', 'dark', 'midnight-glass']) {
+  test(`the catalogue marks what to add and what is on the list readably in ${theme}`, async ({ page }) => {
+    await page.addInitScript((key) => window.localStorage.setItem('tribu_theme', key), theme);
+    await open(page);
+    const discovery = await catalog(page);
+    for (const state of ['.on-list', ':not(.on-list)']) {
+      const [mark, ground] = await discovery.locator(`.shop-catalog-item${state} .catalog-mark`).first().evaluate((element) => {
+        const layers = [getComputedStyle(element).color];
+        for (let node = element; node; node = node.parentElement) layers.push(getComputedStyle(node).backgroundColor);
+        const canvas = document.createElement('canvas').getContext('2d');
+        return [layers, layers.slice(1)].map((colors) => {
+          for (const color of ['#fff', ...colors.reverse()]) {
+            canvas.fillStyle = color;
+            canvas.fillRect(0, 0, 1, 1);
+          }
+          return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        });
+      });
+      expect(contrastRatio(mark, ground), state).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}

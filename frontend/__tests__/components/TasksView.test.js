@@ -11,6 +11,7 @@ const mockSetAssigneeFilter = jest.fn();
 const mockSetHighPriorityOnly = jest.fn();
 let mockIsChild = false;
 let mockTaskOverrides = {};
+let mockAppOverrides = {};
 
 jest.mock('../../contexts/AppContext', () => ({
   useApp: () => ({
@@ -32,6 +33,13 @@ jest.mock('../../contexts/AppContext', () => ({
       'module.tasks.edit': 'Bearbeiten',
       'module.tasks.delete_task': 'Aufgabe löschen',
       'module.tasks.filter_assignee': 'Nach Person filtern',
+      'module.tasks.since': 'Seit {date}',
+      'module.tasks.more': '{count} weitere Aufgaben',
+      'module.rewards.less': 'Weniger',
+      'module.duties.title': 'Wochendienste',
+      'view_load_error': 'Konnte nicht geladen werden.',
+      'view_load_retry': 'Erneut versuchen',
+      loading: 'Wird geladen',
       'module.tasks.filter_high_priority': 'Nur hohe Priorität',
       'module.tasks.no_high_priority': 'Keine offenen Aufgaben mit hoher Priorität',
       'module.tasks.all_done': 'Alles erledigt.',
@@ -42,6 +50,7 @@ jest.mock('../../contexts/AppContext', () => ({
     lang: 'de',
     timeFormat: '24h',
     isChild: mockIsChild,
+    ...mockAppOverrides,
   }),
 }));
 
@@ -84,6 +93,7 @@ describe('TasksView', () => {
     jest.clearAllMocks();
     mockIsChild = false;
     mockTaskOverrides = {};
+    mockAppOverrides = {};
   });
 
   it('groups open tasks by due date and folds the done ones away', () => {
@@ -102,6 +112,7 @@ describe('TasksView', () => {
     const late = screen.getByText('Late one').closest('.task-row');
     expect(late).toHaveTextContent('Hoch');
     expect(late).toHaveTextContent('Wöchentlich');
+    expect(within(late).getByRole('img', { name: 'Anna' })).toBeInTheDocument();
     expect(late.querySelector('.task-row-due.overdue')).toBeInTheDocument();
     const dateOnly = screen.getByText('Date only').closest('.task-row');
     expect(dateOnly).not.toHaveTextContent(/Niedrig|Low/);
@@ -171,5 +182,70 @@ describe('TasksView', () => {
     render(<TasksView createRequest={{ kind: 'task', id: 1 }} onCreateHandled={handled} />);
     expect(mockOpenCreate).toHaveBeenCalled();
     expect(handled).toHaveBeenCalled();
+  });
+
+  // Demo tasks carry a time zone, the API sends local wall times.
+  it('shows the local time of a task due today, whatever its notation', () => {
+    const due = new Date();
+    due.setHours(23, 58, 0, 0);
+    const local = `${due.toLocaleDateString('en-CA')}T23:58:00`;
+    const task = { status: 'open', priority: 'normal' };
+    mockTaskOverrides = { visibleTasks: [
+      { ...task, id: 1, title: 'Zoned', due_date: due.toISOString() },
+      { ...task, id: 2, title: 'Local', due_date: local },
+    ] };
+    render(<TasksView />);
+    for (const title of ['Zoned', 'Local']) {
+      expect(screen.getByText(title).closest('.task-row').querySelector('.task-row-due')).toHaveTextContent(/^23:58$/);
+    }
+  });
+
+  it('on phones shows the next four upcoming tasks and the rest on request', () => {
+    mockAppOverrides = { isMobile: true };
+    mockTaskOverrides = { visibleTasks: Array.from({ length: 7 }, (_, index) => (
+      { id: index, title: `Task ${index}`, status: 'open', priority: 'normal', due_date: `2099-01-0${index + 1}T09:00:00` }
+    )) };
+    render(<TasksView />);
+    const group = screen.getByRole('region', { name: 'Demnächst' });
+    expect(group.querySelector('.task-group-count')).toHaveTextContent('7');
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
+    const more = within(group).getByRole('button', { name: '3 weitere Aufgaben' });
+    fireEvent.click(more);
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(7);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveAccessibleName('Weniger');
+    fireEvent.click(more);
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
+  });
+
+  it('on phones keeps every filter, the person picker and creating in one bar', () => {
+    mockAppOverrides = { isMobile: true };
+    render(<TasksView />);
+    const picker = screen.getByRole('combobox', { name: 'Nach Person filtern' });
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['Alle', 'Max', 'Anna']);
+    fireEvent.change(picker, { target: { value: '11' } });
+    expect(mockSetAssigneeFilter).toHaveBeenCalledWith('11');
+    fireEvent.change(picker, { target: { value: '' } });
+    expect(mockSetAssigneeFilter).toHaveBeenLastCalledWith(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
+    expect(mockOpenCreate).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');
+  });
+
+  it.each([
+    ['loading', 'status', 'Wird geladen'],
+    ['failed', 'alert', null],
+  ])('does not call the list empty while it is %s', (state, role, name) => {
+    const loadTasks = jest.fn();
+    mockAppOverrides = { loadState: { tasks: state }, loadTasks };
+    mockTaskOverrides = { visibleTasks: [] };
+    render(<TasksView />);
+    expect(screen.getByRole(role, name ? { name } : undefined)).toBeInTheDocument();
+    expect(screen.queryByText('Alles erledigt.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Erste Aufgabe erstellen' })).not.toBeInTheDocument();
+    if (state === 'failed') {
+      fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+      expect(loadTasks).toHaveBeenCalled();
+    }
   });
 });

@@ -9,42 +9,44 @@ import { t } from '../lib/i18n';
 import { announce } from '../lib/announce';
 import { resolveLaunchAction, resolveSharedText } from '../lib/navigationState';
 import { eventReminderTarget, openEventLink } from '../lib/reminderMute';
+import { localeForLang } from '../lib/dates';
+import { useCurrentMinute } from '../hooks/useCurrentMinute';
 import { ACCOUNT_NAV_KEYS, isNavItemVisible, NAV_GROUPS, NAV_ITEM_META, navGroupOf, navKeyOf, NO_HIDDEN_AREAS } from '../lib/navigation';
 import AppHeader from './shell/AppHeader';
 import SubNav from './shell/SubNav';
 import { prefetchViewsWhenIdle, views } from './shell/views';
+import ListPlaceholder from './ListPlaceholder';
 import NotificationCenter from './NotificationCenter';
 import ForcePasswordChange from './ForcePasswordChange';
 import OnboardingWizard from './OnboardingWizard';
 
-// While the family loads: the shape of Today, a title and the timeline.
+// While the family loads: the shape of Today, its header, bar and first list.
 function TodaySkeleton({ messages }) {
   return (
-    <div className="today-page" role="status" aria-label={t(messages, 'module.today.loading')} aria-busy="true">
-      <div className="today-head">
-        <div>
-          <div className="skeleton skeleton-text lg" />
-          <div className="skeleton skeleton-text sm" />
-        </div>
+    <div className="today-page today-skeleton">
+      <div className="today-skeleton-head">
+        <div className="skeleton skeleton-text lg" />
+        <div className="skeleton skeleton-text sm" />
       </div>
       <div className="today-main">
-        <div className="skeleton today-skeleton-chips" />
-        <div className="today-list">
-          {[0, 1, 2, 3, 4].map((row) => <div key={row} className="today-row"><div className="skeleton skeleton-text" /></div>)}
-        </div>
+        <div className="skeleton today-skeleton-bar" />
+        <ListPlaceholder messages={messages} />
       </div>
     </div>
   );
 }
 
 export default function AppShell() {
-  const { activeView, setActiveView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, tasks, shoppingLists, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
+  const { activeView, setActiveView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, lang, tasks, shoppingLists, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
   const { error: toastError } = useToast();
   const [mobileSheet,setMobileSheet] = useState(null);
   const [createRequest,setCreateRequest] = useState(null);
   const [createKind, setCreateKind] = useState(null);
   const [sharedText, setSharedText] = useState('');
   useEffect(()=>{setMobileSheet(null);setCreateRequest(null);},[familyId]);
+
+  // The sign-in page may have been scrolled; the app starts at its top.
+  useEffect(() => { if (window.scrollY) window.scrollTo(0, 0); }, []);
 
   // Home screen shortcuts (Tribu 2.0, N-3): start shopping or open "+" on
   // a kind, once the family has loaded.
@@ -199,24 +201,21 @@ export default function AppShell() {
   // Pages opened from another page count as that page.
   const navKey = navKeyOf(activeView);
   const activeGroup = navGroups.find((group) => group.items.some((item) => item.key === navKey)) || null;
-  const greetingKey = `module.dashboard.greeting_${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}`;
+  const now = useCurrentMinute();
+  const greetingKey = `module.dashboard.greeting_${now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening'}`;
   const firstName = me?.display_name?.split(' ')[0] || '';
-  // Children are greeted as on their Today (Tribu 2.0, F5).
+  // Children are greeted as on their Today (Tribu 2.0, F5); for everyone else
+  // Today's title is the date, below the greeting.
+  const showsDate = activeView === 'dashboard' && !(isChild && firstName);
   const headerTitle = activeView === 'dashboard'
-    ? isChild && firstName
-      ? t(messages, 'module.kids.hello').replace('{name}', firstName)
-      : `${t(messages, greetingKey)}${firstName ? `, ${firstName}` : ''}`
+    ? showsDate
+      ? now.toLocaleDateString(localeForLang(lang), { weekday: 'short', day: 'numeric', month: 'long' })
+      : t(messages, 'module.kids.hello').replace('{name}', firstName)
     : activeGroup?.label || itemRegistry[activeView === 'admin' ? 'settings' : activeView]?.label || '';
   const sidebarClass = `sidebar${collapsed && !isMobile ? ' collapsed' : ''}`;
 
   return (
     <div className="app-shell">
-      {demoMode && (
-        <div className="demo-banner">
-          {t(messages, 'demo_banner')}
-        </div>
-      )}
-
       {/* Sidebar: the same four areas with their pages (R6). */}
       <aside className={sidebarClass} aria-label="Tribu">
         <div className="sidebar-header">
@@ -273,6 +272,7 @@ export default function AppShell() {
         {!loading && (
           <AppHeader
             title={headerTitle}
+            greeting={showsDate ? `${t(messages, greetingKey)}${firstName ? `, ${firstName}` : ''}` : null}
             onSearch={() => setSearchOpen(true)}
             onNotifications={() => setNotifPanelOpen(true)}
             onAccount={() => setMobileSheet('account')}
