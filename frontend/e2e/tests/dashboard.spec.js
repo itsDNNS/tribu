@@ -1,6 +1,7 @@
 const { test, expect } = require('../helpers/fixtures');
 const { getFamilyId, seedCalendarEvent, seedTask, seedShoppingList, seedShoppingItem, seedMealPlan } = require('../helpers/api-setup');
 const { navigateTo } = require('../helpers/navigation');
+const { contrastRatio } = require('../helpers/contrast');
 
 function parseRgb(value) {
   const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -14,20 +15,6 @@ function compositeRgb(foreground, background, opacity = 1) {
   const alphaMatch = foreground.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)/);
   const alpha = (alphaMatch ? Number(alphaMatch[1]) : 1) * opacity;
   return foregroundRgb.map((channel, index) => (channel * alpha) + (backgroundRgb[index] * (1 - alpha)));
-}
-
-function relativeLuminance([r, g, b]) {
-  const [rs, gs, bs] = [r, g, b].map((channel) => {
-    const value = channel / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return (0.2126 * rs) + (0.7152 * gs) + (0.0722 * bs);
-}
-
-function contrastRatio(foreground, background) {
-  const lighter = Math.max(relativeLuminance(foreground), relativeLuminance(background));
-  const darker = Math.min(relativeLuminance(foreground), relativeLuminance(background));
-  return (lighter + 0.05) / (darker + 0.05);
 }
 
 function localIsoDaysFromToday(daysFromToday, hour = 9, minute = 0) {

@@ -172,6 +172,42 @@ test('first use: the swipe tip comes after the rows and covers nothing', async (
   await expect(tip).toHaveCount(0);
 });
 
+test('the notes close while they load again and only open when asked', async ({ page }) => {
+  await mockResponsivePlanner(page);
+  const note = { id: 1, text: 'Klempner anrufen', status: 'open' };
+  let notes = [note];
+  let answer = (route) => route.abort();
+  await page.route('**/api/quick-capture/inbox?*', (route) => answer(route));
+  await page.route('**/api/quick-capture/inbox/1/dismiss', (route) => { notes = []; return route.fulfill({ json: {} }); });
+  await page.goto('/#dashboard');
+  const button = page.locator('.today-bar').getByRole('button', { name: /^Notizen/ });
+  const panel = page.locator('#today-notes');
+  await button.tap();
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  answer = async (route) => { await held; await route.fulfill({ json: { items: notes, total: notes.length } }); };
+  await panel.getByRole('alert').getByRole('button').tap();
+  await expect(panel.getByRole('status')).toBeVisible();
+  await button.tap();
+  await expect(panel).toHaveCount(0);
+  release();
+  await expect(button).toHaveText('Notizen 1');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  await button.tap();
+  await panel.getByRole('button', { name: 'Verwerfen' }).tap();
+  await expect(button).toBeDisabled();
+  notes = [note];
+  await page.locator('.ui-bottom-nav').getByRole('button', { name: 'Neu', exact: true }).tap();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('textbox').first().fill('Klempner anrufen');
+  await sheet.getByRole('group', { name: 'Art von Klempner anrufen' }).getByRole('button').last().tap();
+  await sheet.getByRole('button', { name: 'Anlegen' }).tap();
+  await expect(button).toHaveText('Notizen 1');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toHaveCount(0);
+});
+
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
   test(`the start placeholder keeps the bar of Today in its place at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -285,5 +321,11 @@ for (const width of [320, 360]) {
       await expect(page.locator('.shop-list-new')).toBeInViewport({ ratio: 1 });
       expect(await hit(page.locator('.shop-list-new'), 0.5)).toContain('shop-list-new');
     }
+    // Its focus ring lies inside, where neither the bar nor its neighbour cuts it.
+    await page.locator('.shop-list-tab').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.shop-list-new')).toBeFocused();
+    await expect(page.locator('.shop-list-new')).toHaveCSS('outline-width', '2px');
+    await expect(page.locator('.shop-list-new')).toHaveCSS('outline-offset', '-2px');
   });
 }

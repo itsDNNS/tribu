@@ -268,6 +268,8 @@ export default function TodayView({ onOpenCapture } = {}) {
   const notesFailed = loadState.quickCaptureInbox === 'failed';
   const hasNotes = noteCount > 0 || notesFailed;
   const notesShown = notesOpen && (hasNotes || loadState.quickCaptureInbox === 'loading');
+  // Closed with the last note, so that a new one does not open the panel again.
+  if (notesOpen && !notesShown) setNotesOpen(false);
   const shoppingCount = countOpenShopping(shoppingLists);
   const shoppingTime = now.getHours() >= 15 || now.getDay() === 6;
   // Someone else out shopping right now (Tribu 2.0, L4).
@@ -400,7 +402,7 @@ export default function TodayView({ onOpenCapture } = {}) {
             <ShoppingCart size={18} aria-hidden="true" />
             {t(messages, 'module.shopping.name')} {shoppingCount || ''}
           </button>
-          <button type="button" className="today-quick" aria-expanded={notesShown} aria-controls={notesShown ? 'today-notes' : undefined} disabled={!hasNotes} onClick={() => setNotesOpen(!notesOpen)}>
+          <button type="button" className="today-quick" aria-expanded={notesShown} aria-controls={notesShown ? 'today-notes' : undefined} disabled={!hasNotes && !notesShown} onClick={() => setNotesOpen(!notesShown)}>
             <Inbox size={18} aria-hidden="true" />
             {t(messages, 'module.calendar.mockup.notes')} {notesFailed ? <CircleAlert size={18} role="img" aria-label={t(messages, 'toast.error')} /> : noteCount || ''}
           </button>

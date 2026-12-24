@@ -5,6 +5,7 @@ const {
 const {
   mockVisualShopping
 } = require('../helpers/shopping-visual');
+const { contrastRatio } = require('../helpers/contrast');
 test.use({
   locale: 'de-DE',
   serviceWorkers: 'block'
@@ -281,3 +282,25 @@ test('children can check purchases but cannot modify list or product details', a
     exact: true
   })).toHaveCount(0);
 });
+for (const theme of ['light', 'dark', 'midnight-glass']) {
+  test(`the catalogue marks what to add and what is on the list readably in ${theme}`, async ({ page }) => {
+    await page.addInitScript((key) => window.localStorage.setItem('tribu_theme', key), theme);
+    await open(page);
+    const discovery = await catalog(page);
+    for (const state of ['.on-list', ':not(.on-list)']) {
+      const [mark, ground] = await discovery.locator(`.shop-catalog-item${state} .catalog-mark`).first().evaluate((element) => {
+        const layers = [getComputedStyle(element).color];
+        for (let node = element; node; node = node.parentElement) layers.push(getComputedStyle(node).backgroundColor);
+        const canvas = document.createElement('canvas').getContext('2d');
+        return [layers, layers.slice(1)].map((colors) => {
+          for (const color of ['#fff', ...colors.reverse()]) {
+            canvas.fillStyle = color;
+            canvas.fillRect(0, 0, 1, 1);
+          }
+          return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        });
+      });
+      expect(contrastRatio(mark, ground), state).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}

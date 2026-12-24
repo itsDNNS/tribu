@@ -485,7 +485,7 @@ describe('TodayView', () => {
     expect(apiDismissQuickCapture).not.toHaveBeenCalled();
   });
 
-  it('counts every open note, not only the loaded ones, and closes with the last', async () => {
+  it('counts every open note, closes with the last and stays closed when new ones come', async () => {
     const note = { id: 5, text: 'Call the plumber', status: 'open' };
     const view = await renderToday({ quickCaptureInbox: [note], quickCaptureTotal: 73 });
     const button = screen.getByRole('button', { name: 'Notes 73' });
@@ -495,8 +495,12 @@ describe('TodayView', () => {
     mockApp = baseApp();
     view.rerender(<TodayView />);
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).not.toHaveAttribute('aria-controls');
+    mockApp = baseApp({ quickCaptureInbox: [note] });
+    view.rerender(<TodayView />);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(screen.getByRole('region', { name: 'Notes' })).toBeInTheDocument();
   });
 
   it('says on the button that the notes could not be loaded, and tries again', async () => {
@@ -509,6 +513,9 @@ describe('TodayView', () => {
     mockApp = baseApp({ loadState: { quickCaptureInbox: 'loading' } });
     view.rerender(<TodayView />);
     expect(within(panel).getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toBeInTheDocument();
   });
 
   it('names the people of a row', async () => {
