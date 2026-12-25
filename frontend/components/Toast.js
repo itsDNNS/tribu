@@ -97,7 +97,7 @@ export function ToastRegion({ inDialog = false }) {
       }}
     >
       {toasts.map((toast) => (
-        <Toast key={toast.id} {...toast} dismissLabel={t(messages, 'dismiss')} returnFocus={() => (cameFromRef.current?.isConnected ? cameFromRef.current.focus() : focusHeading())} />
+        <Toast {...toast} key={toast.id} dismissLabel={t(messages, 'dismiss')} returnFocus={() => (cameFromRef.current?.isConnected ? cameFromRef.current.focus() : focusHeading())} />
       ))}
     </section>
   );

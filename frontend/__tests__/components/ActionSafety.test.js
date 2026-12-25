@@ -394,17 +394,27 @@ describe('a removed product added again', () => {
       await act(async () => { fireEvent.click(within(screen.getByRole('region', { name: 'Notes' })).getByRole('button', { name: 'Shopping' })); });
     }],
   ])('from %s', (_name, view, add, wholeList = false) => {
+    // Each entry proves that it asks for the right products and heeds the
+    // answer, with the first row of a table. What the answer rests on is the
+    // same for all, so the other rows run once, for "+".
+    const once = view === 'capture';
     const addFrom = async () => {
       await go('other');
       await go(view);
       await add();
     };
 
-    test('is still on the list after the undo window', async () => {
+    test(`is still on the list after the undo window and ${wholeList ? 'sends the other removals of the list too' : 'leaves the Undo of another product alone'}`, async () => {
       await open('shopping');
+      await removeProduct('Milk');
       await removeProduct('Bananas');
       await addFrom();
+      await wait(400);
+      const undo = screen.queryByRole('button', { name: 'Undo' });
+      expect(Boolean(undo)).toBe(!wholeList);
+      if (undo) fireEvent.click(undo);
       await wait(UNDO_WINDOW_MS);
+      expect(api.apiDeleteShoppingItem.mock.calls).toEqual(wholeList ? [[12], [11]] : [[11]]);
       expect(onList(10)).toHaveLength(1);
       await go('other');
       await go('shopping');
@@ -424,7 +434,7 @@ describe('a removed product added again', () => {
       expect([onList(10).length, onList(20).length]).toEqual([0, 1]);
     });
 
-    test('is there once and nothing is deleted when the removal was undone first', async () => {
+    if (once) test('is there once and nothing is deleted when the removal was undone first', async () => {
       await open('shopping');
       await removeProduct('Bananas');
       await press('Undo');
@@ -434,20 +444,7 @@ describe('a removed product added again', () => {
       expect(api.apiDeleteShoppingItem).not.toHaveBeenCalled();
     });
 
-    test(`${wholeList ? 'sends the other removals of the list too' : 'leaves the Undo of another product alone'}`, async () => {
-      await open('shopping');
-      await removeProduct('Milk');
-      await removeProduct('Bananas');
-      await addFrom();
-      await wait(400);
-      const undo = screen.queryByRole('button', { name: 'Undo' });
-      expect(Boolean(undo)).toBe(!wholeList);
-      if (undo) fireEvent.click(undo);
-      await wait(UNDO_WINDOW_MS);
-      expect(api.apiDeleteShoppingItem.mock.calls).toEqual(wholeList ? [[12], [11]] : [[11]]);
-    });
-
-    test.each([['goes through', true], ['fails', false]])('waits for a removal on its way that %s, even if the view is left', async (_result, ok) => {
+    test.each([['goes through', true], ['fails', false]].slice(0, once ? 2 : 1))('waits for a removal on its way that %s, even if the view is left', async (_result, ok) => {
       const answer = slowRemoval();
       await open('shopping');
       await removeProduct('Bananas');
@@ -476,11 +473,12 @@ describe('a removed product added again', () => {
       expect(put).toHaveBeenCalledTimes(1);
     });
 
+    // An entry that reports the refusal itself would name the product here.
     test.each([
-      ['another family', () => { app.setShoppingLists([]); app.setFamilyId('2'); }],
       ['another account', () => app.setMe({ id: 2, user_id: 2 })],
+      ['another family', () => { app.setShoppingLists([]); app.setFamilyId('2'); }],
       ['signing out', () => app.beforeLogoutRef.current()],
-    ])('is not sent any more after %s', async (_change, change) => {
+    ].slice(0, once ? 3 : 1))('is not sent any more after %s', async (_change, change) => {
       const answer = slowRemoval();
       await open('shopping');
       await removeProduct('Bananas');
@@ -494,6 +492,18 @@ describe('a removed product added again', () => {
       await wait(UNDO_WINDOW_MS * 2);
       expect(put).not.toHaveBeenCalled();
     });
+  });
+
+  test('leaves the countdown of another removal as it was', async () => {
+    await open('shopping');
+    await removeProduct('Milk');
+    await removeProduct('Bananas');
+    await wait(UNDO_WINDOW_MS - 2000);
+    await act(async () => { type('combobox', /quantity/i, 'Bananas'); });
+    await press('Add item');
+    expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11]]);
+    await wait(2000);
+    expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11], [12]]);
   });
 
   test('twice in one entry waits for the removal both times', async () => {
