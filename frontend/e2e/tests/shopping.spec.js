@@ -694,3 +694,19 @@ for (const width of [390, 768]) test(`quick-add suggestions stay opaque and reop
   await expect(page.getByRole('dialog',{name:'Your shopping templates'})).toBeVisible();
   await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test.describe('In the installed app', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('an item deleted just before a reload stays deleted', async ({ authedPage: page, apiCtx }) => {
+    const list = await seedShoppingList(apiCtx, await getFamilyId(apiCtx), 'Reload list');
+    for (const name of ['Leaves', 'Stays']) await seedShoppingItem(apiCtx, list.id, name);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await openList(page, 'Reload list');
+    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await page.getByRole('button', { name: 'Details for Leaves' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.reload();
+    await expect.poll(async () => (await (await apiCtx.get(`/api/shopping/lists/${list.id}/items`)).json()).map((item) => item.name)).toEqual(['Stays']);
+  });
+});

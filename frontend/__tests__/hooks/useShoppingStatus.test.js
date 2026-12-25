@@ -1,15 +1,23 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useShopping } from '../../hooks/useShopping';
+import { UndoProvider } from '../../contexts/UndoContext';
 import * as api from '../../lib/api';
+import { UNDO_WINDOW_MS } from '../../lib/undo';
 let mockApp;
 let mockWs;
 const mockError = jest.fn();
+// The Undo of the message on screen, null once it is gone.
+let mockUndo = null;
+const mockSuccess = jest.fn((_message, action) => { mockUndo = action.onClick; return 'undo'; });
+const mockDismiss = jest.fn(() => { mockUndo = null; });
 jest.mock('../../contexts/AppContext', () => ({
   useApp: () => mockApp
 }));
 jest.mock('../../contexts/ToastContext', () => ({
   useToast: () => ({
-    error: mockError
+    error: mockError,
+    success: mockSuccess,
+    dismiss: mockDismiss
   })
 }));
 jest.mock('../../hooks/useWebSocket', () => ({
@@ -41,6 +49,7 @@ function deferred() {
 }
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUndo = null;
   serverItems = [{
     ...original
   }];
@@ -90,7 +99,7 @@ beforeEach(() => {
   });
 });
 async function setup() {
-  const hook = renderHook(() => useShopping());
+  const hook = renderHook(() => useShopping(), { wrapper: UndoProvider });
   await waitFor(() => expect(hook.result.current.items).toHaveLength(1));
   return hook;
 }
@@ -102,12 +111,10 @@ test('successful check and uncheck offer conditional Undo; repeated taps send on
     await Promise.all([result.current.toggleItem(1, false), result.current.toggleItem(1, false)]);
   });
   expect(api.apiUpdateShoppingItem).toHaveBeenCalledTimes(1);
-  expect(result.current.undo).toMatchObject({
-    id: 1,
-    checked: true
-  });
+  expect(mockSuccess).toHaveBeenCalledTimes(1);
+  expect(mockUndo).not.toBeNull();
   await act(async () => {
-    await result.current.undoToggle();
+    await mockUndo?.();
   });
   expect(api.apiUpdateShoppingItem).toHaveBeenLastCalledWith(1, {
     checked: false,
@@ -118,18 +125,16 @@ test('successful check and uncheck offer conditional Undo; repeated taps send on
     }
   });
   expect(result.current.checkedItems).toHaveLength(0);
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
   await act(async () => {
     await result.current.toggleItem(1, false);
   });
   await act(async () => {
     await result.current.toggleItem(1, true);
   });
-  expect(result.current.undo).toMatchObject({
-    checked: false
-  });
+  expect(mockUndo).not.toBeNull();
   await act(async () => {
-    await result.current.undoToggle();
+    await mockUndo?.();
   });
   expect(result.current.checkedItems).toHaveLength(1);
 });
@@ -166,7 +171,7 @@ test.each(['list', 'family'])('late status response and old Undo cannot modify a
     await operation;
   });
   expect(result.current.items).toEqual([]);
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
 });
 test.each(['item_updated', 'item_deleted', 'items_cleared'])('realtime %s invalidates Undo', async type => {
   const {
@@ -175,7 +180,7 @@ test.each(['item_updated', 'item_deleted', 'items_cleared'])('realtime %s invali
   await act(async () => {
     await result.current.toggleItem(1, false);
   });
-  expect(result.current.undo).not.toBeNull();
+  expect(mockUndo).not.toBeNull();
   act(() => mockWs({
     type,
     item: type === 'item_updated' ? {
@@ -183,9 +188,9 @@ test.each(['item_updated', 'item_deleted', 'items_cleared'])('realtime %s invali
     } : undefined,
     item_id: 1
   }));
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
   await act(async () => {
-    await result.current.undoToggle();
+    await mockUndo?.();
   });
   expect(api.apiUpdateShoppingItem).toHaveBeenCalledTimes(1);
 });
@@ -200,7 +205,7 @@ test('failed mutation rolls back, reports failure and never offers Undo', async 
     await result.current.toggleItem(1, false);
   });
   expect(result.current.items[0].checked).toBe(false);
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
   expect(mockError).toHaveBeenCalledTimes(1);
 });
 test('checked order updates immediately and through realtime; stale reload cannot overwrite realtime', async () => {
@@ -245,7 +250,7 @@ test('checked order updates immediately and through realtime; stale reload canno
     await operation;
   });
   expect(result.current.items[0]).toEqual(concurrent);
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
 });
 test('a delayed reload cannot overwrite a newer realtime update', async () => {
   const {
@@ -275,7 +280,7 @@ test('a delayed reload cannot overwrite a newer realtime update', async () => {
     await operation;
   });
   expect(result.current.items[0]).toEqual(newer);
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
 });
 test('a response after unmount does not reload or modify shared family lists', async () => {
   const {
@@ -310,7 +315,7 @@ test('an already captured Undo cannot run after switching family', async () => {
   await act(async () => {
     await result.current.toggleItem(1, false);
   });
-  const previousUndo = result.current.undoToggle;
+  const previousUndo = mockUndo;
   mockApp = {
     ...mockApp,
     familyId: 2,
@@ -382,7 +387,7 @@ test('archived purchases stay out of live sections and reappear after a successf
     archived: true,
     checked: true
   });
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
 });
 test('failed completion preserves the basket and its Undo', async () => {
   const {
@@ -398,7 +403,7 @@ test('failed completion preserves the basket and its Undo', async () => {
     expect(await result.current.completeTrip()).toBe(false);
   });
   expect(result.current.checkedItems).toHaveLength(1);
-  expect(result.current.undo).not.toBeNull();
+  expect(mockUndo).not.toBeNull();
 });
 test('a completion response from a previous list cannot replace the new list contents', async () => {
   const {
@@ -434,19 +439,20 @@ test('archive realtime invalidates Undo even when status and timestamp match', a
       archived: true
     }
   }));
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
   await act(async () => {
-    await result.current.undoToggle();
+    await mockUndo?.();
   });
   expect(api.apiUpdateShoppingItem).toHaveBeenCalledTimes(1);
 });
-test.each(['edit', 'move', 'delete', 'list', 'create', 'template'])('late %s mutation cannot roll back a different family', async kind => {
+test.each(['check', 'edit', 'move', 'delete', 'list', 'create', 'template'])('late %s mutation cannot roll back a different family', async kind => {
   const {
     result,
     rerender
   } = await setup();
   const response = deferred();
   const mutation = {
+    check: api.apiUpdateShoppingItem,
     edit: api.apiUpdateShoppingItem,
     move: api.apiUpdateShoppingItem,
     delete: api.apiDeleteShoppingItem,
@@ -464,6 +470,7 @@ test.each(['edit', 'move', 'delete', 'list', 'create', 'template'])('late %s mut
         list_id: 20
       }),
       move: () => result.current.moveItem(1, 20),
+      check: () => result.current.toggleItem(1, false),
       delete: () => result.current.deleteItem(1),
       list: () => result.current.updateListDetails({
         icon: 'heart'
@@ -504,7 +511,8 @@ test.each(['edit', 'move', 'delete', 'list', 'create', 'template'])('late %s mut
   expect(result.current.templates).toEqual([]);
   expect(mockApp.setShoppingLists).not.toHaveBeenCalled();
   expect(api.apiGetShoppingItems).not.toHaveBeenCalled();
-  expect(mockError).not.toHaveBeenCalled();
+  // A lost deletion is told, without naming the other family's article.
+  expect(mockError.mock.calls).toEqual(['delete', 'check'].includes(kind) ? [['toast.change_lost', null, 'change_lost']] : []);
 });
 test('store links and template reloads from the previous family are ignored', async () => {
   const stores = deferred();
@@ -574,7 +582,7 @@ test('old socket callback cannot insert another family list after switching', as
   }));
   expect(mockApp.setShoppingLists).not.toHaveBeenCalled();
 });
-test('Undo expires after six seconds and a timestamp-only update invalidates it', async () => {
+test('Undo expires after the undo window and a timestamp-only update invalidates it', async () => {
   const {
     result
   } = await setup();
@@ -589,7 +597,7 @@ test('Undo expires after six seconds and a timestamp-only update invalidates it'
       checked_at: '2026-09-21T12:00:00'
     }
   }));
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).toBeNull();
   serverItems = [original];
   act(() => mockWs({
     type: 'item_updated',
@@ -599,9 +607,9 @@ test('Undo expires after six seconds and a timestamp-only update invalidates it'
   await act(async () => {
     await result.current.toggleItem(1, false);
   });
-  expect(result.current.undo).not.toBeNull();
-  act(() => jest.advanceTimersByTime(6000));
-  expect(result.current.undo).toBeNull();
+  expect(mockUndo).not.toBeNull();
+  act(() => jest.advanceTimersByTime(UNDO_WINDOW_MS));
+  expect(mockUndo).toBeNull();
   jest.useRealTimers();
 });
 test('atomic edit/move sends one patch with explicit nulls and preserves current data on failure', async () => {
@@ -776,9 +784,10 @@ test('a demo deletion that waited while another list opened updates the list it 
     { id: 20, item_count: 1, checked_count: 0, items: [{ id: 202, list_id: 20, name: 'Bread', checked: false }] },
   ];
   mockApp = { ...mockApp, demoMode: true, shoppingLists: lists };
-  const { result } = renderHook(() => useShopping());
+  const { result } = renderHook(() => useShopping(), { wrapper: UndoProvider });
+  act(() => result.current.deleteItem(101));
   act(() => result.current.setActiveListId(20));
-  await act(async () => { await result.current.deleteItem(101); });
+  await act(async () => { window.dispatchEvent(new Event('pagehide')); });
 
   const update = mockApp.setShoppingLists.mock.calls.at(-1)[0];
   const next = update(lists);
@@ -791,7 +800,7 @@ test.each([
   ['has no network', () => Promise.reject(new TypeError('Failed to fetch'))],
 ])('a list whose articles request %s is not an empty list, and loads again', async (_name, answer) => {
   api.apiGetShoppingItems.mockImplementationOnce(answer);
-  const { result } = renderHook(() => useShopping());
+  const { result } = renderHook(() => useShopping(), { wrapper: UndoProvider });
   expect(result.current.itemsState).toBe('loading');
   await waitFor(() => expect(result.current.itemsState).toBe('failed'));
 
@@ -811,4 +820,35 @@ test.each([
   expect(result.current.itemsState).toBe('loading');
   await waitFor(() => expect(result.current.itemsState).toBe('ready'));
   expect(result.current.items).toHaveLength(0);
+});
+
+test.each([
+  ['the Undo of a check-off', (shopping) => shopping.toggleItem(1, false), () => mockUndo()],
+  ['a finished deletion', (shopping) => shopping.deleteItem(1), () => jest.advanceTimersByTime(UNDO_WINDOW_MS)],
+])('%s on one list does not hold up the articles of the next', async (_name, change, follow) => {
+  const { result } = await setup();
+  jest.useFakeTimers();
+  try {
+    api.apiDeleteShoppingItem.mockResolvedValue({ ok: true });
+    await act(async () => { await change(result.current); });
+    const next = deferred();
+    api.apiGetShoppingItems.mockImplementation((id) => (id === 20 ? next.promise : Promise.resolve({ ok: true, data: serverItems })));
+    act(() => result.current.setActiveListId(20));
+    await act(async () => { follow(); });
+    await act(async () => next.resolve({ ok: true, data: [{ id: 2, list_id: 20, name: 'Soap', checked: false }] }));
+    expect(result.current.itemsState).toBe('ready');
+    expect(result.current.items.map((item) => item.name)).toEqual(['Soap']);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('adding an article again finishes the deletion of its namesake first', async () => {
+  const { result } = await setup();
+  const calls = [];
+  api.apiDeleteShoppingItem.mockImplementation(async (id) => { calls.push(['delete', id]); return { ok: true }; });
+  api.apiAddShoppingItem.mockImplementation(async (_list, { name }) => { calls.push(['add', name]); return { ok: true, data: { ...original, id: 2 } }; });
+  act(() => result.current.deleteItem(1));
+  await act(async () => { await result.current.addItem({ preventDefault() {} }, { name: 'milk' }); });
+  expect(calls).toEqual([['delete', 1], ['add', 'Milk']]);
 });

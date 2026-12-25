@@ -116,7 +116,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 
 /* The family, one card per person in their colour */
 .rewards-members { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-.rewards-member { min-width: 0; display: grid; gap: 10px; align-content: start; padding: 14px 14px 14px 16px; border: 1px solid var(--border-subtle); border-left: 4px solid var(--person-color); border-radius: 16px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
+.rewards-member { min-width: 0; display: grid; gap: 10px; align-content: start; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
 .rewards-member-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .rewards-member-name { display: grid; gap: 1px; min-width: 0; }
 .rewards-member-name strong { font-size: 0.98rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

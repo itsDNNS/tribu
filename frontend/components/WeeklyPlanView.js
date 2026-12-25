@@ -1,4 +1,6 @@
 import { usePlannerLayout } from '../hooks/useResponsiveUI';
+import { useCurrentShoppingLists } from '../hooks/useShopping';
+import { useCurrentTasks } from '../hooks/useTasks';
 import {
   DayStrip,
   WeekPresentation,
@@ -317,10 +319,10 @@ export default function WeeklyPlanView({
   initialEvents = null,
   onCreateForm,
 }) {
+  const tasks = useCurrentTasks();
+  const shoppingLists = useCurrentShoppingLists();
   const {
     events = [],
-    tasks = [],
-    shoppingLists = [],
     birthdays = [],
     members = [],
     familyId,

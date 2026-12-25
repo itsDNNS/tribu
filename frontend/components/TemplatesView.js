@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
+import { ConfirmDelete } from './ConfirmDialog';
 import {
   apiApplyHouseholdTemplate,
   apiCreateHouseholdTemplate,
@@ -40,6 +41,7 @@ export default function TemplatesView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [deleting, setDeleting] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [form, setForm] = useState(() => emptyForm(familyId));
@@ -150,14 +152,14 @@ export default function TemplatesView() {
     }
   }
 
-  async function deleteTemplate(template) {
-    if (template.is_builtin) return;
-    const res = await apiDeleteHouseholdTemplate(template.id);
+  async function deleteTemplate() {
+    const res = await apiDeleteHouseholdTemplate(deleting.id).catch(() => ({ ok: false }));
+    setDeleting(null);
     if (res.ok) {
       setStatus(t(messages, 'module.templates.deleted'));
       await loadTemplates();
     } else {
-      setError(t(messages, 'module.templates.error'));
+      setError(t(messages, 'toast.delete_failed').replace('{name}', () => deleting.name));
     }
   }
 
@@ -169,12 +171,7 @@ export default function TemplatesView() {
         </div>
         <div className="template-card-header">
           <div>
-            <div className="template-card-title-row">
-              <h3>{template.name}</h3>
-              <span className={`template-badge ${template.is_builtin ? 'builtin' : 'custom'}`}>
-                {template.is_builtin ? t(messages, 'module.templates.builtin') : t(messages, 'module.templates.custom_badge')}
-              </span>
-            </div>
+            <h3>{template.name}</h3>
             {template.description && <p>{template.description}</p>}
           </div>
         </div>
@@ -205,7 +202,7 @@ export default function TemplatesView() {
               <button className="btn-ghost small" onClick={() => startEdit(template)} aria-label={`${t(messages, 'module.templates.edit')} ${template.name}`}>
                 <Pencil size={15} aria-hidden="true" /> {t(messages, 'module.templates.edit')}
               </button>
-              <button className="btn-ghost small danger" onClick={() => deleteTemplate(template)} aria-label={`${t(messages, 'module.templates.delete')} ${template.name}`}>
+              <button className="btn-ghost small danger" onClick={() => setDeleting(template)} aria-label={`${t(messages, 'module.templates.delete')} ${template.name}`}>
                 <Trash2 size={15} aria-hidden="true" /> {t(messages, 'module.templates.delete')}
               </button>
             </>
@@ -226,6 +223,7 @@ export default function TemplatesView() {
 
   return (
     <div className="view-stack templates-view">
+      {deleting && <ConfirmDelete name={deleting.name} onConfirm={deleteTemplate} onCancel={() => setDeleting(null)} messages={messages} />}
       <header className="list-header">
         <h1>{t(messages, 'module.templates.name')}</h1>
         <button type="button" className="list-header-action" onClick={startCreate}>

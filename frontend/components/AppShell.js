@@ -11,8 +11,12 @@ import { resolveLaunchAction, resolveSharedText } from '../lib/navigationState';
 import { eventReminderTarget, openEventLink } from '../lib/reminderMute';
 import { localeForLang } from '../lib/dates';
 import { useCurrentMinute } from '../hooks/useCurrentMinute';
+import { useCurrentTasks } from '../hooks/useTasks';
+import { useCurrentShoppingLists } from '../hooks/useShopping';
+import { useKeepFocus } from '../hooks/useKeepFocus';
 import { ACCOUNT_NAV_KEYS, isNavItemVisible, NAV_GROUPS, NAV_ITEM_META, navGroupOf, navKeyOf, NO_HIDDEN_AREAS } from '../lib/navigation';
 import AppHeader from './shell/AppHeader';
+import { useModalStack } from '../contexts/ModalStackContext';
 import SubNav from './shell/SubNav';
 import { prefetchViewsWhenIdle, views } from './shell/views';
 import ListPlaceholder from './ListPlaceholder';
@@ -37,8 +41,10 @@ function TodaySkeleton({ messages }) {
 }
 
 export default function AppShell() {
-  const { activeView, setActiveView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, lang, tasks, shoppingLists, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
+  const { activeView, setActiveView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, lang, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
   const { error: toastError } = useToast();
+  const tasks = useCurrentTasks();
+  const shoppingLists = useCurrentShoppingLists();
   const [mobileSheet,setMobileSheet] = useState(null);
   const [createRequest,setCreateRequest] = useState(null);
   const [createKind, setCreateKind] = useState(null);
@@ -100,18 +106,22 @@ export default function AppShell() {
   const [notifPanelOpen, setNotifPanelOpen] = useState(false);
   const bellBtnRef = useRef(null);
 
+  useKeepFocus();
+  const modalOpen = Boolean(useModalStack()?.topModal);
   // Ctrl+K / Cmd+K keyboard shortcut for search
   useEffect(() => {
     const handler = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
+        // Never over another dialog: what is entered there comes first.
+        if (modalOpen && !searchOpen) return;
         setSearchQuery('');
-        setSearchOpen((prev) => !prev);
+        setSearchOpen(!searchOpen);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [modalOpen, searchOpen]);
 
   useEffect(()=>{
     // Tasks open their own dialog from createRequest; shopping focuses its field.

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TemplatesView from '../../components/TemplatesView';
 import {
@@ -28,8 +28,6 @@ const messages = {
   'module.templates.subtitle': 'Reusable plans for your household.',
   'module.templates.gallery': 'Built-in gallery',
   'module.templates.custom': 'Your templates',
-  'module.templates.builtin': 'Built-in',
-  'module.templates.custom_badge': 'Custom',
   'module.templates.new': 'New template',
   'module.templates.name_label': 'Name',
   'module.templates.description_label': 'Description',
@@ -44,11 +42,14 @@ const messages = {
   'module.templates.apply': 'Use template',
   'module.templates.edit': 'Edit',
   'module.templates.delete': 'Delete',
+  'module.recipes.delete_confirm': 'Really delete "{title}"?',
+  delete: 'Remove',
   'module.templates.target_date': 'Start date',
   'module.templates.shopping_list_name': 'Shopping list name',
   'module.templates.created': 'Template saved',
   'module.templates.applied': 'Template applied',
   'module.templates.deleted': 'Template deleted',
+  'toast.delete_failed': 'Not deleted: {name}',
   'module.templates.empty': 'No custom templates yet.',
   'module.templates.loading': 'Loading templates…',
   'module.templates.error': 'Templates are unavailable right now.',
@@ -98,15 +99,14 @@ describe('TemplatesView', () => {
     jest.clearAllMocks();
   });
 
-  it('renders built-in and custom templates with clear badges', async () => {
+  it('renders built-in and custom templates under their headings', async () => {
     setup();
 
     expect(await screen.findByRole('heading', { name: 'Templates' })).toBeInTheDocument();
     expect(apiGetHouseholdTemplates).toHaveBeenCalledWith(7);
-    expect(screen.getByText('School morning routine')).toBeInTheDocument();
-    expect(screen.getByText('Weekend reset')).toBeInTheDocument();
-    expect(screen.getByText('Built-in')).toBeInTheDocument();
-    expect(screen.getByText('Custom')).toBeInTheDocument();
+    const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
+    expect(section(messages['module.templates.gallery']).getByText('School morning routine')).toBeInTheDocument();
+    expect(section(messages['module.templates.custom']).getByText('Weekend reset')).toBeInTheDocument();
     expect(screen.getByText('Pack bag')).toBeInTheDocument();
     expect(screen.getByText('Lunch snacks')).toBeInTheDocument();
   });
@@ -153,6 +153,15 @@ describe('TemplatesView', () => {
     })));
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Weekend reset' }));
+    const confirm = () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Really delete "Weekend reset"?' })).getByRole('button', { name: 'Remove' }));
+    expect(apiDeleteHouseholdTemplate).not.toHaveBeenCalled();
+    apiDeleteHouseholdTemplate.mockResolvedValueOnce({ ok: false });
+    confirm();
     await waitFor(() => expect(apiDeleteHouseholdTemplate).toHaveBeenCalledWith(12));
+    expect(await screen.findByText('Not deleted: Weekend reset')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Weekend reset' }));
+    confirm();
+    expect(await screen.findByText('Template deleted')).toBeVisible();
   });
 });

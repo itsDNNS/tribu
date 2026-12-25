@@ -183,6 +183,15 @@ describe('RewardsView', () => {
     await waitFor(() => expect(mockRewards.saveReward).toHaveBeenCalledWith(undefined, { name: 'Neues Buch', cost: 10, icon: 'gift', kind: 'personal' }));
   });
 
+  test('looking at the delete button of a wish changes nothing worth asking about', () => {
+    render(<RewardsView />);
+    fireEvent.click(screen.getByRole('button', { name: 'module.rewards.edit_family_goal' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'delete' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'close' }));
+    expect(dialog).not.toBeInTheDocument();
+  });
+
   test('the history tells stars for the family goal apart', () => {
     render(<RewardsView />);
     fireEvent.click(screen.getByRole('tab', { name: 'Verlauf' }));

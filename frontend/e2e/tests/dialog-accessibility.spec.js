@@ -11,6 +11,17 @@ async function openContactForm(page) {
   return dialog;
 }
 
+// Every control, scrolled into view, is what a tap on its middle hits.
+const expectNothingCovered = async (dialog) => expect(await dialog.locator('button, input, select, textarea').evaluateAll((controls) => controls
+  .filter((el) => el.getClientRects().length && !el.closest('.toast-container'))
+  .filter((el) => {
+    el.scrollIntoView({ block: 'nearest' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return !el.contains(hit) && !hit?.closest('label')?.contains(el);
+  })
+  .map((el) => el.getAttribute('aria-label') || el.textContent || el.name))).toEqual([]);
+
 test.describe('Dialogs, toasts and theme', () => {
   test('a form dialog keeps typed input from a stray drag, outside click or Escape', async ({ authedPage: page }) => {
     await navigateTo(page, 'Contacts');
@@ -34,10 +45,10 @@ test.describe('Dialogs, toasts and theme', () => {
 
     // A real outside click asks first and starts on the safe choice.
     await page.mouse.click(4, 4);
-    const ask = page.getByRole('dialog', { name: 'Discard changes?' });
+    const ask = dialog.getByRole('group', { name: 'Discard changes?' });
     await expect(ask).toBeVisible();
-    await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
-    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
     await expect(ask).toHaveCount(0);
     await expect(name).toHaveValue('Oma Hannelore');
 
@@ -64,8 +75,9 @@ test.describe('Dialogs, toasts and theme', () => {
     const region = page.getByRole('region', { name: 'Notifications' });
     await expect(region.getByText('Could not save this contact')).toBeVisible();
     await expect(dialog).toBeVisible();
-    // The toasts move into the open dialog, which keeps the rest of the page inert, and show in the top layer.
-    expect(await region.evaluate((el) => el.matches(':popover-open') && Boolean(el.closest('dialog:modal')))).toBe(true);
+    // The toasts move into the open dialog, which keeps the rest of the page inert, and cover none of its controls.
+    expect(await region.evaluate((el) => Boolean(el.closest('dialog:modal')))).toBe(true);
+    await expectNothingCovered(dialog);
     await page.screenshot({ path: testInfo.outputPath('toast-over-dialog.png') });
     // Its dismiss button can be used while the dialog stays open.
     await region.getByRole('button', { name: 'Dismiss' }).click();

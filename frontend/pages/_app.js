@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { AppProvider, useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { ToastProvider } from '../contexts/ToastContext';
+import { UndoProvider } from '../contexts/UndoContext';
 import { ModalStackProvider } from '../contexts/ModalStackContext';
 import { ToastContainer } from '../components/Toast';
 import { PWABanners } from '../components/PWABanners';
@@ -160,7 +161,9 @@ export default function TribuApp({ Component, pageProps }) {
             <div className="mesh-bg" aria-hidden="true" />
             <div className="grain" aria-hidden="true" />
             <PWABanners />
-            <Component {...pageProps} />
+            <UndoProvider>
+              <Component {...pageProps} />
+            </UndoProvider>
             <ToastContainer />
           </ToastProvider>
         </ModalStackProvider>

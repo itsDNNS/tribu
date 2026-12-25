@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
+import { requestClose } from '../ModalDialog';
 import MemberAvatar from '../MemberAvatar';
 import { CalendarIconSelect, RECURRENCE_OPTIONS } from './CalendarHelpers';
 import { t } from '../../lib/i18n';
@@ -15,6 +16,18 @@ import {
 import { calendarEventStyle } from '../../lib/calendar-colors';
 import CalendarColorPicker from './CalendarColorPicker';
 
+// A half-typed date counts as empty and stays in the field, where the form check stops
+// saving; writing the last date back would break off typing. A fifth year digit is dropped.
+function DateInput({ value, onDate, ...props }) {
+  const [missing, setMissing] = useState(false);
+  const change = (typed) => {
+    if (/^\d{5}/.test(typed)) return;
+    setMissing(props.required && !typed);
+    if (typed || !props.required) onDate(typed);
+  };
+  return <input type="date" {...props} value={missing ? '' : value} onChange={(e) => change(e.target.value)} />;
+}
+
 export default function EventEditor({
   cal,
   editing,
@@ -27,6 +40,7 @@ export default function EventEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
+  const endTime = useRef('15:00');
   const copy = (key) => t(messages, `module.calendar.mockup.${key}`);
   const field = (name) => {
     const key = editing ? `edit${name[0].toUpperCase()}${name.slice(1)}` : name;
@@ -61,11 +75,7 @@ export default function EventEditor({
     Boolean(recurrence || icon || allDay || (date && endDate !== date)),
   );
   const changeDate = (value) => {
-    const shifted = retargetCreateDraft(
-      new Date(`${value}T12:00:00`),
-      startsAt,
-      endsAt,
-    );
+    const shifted = retargetCreateDraft(value, startsAt, endsAt);
     setStartsAt(shifted.startsAt);
     setEndsAt(shifted.endsAt);
   };
@@ -128,7 +138,7 @@ export default function EventEditor({
             type="button"
             className="tc-btn"
             disabled={busy}
-            onClick={onClose}
+            onClick={requestClose}
           >
             {t(messages, 'cancel')}
           </button>
@@ -172,14 +182,7 @@ export default function EventEditor({
           </label>
           <label className="tc-field full">
             {copy('date')}
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => {
-                if (e.target.value) changeDate(e.target.value);
-              }}
-            />
+            <DateInput required value={date} onDate={changeDate} />
           </label>
           <label className="tc-field">
             {copy('from')}
@@ -284,17 +287,13 @@ export default function EventEditor({
             <div className="tc-form-grid">
               <label className="tc-field full">
                 {copy('end_date')}
-                <input
-                  type="date"
+                <DateInput
                   value={endsAt?.slice(0, 10) || ''}
                   min={date}
-                  onChange={(e) =>
-                    setEndsAt(
-                      e.target.value
-                        ? `${e.target.value}T${endsAt?.slice(11, 16) || '15:00'}`
-                        : '',
-                    )
-                  }
+                  onDate={(value) => {
+                    endTime.current = endsAt?.slice(11, 16) || endTime.current;
+                    setEndsAt(value && `${value}T${endTime.current}`);
+                  }}
                 />
               </label>
               <label className="tc-check full">

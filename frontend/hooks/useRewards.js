@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useUndo, useWithoutDeleted } from '../contexts/UndoContext';
 import { t } from '../lib/i18n';
 import { errorText } from '../lib/helpers';
 import * as api from '../lib/api';
@@ -93,6 +94,7 @@ function demoState(copy, members, familyId, me) {
 export function useRewards() {
   const { familyId, me, demoMode, messages, members = [], lang, isChild } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
+  const { defer } = useUndo();
 
   const [currency, setCurrency] = useState(null);
   const [balances, setBalances] = useState([]);
@@ -180,12 +182,28 @@ export function useRewards() {
     );
   }
 
-  function deletePraise(item) {
-    return run(() => api.apiDeletePraise(item.id), null, () => {
-      setPraise((prev) => prev.filter((entry) => entry.id !== item.id));
-      if (item.amount > 0) adjustBalance(item.to_user_id, -item.amount);
+  // Waits for the undo window; the list open then drops the row, or reads the
+  // balance again, as a deleted praise takes its stars back.
+  function removeLater(type, row, name, request) {
+    defer({
+      type,
+      id: row.id,
+      group: type,
+      value: 'deleted',
+      row,
+      name,
+      message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => name),
+      countKey: 'toast.deleted_count',
+      send: async (...options) => (demoMode ? { ok: true } : request(row.id, ...options)),
     });
   }
+  const shownPraise = useWithoutDeleted('praise', praise, ({ row }) => {
+    setPraise((prev) => prev.filter((entry) => entry.id !== row.id));
+    if (!demoMode) loadAll();
+    else if (row.amount > 0) adjustBalance(row.to_user_id, -row.amount);
+  });
+  const shownRules = useWithoutDeleted('praise_preset', rules, ({ id }) => setRules((prev) => prev.filter((rule) => rule.id !== id)));
+  const deletePraise = (item) => removeLater('praise', item, item.message, api.apiDeletePraise);
 
   function setGoal(rewardId) {
     return run(() => api.apiSetRewardGoal(fid, rewardId), rewardId ? 'module.rewards.toast.goal_set' : null, () => {
@@ -248,9 +266,7 @@ export function useRewards() {
     });
   }
 
-  function deleteRule(id) {
-    return run(() => api.apiDeleteEarningRule(id), null, () => setRules((prev) => prev.filter((rule) => rule.id !== id)));
-  }
+  const deleteRule = (rule) => removeLater('praise_preset', rule, rule.name, api.apiDeleteEarningRule);
 
   function saveReward(reward, fields) {
     if (reward) {
@@ -274,7 +290,7 @@ export function useRewards() {
   }
 
   return {
-    currency, balances, catalog, rules, transactions, praise, loading,
+    currency, balances, catalog, rules: shownRules, transactions, praise: shownPraise, loading,
     myBalance, pendingTxns, pendingCount,
     sendPraise, deletePraise, setGoal, giveToGoal, achieveGoal,
     redeem, confirmTxn, rejectTxn, fulfillTxn,

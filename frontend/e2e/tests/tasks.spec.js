@@ -38,6 +38,9 @@ test.describe('Tasks', () => {
 
   test('groups open tasks by due date and folds done ones away', async ({ authedPage: page, apiCtx }) => {
     const familyId = await getFamilyId(apiCtx);
+    // Tasks left by other tests would fold a long "Overdue" group.
+    const left = await (await apiCtx.get(`/api/tasks?family_id=${familyId}`)).json();
+    for (const task of Array.isArray(left) ? left : left.items) await apiCtx.delete(`/api/tasks/${task.id}`);
     await seedTask(apiCtx, familyId, { title: 'Was due yesterday', due_date: isoDaysFromNow(-1) });
     await seedTask(apiCtx, familyId, { title: 'Due in three days', due_date: isoDaysFromNow(3) });
     await seedTask(apiCtx, familyId, { title: 'Whenever' });

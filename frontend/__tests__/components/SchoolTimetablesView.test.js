@@ -95,6 +95,18 @@ describe('SchoolTimetablesView localization', () => {
     expect(apiUpdateSchoolTimetable).not.toHaveBeenCalled();
   });
 
+  it('deletes a plan only after a question and says plainly when that fails', async () => {
+    apiDeleteSchoolTimetable.mockResolvedValue({ ok: false, data: { detail: 'Internal boom' } });
+    renderSchoolTimetables('en');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const question = screen.getByRole('dialog', { name: 'Really delete "Riley school week"?' });
+    expect(apiDeleteSchoolTimetable).not.toHaveBeenCalled();
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(apiDeleteSchoolTimetable).toHaveBeenCalledWith(41));
+    expect(await screen.findByText('Delete failed.')).toBeVisible();
+  });
+
   it('saves and shows the plan again', async () => {
     apiUpdateSchoolTimetable.mockImplementation(async (id, payload) => ({ ok: true, data: { ...timetable, name: payload.name } }));
     renderSchoolTimetables('en');

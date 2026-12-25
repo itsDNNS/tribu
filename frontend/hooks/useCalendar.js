@@ -502,10 +502,23 @@ export function useCalendar() {
     }
     if (demoMode) {
       const { occurrence_start, ...patch } = payload;
+      const wallMs = (value) => Date.parse(`${value.slice(0, 19)}Z`);
+      const times = ['starts_at', 'ends_at'].filter((key) => patch[key]);
+      if (times.some((key) => Number.isNaN(wallMs(patch[key])))) return reportSaveResult({ ok: false });
+      // Every date of a series keeps its distance to the edited one; counting in UTC avoids clock changes.
+      const edited = (ev) => {
+        const next = {
+          ...ev,
+          ...patch,
+          ...Object.fromEntries(times.map((key) => [
+            key, new Date(wallMs(patch[key]) + wallMs(ev.starts_at) - wallMs(editingEvent.starts_at)).toISOString().slice(0, 19),
+          ])),
+          ...(occurrence_start ? { id: Date.now(), is_recurring: false, recurrence: null, recurrence_id: editingEvent.starts_at } : {}),
+        };
+        return { ...next, occurrence_date: next.is_recurring ? next.starts_at.slice(0, 10) : null };
+      };
       setEvents(prev => prev.map(ev => (
-        ev.id === eventId && (!occurrence_start || ev.starts_at === editingEvent.starts_at)
-          ? { ...ev, ...patch, ...(occurrence_start ? { id: Date.now(), is_recurring: false, recurrence: null, recurrence_id: editingEvent.starts_at } : {}) }
-          : ev
+        ev.id === eventId && (!occurrence_start || ev.starts_at === editingEvent.starts_at) ? edited(ev) : ev
       )));
     } else {
       if (!reportSaveResult(await api.apiUpdateEvent(eventId, payload))) return;

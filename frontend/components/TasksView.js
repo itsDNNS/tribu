@@ -85,7 +85,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
       />
 
       {actionTask && (
-        <BottomSheet title={actionTask.title} messages={messages} onClose={() => setActionTask(null)} className="task-actions-sheet">
+        <BottomSheet title={actionTask.title} messages={messages} onClose={() => setActionTask(null)} className="task-actions-sheet" anchored>
           <p className="task-actions-label">{t(messages, 'module.tasks.postpone')}</p>
           <div className="task-actions-list">
             {postponeOptions().map((option) => {

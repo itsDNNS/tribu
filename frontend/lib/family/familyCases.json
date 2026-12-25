@@ -40,10 +40,10 @@
       ],
       "expected": {
         "people": [
-          { "memberId": 1, "next": { "title": "Elternabend", "time": "14:00", "endTime": "15:30" }, "later": 1, "openTasks": 1, "points": 0, "goal": null },
-          { "memberId": 2, "next": { "title": "Elternabend", "time": "14:00", "endTime": "15:30" }, "later": 1, "openTasks": 0, "points": null, "goal": null },
-          { "memberId": 3, "next": { "title": "Schwimmen", "time": "16:00", "endTime": "17:00" }, "later": 1, "openTasks": 1, "points": 6, "goal": { "name": "Eis essen", "cost": 10, "progress": 0.6, "reached": false } },
-          { "memberId": 4, "next": { "title": "Oma zu Besuch", "time": null, "endTime": null }, "later": 0, "openTasks": 0, "points": 12, "goal": { "name": "Kino", "cost": 20, "progress": 0.6, "reached": false } }
+          { "memberId": 1, "next": { "title": "Elternabend", "time": "14:00", "endTime": "15:30" }, "later": 1, "overdue": [], "dueToday": [], "points": 0, "goal": null },
+          { "memberId": 2, "next": { "title": "Elternabend", "time": "14:00", "endTime": "15:30" }, "later": 1, "overdue": [], "dueToday": [], "points": null, "goal": null },
+          { "memberId": 3, "next": { "title": "Schwimmen", "time": "16:00", "endTime": "17:00" }, "later": 1, "overdue": [], "dueToday": ["Zimmer aufräumen"], "points": 6, "goal": { "name": "Eis essen", "cost": 10, "progress": 0.6, "reached": false } },
+          { "memberId": 4, "next": { "title": "Oma zu Besuch", "time": null, "endTime": null }, "later": 0, "overdue": [], "dueToday": [], "points": 12, "goal": { "name": "Kino", "cost": 20, "progress": 0.6, "reached": false } }
         ],
         "birthdays": [
           { "name": "Tante Eva", "date": "2026-09-28", "daysUntil": 0, "memberId": null, "giftIdeas": 0 },
@@ -61,14 +61,16 @@
       "events": [
         { "id": 1, "title": "Chor", "starts_at": "2026-12-20T18:00:00", "ends_at": "2026-12-20T19:00:00", "all_day": false, "assigned_to": [3] }
       ],
-      "tasks": [],
+      "tasks": [
+        { "id": 21, "title": "Müll rausbringen", "status": "open", "assigned_to_user_id": 3, "due_date": "2026-12-19T00:00:00", "due_is_date": true, "recurrence": "weekly" }
+      ],
       "balances": [ { "user_id": 3, "balance": 25 } ],
       "rewards": [ { "name": "Eis essen", "cost": 10, "is_active": true }, { "name": "Kino", "cost": 20, "is_active": true } ],
       "birthdays": [ { "person_name": "Lena", "month": 12, "day": 24 } ],
       "gifts": [ { "status": "idea", "for_user_id": 3, "for_person_name": null } ],
       "expected": {
         "people": [
-          { "memberId": 3, "next": null, "later": 0, "openTasks": 0, "points": 25, "goal": { "name": "Kino", "cost": 20, "progress": 1, "reached": true } }
+          { "memberId": 3, "next": null, "later": 0, "overdue": ["Müll rausbringen"], "dueToday": [], "points": 25, "goal": { "name": "Kino", "cost": 20, "progress": 1, "reached": true } }
         ],
         "birthdays": [
           { "name": "Lena", "date": "2026-12-24", "daysUntil": 4, "memberId": 3, "giftIdeas": 1 }
@@ -94,8 +96,8 @@
       "gifts": [],
       "expected": {
         "people": [
-          { "memberId": 1, "next": null, "later": 0, "openTasks": 0, "points": 6, "goal": { "name": "Eis essen", "cost": 5, "progress": 1, "reached": true } },
-          { "memberId": 3, "next": null, "later": 0, "openTasks": 0, "points": 5, "goal": { "name": "Kino", "cost": 20, "progress": 0.25, "reached": false } }
+          { "memberId": 1, "next": null, "later": 0, "overdue": [], "dueToday": [], "points": 6, "goal": { "name": "Eis essen", "cost": 5, "progress": 1, "reached": true } },
+          { "memberId": 3, "next": null, "later": 0, "overdue": [], "dueToday": [], "points": 5, "goal": { "name": "Kino", "cost": 20, "progress": 0.25, "reached": false } }
         ],
         "birthdays": []
       }

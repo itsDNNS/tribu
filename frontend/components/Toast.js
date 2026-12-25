@@ -1,29 +1,37 @@
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useModalStack } from '../contexts/ModalStackContext';
 import { useToast } from '../contexts/ToastContext';
+import { focusHeading } from '../hooks/useKeepFocus';
 import { t } from '../lib/i18n';
 
-function Toast({ id, message, type, action, exiting, dismissLabel }) {
+const ICONS = { success: CircleCheck, error: CircleAlert, info: Info };
+
+function Toast({ id, message, type, action, exiting, dismissLabel, returnFocus }) {
   const { dismiss } = useToast();
+  const Icon = ICONS[type];
+  // Keep keyboard focus in the stack, or give it back, instead of dropping it on the page.
+  const close = (event) => {
+    const toast = event.currentTarget.closest('.toast');
+    const next = (toast.nextElementSibling || toast.previousElementSibling)?.querySelector('.toast__dismiss');
+    if (next) next.focus();
+    else returnFocus();
+    dismiss(id);
+  };
 
   return (
     <div className={`toast toast--${type}${exiting ? ' toast--exiting' : ''}`}>
+      <Icon className="toast__icon" size={20} aria-hidden="true" />
       <span className="toast__message">{message}</span>
       {action && (
-        <button className="toast__action" onClick={action.onClick}>
+        <button className="toast__action" disabled={exiting} onClick={(event) => { close(event); action.onClick(); }}>
           {action.label}
         </button>
       )}
       <button
         className="toast__dismiss"
-        onClick={(event) => {
-          // Keep keyboard focus in the stack instead of dropping it on the page.
-          const toast = event.currentTarget.closest('.toast');
-          (toast.nextElementSibling || toast.previousElementSibling)?.querySelector('.toast__dismiss')?.focus();
-          dismiss(id);
-        }}
+        onClick={close}
         aria-label={dismissLabel}
       >
         <X size={16} aria-hidden="true" />
@@ -35,21 +43,28 @@ function Toast({ id, message, type, action, exiting, dismissLabel }) {
 // Toasts sit in one popover so they show in the top layer. While a modal dialog
 // is open, the innermost one renders this region instead (see ModalDialog): the
 // dialog makes the rest of the page inert, which would leave the buttons unreachable.
-export function ToastRegion() {
+export function ToastRegion({ inDialog = false }) {
   const { toasts, setPaused } = useToast();
   const messages = useApp()?.messages || {};
   const regionRef = useRef(null);
   const hoverRef = useRef(false);
   const focusRef = useRef(false);
+  // Where the keyboard was before it came to the toasts.
+  const cameFromRef = useRef(null);
   const updatePaused = () => setPaused(hoverRef.current || focusRef.current);
 
   useEffect(() => {
     const region = regionRef.current;
+    if (inDialog) {
+      // The room stays once taken: buttons must not move when a message goes.
+      region.style.minHeight = `${region.offsetHeight}px`;
+      return;
+    }
     if (!region?.showPopover) return;
     const open = region.matches(':popover-open');
     if (toasts.length && !open) region.showPopover();
     if (!toasts.length && open) region.hidePopover();
-  }, [toasts]);
+  }, [toasts, inDialog]);
 
   useEffect(() => {
     if (!toasts.length) {
@@ -65,12 +80,16 @@ export function ToastRegion() {
   return (
     <section
       ref={regionRef}
-      popover="manual"
+      popover={inDialog ? undefined : 'manual'}
       className="toast-container"
       aria-label={t(messages, 'notifications')}
       onPointerEnter={() => { hoverRef.current = true; updatePaused(); }}
       onPointerLeave={() => { hoverRef.current = false; updatePaused(); }}
-      onFocus={() => { focusRef.current = true; updatePaused(); }}
+      onFocus={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) cameFromRef.current = event.relatedTarget;
+        focusRef.current = true;
+        updatePaused();
+      }}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
         focusRef.current = false;
@@ -78,7 +97,7 @@ export function ToastRegion() {
       }}
     >
       {toasts.map((toast) => (
-        <Toast key={toast.id} {...toast} dismissLabel={t(messages, 'dismiss')} />
+        <Toast key={toast.id} {...toast} dismissLabel={t(messages, 'dismiss')} returnFocus={() => (cameFromRef.current?.isConnected ? cameFromRef.current.focus() : focusHeading())} />
       ))}
     </section>
   );
@@ -87,10 +106,12 @@ export function ToastRegion() {
 // Toasts are announced through the live region below, which is in the page from the start.
 export function ToastContainer() {
   const modalStack = useModalStack();
+  const { scope } = useToast();
   return (
     <>
       {!modalStack?.topModal && <ToastRegion />}
-      <div id="a11y-announcer" className="sr-only" aria-live="polite" aria-atomic="true" />
+      {/* A new account or family gets a new text element: the old text goes, and a delayed one reaches nobody. */}
+      <div id="a11y-announcer" className="sr-only" aria-live="polite" aria-atomic="true"><span key={scope} /></div>
     </>
   );
 }

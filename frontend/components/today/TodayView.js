@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, CalendarDays, Check, ChevronDown, CircleAlert, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { useToast } from '../../contexts/ToastContext';
+import { useUndo, useWithoutDeleted } from '../../contexts/UndoContext';
+import { useCurrentShoppingLists, useFinishDeletions } from '../../hooks/useShopping';
 import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
+import { useDayPlan } from '../../hooks/useDayPlan';
 import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
-import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
+import { apiConvertQuickCapture, apiDismissQuickCapture, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
 import { calendarEventStyle } from '../../lib/calendar-colors';
@@ -24,6 +26,7 @@ import TaskRow, { TaskMeta } from '../TaskRow';
 import { SetupChecklist, useSetupChecklist } from './SetupChecklist';
 import KidsToday from './KidsToday';
 import CalendarDialog from '../calendar/CalendarDialog';
+import { requestClose } from '../ModalDialog';
 import EventDetails from '../calendar/EventDetails';
 import { handOff } from '../../lib/viewHandoff';
 
@@ -178,12 +181,14 @@ function countOpenShopping(lists) {
 // tomorrow, and the rest of the week in a line per day.
 export default function TodayView({ onOpenCapture } = {}) {
   const {
-    summary, me, members = [], events = [], shoppingLists, mealPlans = [], quickCaptureInbox, quickCaptureTotal = 0, familyId,
+    summary, me, members = [], events = [], mealPlans = [], quickCaptureInbox, quickCaptureTotal = 0, familyId,
     families, setActiveView, messages, lang, timeFormat, isChild, isAdmin, isMobile, demoMode, loadState = {},
     setTasks, setShoppingLists, setQuickCaptureInbox,
     loadQuickCaptureInbox, loadTasks, loadShoppingLists, hiddenAreas = NO_HIDDEN_AREAS,
   } = useApp();
-  const { error: toastError } = useToast();
+  const { defer, reportFailure } = useUndo();
+  const shoppingLists = useCurrentShoppingLists();
+  const finishDeletions = useFinishDeletions();
   const tk = useTasks();
   const now = useCurrentMinute();
   const today = isoDate(now);
@@ -193,30 +198,13 @@ export default function TodayView({ onOpenCapture } = {}) {
   useEffect(() => { takeHandOff('today_member'); }, []);
   const [setupOpen, setSetupOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [range, setRange] = useState({ key: null, events: [], failed: false });
-  const [attempt, setAttempt] = useState(0);
   const [meals, setMeals] = useState({ key: null, items: [] });
   const [school, setSchool] = useState({ key: null, plans: [] });
   const rangeKey = `${familyId}:${today}`;
+  const { events: dayEvents, loading, failed, retry } = useDayPlan(today, DAYS);
   const schoolKey = isChild && !demoMode && familyId && me?.user_id != null && !hiddenAreas.includes('school_timetables')
     ? `${familyId}:${me.user_id}`
     : null;
-
-  // The week's occurrences, reloaded when the family's events change.
-  useEffect(() => {
-    if (!familyId || demoMode) return undefined;
-    let cancelled = false;
-    const [year, month, day] = today.split('-').map(Number);
-    const start = new Date(year, month - 1, day);
-    const end = new Date(year, month - 1, day + DAYS);
-    apiGetEvents(familyId, start.toISOString(), end.toISOString()).catch(() => null).then((res) => {
-      if (cancelled) return;
-      if (res?.ok && Array.isArray(res.data)) setRange({ key: rangeKey, events: res.data, failed: false });
-      // A failed refresh keeps the events that are there.
-      else setRange((current) => (current.key === rangeKey ? current : { key: rangeKey, events: [], failed: true }));
-    });
-    return () => { cancelled = true; };
-  }, [familyId, demoMode, today, rangeKey, events, attempt]);
 
   useEffect(() => {
     if (!familyId || demoMode) return undefined;
@@ -242,7 +230,6 @@ export default function TodayView({ onOpenCapture } = {}) {
     return () => { cancelled = true; };
   }, [schoolKey, familyId, me?.user_id]);
 
-  const dayEvents = !demoMode && range.key === rangeKey && !range.failed ? range.events : events;
   const dayMeals = demoMode ? mealPlans : meals.key === rangeKey ? meals.items : [];
   const schoolPlans = schoolKey && school.key === schoolKey ? school.plans : [];
 
@@ -262,9 +249,10 @@ export default function TodayView({ onOpenCapture } = {}) {
   const setup = useSetupChecklist({
     familyId, demoMode, isChild, isAdmin, members, events, tasks: tk.visibleTasks, shoppingLists, messages, setActiveView,
   });
-  const inboxItems = (Array.isArray(quickCaptureInbox) ? quickCaptureInbox : [])
-    .filter((item) => item && (!item.status || item.status === 'open'));
-  const noteCount = Math.max(inboxItems.length, quickCaptureTotal);
+  const openNotes = useMemo(() => (Array.isArray(quickCaptureInbox) ? quickCaptureInbox : [])
+    .filter((item) => item && (!item.status || item.status === 'open')), [quickCaptureInbox]);
+  const inboxItems = useWithoutDeleted('note', openNotes);
+  const noteCount = Math.max(inboxItems.length, quickCaptureTotal - (openNotes.length - inboxItems.length));
   const notesFailed = loadState.quickCaptureInbox === 'failed';
   const hasNotes = noteCount > 0 || notesFailed;
   const notesShown = notesOpen && (hasNotes || loadState.quickCaptureInbox === 'loading');
@@ -287,15 +275,22 @@ export default function TodayView({ onOpenCapture } = {}) {
     if (hasShopper && refreshLists && document.visibilityState !== 'hidden') refreshLists()?.catch?.(() => {});
   }, [minute, hasShopper, refreshLists]);
 
-  const loading = !demoMode && (range.key !== rangeKey || loadState.tasks === 'loading');
-  const failed = !demoMode && !loading && (range.failed || loadState.tasks === 'failed');
-  const retry = () => {
-    if (range.failed) setRange({ key: null, events: [], failed: false });
-    setAttempt((value) => value + 1);
-    if (loadState.tasks === 'failed') loadTasks(familyId);
-  };
   // A note becomes a task or a shopping item, or is dismissed (no destination).
+  const removeNote = (note) => setQuickCaptureInbox((current) => current.filter((entry) => entry.id !== note.id));
+  const dismissNote = (note) => defer({
+    type: 'note',
+    id: note.id,
+    group: 'notes',
+    value: 'deleted',
+    name: note.text,
+    message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => note.text),
+    countKey: 'toast.deleted_count',
+    send: async (...options) => (demoMode ? { ok: true } : apiDismissQuickCapture(note.id, ...options)),
+    apply: () => removeNote(note),
+    reload: () => loadQuickCaptureInbox?.(familyId),
+  });
   const moveNote = async (note, destination) => {
+    if (!destination) return dismissNote(note);
     if (demoMode) {
       const created = { id: Date.now(), created_at: now.toISOString() };
       if (destination === 'task') setTasks((current) => [{ ...created, title: note.text, status: 'open', priority: 'normal' }, ...current]);
@@ -307,12 +302,15 @@ export default function TodayView({ onOpenCapture } = {}) {
           item_count: list.item_count + 1,
         }, ...rest]);
       }
-      setQuickCaptureInbox((current) => current.filter((entry) => entry.id !== note.id));
+      removeNote(note);
       return;
     }
-    const { ok } = await (destination ? apiConvertQuickCapture(note.id, { destination }) : apiDismissQuickCapture(note.id)).catch(() => ({ ok: false }));
+    // The server puts notes on the oldest list of this name.
+    const quickList = shoppingLists.find((list) => list.name === 'Quick capture');
+    if (destination === 'shopping' && !await finishDeletions(quickList?.id, [note.text])) return;
+    const { ok } = await apiConvertQuickCapture(note.id, { destination }).catch(() => ({ ok: false }));
     if (!ok) {
-      toastError(t(messages, 'toast.error'));
+      reportFailure([note.text]);
       return;
     }
     const reload = { task: loadTasks, shopping: loadShoppingLists }[destination];
@@ -544,18 +542,19 @@ export default function TodayView({ onOpenCapture } = {}) {
       </aside>
       {eventSheet && (
         <CalendarDialog
-          title={t(messages, 'module.calendar.mockup.moment')}
+          title={t(messages, 'module.dashboard.quick_event')}
+          guardInput={false}
           messages={messages}
           onClose={() => setEventSheet(null)}
           actions={(
             <>
-              <button type="button" className="tc-btn" onClick={() => setEventSheet(null)}>
+              <button type="button" className="tc-btn" onClick={requestClose}>
                 {t(messages, 'close')}
               </button>
               <button
                 type="button"
                 className="tc-btn primary"
-                onClick={() => openCalendarDay(setActiveView, eventSheet.item.date, eventSheet.item.time)}
+                onClick={(event) => requestClose(event, () => openCalendarDay(setActiveView, eventSheet.item.date, eventSheet.item.time))}
               >
                 <CalendarDays size={15} />
                 {t(messages, 'module.today.show_in_calendar')}

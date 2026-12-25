@@ -89,3 +89,46 @@ test('an open modal dialog shows the toasts inside itself, and the page again on
   expect(document.querySelector('dialog')).toBeNull();
   expect(screen.getByRole('region', { name: 'Benachrichtigungen' })).toHaveTextContent('Speichern fehlgeschlagen');
 });
+
+test('an action works once, closes its toast and gives the focus back', () => {
+  setup();
+  const before = document.body.appendChild(document.createElement('button'));
+  before.focus();
+  const onClick = jest.fn();
+  act(() => { api.success('Gelöscht', { label: 'Rückgängig', onClick }); });
+  const undo = screen.getByRole('button', { name: 'Rückgängig' });
+  act(() => undo.focus());
+  fireEvent.click(undo);
+  fireEvent.click(undo);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(before).toHaveFocus();
+  act(() => { jest.advanceTimersByTime(300); });
+  expect(screen.queryByText('Gelöscht')).toBeNull();
+  before.remove();
+});
+
+test('a toast with a key changes in place and keeps its Undo until it is dismissed', () => {
+  setup();
+  const undo = { label: 'Rückgängig', onClick: jest.fn() };
+  let id;
+  act(() => { id = api.success('1 gelöscht', undo, 'tasks'); });
+  act(() => { expect(api.success('2 gelöscht', undo, 'tasks')).toBe(id); });
+  act(() => { jest.advanceTimersByTime(20000); });
+  expect(screen.getAllByRole('button', { name: 'Rückgängig' })).toHaveLength(1);
+  expect(screen.getByText('2 gelöscht')).toBeInTheDocument();
+  act(() => api.dismiss(id));
+  act(() => { jest.advanceTimersByTime(300); });
+  expect(screen.queryByText('2 gelöscht')).toBeNull();
+});
+
+test('more news never pushes out an Undo or an error', () => {
+  setup();
+  act(() => {
+    api.success('Gelöscht', { label: 'Rückgängig', onClick: jest.fn() });
+    api.error('Nicht gespeichert');
+    ['Eins', 'Zwei', 'Drei'].forEach((message) => api.info(message));
+  });
+  const region = screen.getByRole('region', { name: 'Benachrichtigungen' });
+  ['Gelöscht', 'Nicht gespeichert', 'Drei'].forEach((text) => expect(region).toHaveTextContent(text));
+  expect(region).not.toHaveTextContent('Eins');
+});

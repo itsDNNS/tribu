@@ -24,9 +24,11 @@ test('a shopping check-off waits for the network', async ({ authedPage: page, ap
 
     await page.context().setOffline(true);
     await tile.click();
-    await page.locator('.shop-done > summary').click();
+    const basket = page.locator('.shop-done > summary');
+    await expect(basket).toContainText('Waiting for network');
+    await basket.click();
     await expect(tile).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.shop-waiting')).toHaveText('Waiting for network');
+    await expect(tile).toContainText('Waiting for network');
     await expect(page.locator('.pwa-banner--offline')).toHaveCount(0);
 
     await page.context().setOffline(false);

@@ -24,13 +24,14 @@ const RECIPES = [
 const selectRecipe = (id) => fireEvent.change(screen.getByRole('combobox', { name: 'Recipe' }), { target: { value: String(id) } });
 const servingsGroup = () => screen.queryByRole('group', { name: 'Servings' });
 
-function Harness({ open = true, isEditing = false, onForm = () => {} }) {
-  const [form, setForm] = useState(createEmptyMealForm({ plan_date: '2026-09-30', slot: 'evening' }));
+function Harness({ open = true, isEditing = false, onForm = () => {}, onClose = () => {}, meal = {}, ...props }) {
+  const [form, setForm] = useState(createEmptyMealForm({ plan_date: '2026-09-30', slot: 'evening', ...meal }));
   onForm(form);
   return (
     <MealPlanDialog
       open={open}
-      onClose={() => {}}
+      {...props}
+      onClose={onClose}
       messages={buildMessages('en')}
       form={form}
       setForm={setForm}
@@ -71,6 +72,15 @@ test('a favourite recipe brings its ingredients', () => {
 test('editing a meal shows no suggestions', () => {
   render(<Harness isEditing />);
   expect(screen.queryByRole('group', { name: 'Suggestions' })).not.toBeInTheDocument();
+});
+
+test('choosing the list for the ingredients is not a change to the meal', () => {
+  const onClose = jest.fn();
+  render(<Harness isEditing meal={{ ingredients: RECIPES[0].ingredients }} onClose={onClose} onPushToShopping={() => {}} shoppingLists={[{ id: 1, name: 'Weekly' }, { id: 2, name: 'Party' }]} />);
+  const lists = screen.getByRole('combobox', { name: 'To shopping list' });
+  fireEvent.input(lists, { target: { value: '2' } });
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 test('choosing a recipe scales its ingredients from the original amounts', () => {

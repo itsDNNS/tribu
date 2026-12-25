@@ -5,7 +5,7 @@ import { t } from '../lib/i18n';
 import { createEmptyMealIngredient, MEAL_SLOTS, toFormIngredients } from '../lib/meal-plans';
 import { scaleRecipeIngredients } from '../lib/recipes';
 import { inBody } from './inBody';
-import ModalDialog from './ModalDialog';
+import ModalDialog, { requestClose } from './ModalDialog';
 import ServingsStepper from './recipes/ServingsStepper';
 import { SuggestIngredients } from './responsive/SuggestSheet';
 
@@ -131,7 +131,7 @@ export default function MealPlanDialog({
         <button
           type="button"
           className="meal-dialog-close"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label={t(messages, 'module.meal_plans.cancel')}
         >
           <X size={18} aria-hidden="true" />
@@ -295,9 +295,9 @@ export default function MealPlanDialog({
         />
 
         {isEditing && onPushToShopping && mealIngredients.length > 0 && (isChild ? (
-          <SuggestIngredients ingredients={mealIngredients} className="btn btn-secondary meal-push-btn" />
+          <SuggestIngredients ingredients={mealIngredients} data-instant className="btn btn-secondary meal-push-btn" />
         ) : shoppingLists.length > 0 && (
-          <div className="meal-push">
+          <div className="meal-push" data-instant="">
             <div className="meal-push-label">
               <ShoppingCart size={14} aria-hidden="true" />
               {t(messages, 'module.meal_plans.push_to_shopping')}
@@ -349,7 +349,7 @@ export default function MealPlanDialog({
             </button>
           )}
           <div className="meal-form-actions-right">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               {t(messages, 'module.meal_plans.cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>

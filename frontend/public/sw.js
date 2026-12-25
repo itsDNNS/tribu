@@ -4,6 +4,8 @@ const BUILD_KEY = '/__tribu-build';
 const STATIC_ASSETS = ['/manifest.json', '/offline.html', '/icons/icon-192.png', '/icons/notification-badge-96.png'];
 
 self.addEventListener('install', (event) => {
+  // Without this, Chromium drops what a page sends while it is being reloaded.
+  event.addRoutes?.({ condition: { urlPattern: '/api/*' }, source: 'network' });
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
   );

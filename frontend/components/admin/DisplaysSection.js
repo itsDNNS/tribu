@@ -7,6 +7,7 @@ import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import ConfirmDialog from '../ConfirmDialog';
 import AdminDialog from './AdminDialog';
+import { requestClose } from '../ModalDialog';
 import DisplayStageEditor, { StageSchematic, draftFromDevice, draftToPayload, everyLabel, usesWeatherCard } from './DisplayStageEditor';
 import DisplayWeatherPanel from './DisplayWeatherPanel';
 import DisplayPairingQr from './DisplayPairingQr';
@@ -36,6 +37,10 @@ export default function DisplaysSection() {
   const [copied, setCopied] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
   const [expandedDeviceId, setExpandedDeviceId] = useState(null);
+  const closeDevice = (id) => {
+    setExpandedDeviceId(null);
+    setDeviceDrafts(({ [id]: discarded, ...others }) => others);
+  };
   // Family weather place: undefined while loading, null when none is set.
   const [weatherPlace, setWeatherPlace] = useState(undefined);
 
@@ -292,8 +297,8 @@ export default function DisplaysSection() {
                         : t(messages, 'display_show_composer')}
                     </button>
                     {expandedDeviceId === device.id ? (
-                      <AdminDialog title={device.name} messages={messages} busy={busy} onClose={() => setExpandedDeviceId(null)} actions={<><button className="fam-button" disabled={busy} onClick={() => setExpandedDeviceId(null)}>{t(messages, 'cancel')}</button><button className="fam-button primary" disabled={busy} onClick={() => handleSaveDevice(device)} data-testid="display-save-config">{t(messages, 'save')}</button></>}>
-                        <fieldset className="fam-display-fields" disabled={busy}><DisplayStageEditor draft={deviceDrafts[device.id] || draftFromDevice(device)} messages={messages} onChange={(next) => setDeviceDrafts((current) => ({ ...current, [device.id]: next }))} weatherPanel={editorWeatherPanel} timetables={timetables} /></fieldset>
+                      <AdminDialog title={device.name} messages={messages} busy={busy} onClose={() => closeDevice(device.id)} actions={<><button className="fam-button" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button><button className="fam-button primary" disabled={busy} onClick={() => handleSaveDevice(device)} data-testid="display-save-config">{t(messages, 'save')}</button></>}>
+                        <fieldset className="fam-display-fields" data-draft="" disabled={busy}><DisplayStageEditor draft={deviceDrafts[device.id] || draftFromDevice(device)} messages={messages} onChange={(next) => setDeviceDrafts((current) => ({ ...current, [device.id]: next }))} weatherPanel={editorWeatherPanel} timetables={timetables} /></fieldset>
                       </AdminDialog>
                     ) : (
                       <div className="display-device-compact-preview">
@@ -325,7 +330,7 @@ export default function DisplaysSection() {
       {!demoMode && (
         <div className="adm-section-gap">
           {showCreate ? (
-            <AdminDialog title={t(messages, 'display_create_section_title')} messages={messages} busy={busy} onClose={() => { setShowCreate(false); resetCreateForm(); }} actions={<><button className="fam-button" disabled={busy} onClick={() => { setShowCreate(false); resetCreateForm(); }}>{t(messages, 'cancel')}</button><button type="submit" form="admin-display-form" className="fam-button primary" disabled={busy} data-testid="display-create-submit">{t(messages, 'display_create')}</button></>}>
+            <AdminDialog title={t(messages, 'display_create_section_title')} messages={messages} busy={busy} onClose={() => { setShowCreate(false); resetCreateForm(); }} actions={<><button className="fam-button" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button><button type="submit" form="admin-display-form" className="fam-button primary" disabled={busy} data-testid="display-create-submit">{t(messages, 'display_create')}</button></>}>
             <form id="admin-display-form" onSubmit={handleCreate}><fieldset className="fam-display-fields" disabled={busy}>
               <div className="settings-section adm-form-grid">
                 <div className="display-create-form-heading">

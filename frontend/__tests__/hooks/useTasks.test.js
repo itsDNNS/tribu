@@ -1,5 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
-import { useTasks, UNDO_WINDOW_MS } from '../../hooks/useTasks';
+import { UndoProvider } from '../../contexts/UndoContext';
+import { useTasks } from '../../hooks/useTasks';
+import { UNDO_WINDOW_MS } from '../../lib/undo';
 
 const mockLoadTasks = jest.fn();
 const mockContext = {
@@ -23,7 +25,7 @@ jest.mock('../../contexts/AppContext', () => ({
 const mockToastSuccess = jest.fn(() => 7);
 const mockToastDismiss = jest.fn();
 jest.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ success: mockToastSuccess, error: jest.fn(), info: jest.fn(), toast: jest.fn(), dismiss: mockToastDismiss, dismissAll: jest.fn() }),
+  useToast: () => ({ success: mockToastSuccess, error: jest.fn(), info: jest.fn(), toast: jest.fn(), dismiss: mockToastDismiss }),
 }));
 
 jest.mock('../../lib/api', () => ({
@@ -36,7 +38,7 @@ describe('useTasks', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('filters tasks by assignee and high priority independently', () => {
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     const titles = () => result.current.visibleTasks.map((task) => task.title);
     expect(titles()).toEqual(['Task A', 'Task B', 'Task C']);
 
@@ -55,7 +57,7 @@ describe('useTasks', () => {
 
   it('creates a task from the dialog form and closes it', async () => {
     const api = require('../../lib/api');
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     act(() => result.current.openCreate());
     expect(result.current.creating).toBe(true);
     act(() => result.current.setEditForm({ ...result.current.editForm, title: 'New Task', priority: 'high' }));
@@ -75,12 +77,12 @@ describe('useTasks', () => {
 
     it('shows a task as done at once and sends it after the undo window', async () => {
       const api = require('../../lib/api');
-      const { result } = renderHook(() => useTasks());
+      const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
       await act(async () => { await result.current.toggleTask(mockContext.tasks[0]); });
       expect(result.current.visibleTasks.find((task) => task.id === 1).status).toBe('done');
       expect(api.apiUpdateTask).not.toHaveBeenCalled();
-      expect(mockToastSuccess).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ onClick: expect.any(Function) }));
+      expect(mockToastSuccess).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ onClick: expect.any(Function) }), 'task.done');
 
       await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
       expect(api.apiUpdateTask).toHaveBeenCalledWith(1, { status: 'done' });
@@ -88,7 +90,7 @@ describe('useTasks', () => {
 
     it('undo keeps a completion from ever reaching the server', async () => {
       const api = require('../../lib/api');
-      const { result } = renderHook(() => useTasks());
+      const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
       await act(async () => { await result.current.toggleTask(mockContext.tasks[0]); });
       const undo = mockToastSuccess.mock.calls[0][1];
@@ -101,7 +103,7 @@ describe('useTasks', () => {
 
     it('hides a deleted task at once and deletes it after the undo window', async () => {
       const api = require('../../lib/api');
-      const { result } = renderHook(() => useTasks());
+      const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
       act(() => result.current.deleteTask(mockContext.tasks[1]));
       expect(result.current.visibleTasks.find((task) => task.id === 2)).toBeUndefined();
@@ -114,7 +116,7 @@ describe('useTasks', () => {
     it('keeps a completion without network as waiting and sends it once online', async () => {
       const api = require('../../lib/api');
       api.apiUpdateTask.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-      const { result } = renderHook(() => useTasks());
+      const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
       await act(async () => { await result.current.toggleTask(mockContext.tasks[0]); });
       await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
@@ -134,40 +136,35 @@ describe('useTasks', () => {
 
     it('sends a waiting completion when the page is hidden and drops its Undo', async () => {
       const api = require('../../lib/api');
-      const { result } = renderHook(() => useTasks());
+      const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
       await act(async () => { await result.current.toggleTask(mockContext.tasks[0]); });
       await act(async () => { window.dispatchEvent(new Event('pagehide')); });
-      expect(api.apiUpdateTask).toHaveBeenCalledWith(1, { status: 'done' });
+      expect(api.apiUpdateTask).toHaveBeenCalledWith(1, { status: 'done' }, { keepalive: true });
       // The completion already reached the server, so an Undo would only pretend.
       expect(mockToastDismiss).toHaveBeenCalledWith(7);
+      await act(async () => { mockToastSuccess.mock.calls[0][1].onClick(); });
+      expect(api.apiUpdateTask).toHaveBeenCalledTimes(1);
     });
 
-    it('sends what is still waiting when the view goes away', async () => {
-      const api = require('../../lib/api');
-      const { result, unmount } = renderHook(() => useTasks());
-
-      act(() => result.current.deleteTask(mockContext.tasks[1]));
-      await act(async () => { unmount(); });
-      expect(api.apiDeleteTask).toHaveBeenCalledWith(2);
-    });
   });
 
   it('says when a recurring task comes back (T7)', () => {
     mockContext.messages = { 'module.tasks.completed_next': 'Done · next on {date}', 'module.tasks.completed': 'Task done' };
     mockContext.lang = 'en';
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     const weekly = { id: 9, title: 'Bins', status: 'open', recurrence: 'weekly', due_date: '2026-09-30T00:00:00' };
     act(() => { result.current.toggleTask(weekly); });
-    expect(mockToastSuccess.mock.calls.at(-1)[0]).toBe('Done · next on Wed, 10/7');
+    expect(mockToastSuccess.mock.calls.at(-1)[0]).toBe('Bins: Done · next on Wed, 10/7');
+    act(() => mockToastSuccess.mock.calls.at(-1)[1].onClick());
     act(() => { result.current.toggleTask({ ...weekly, id: 10, recurrence: null }); });
-    expect(mockToastSuccess.mock.calls.at(-1)[0]).toBe('Task done');
+    expect(mockToastSuccess.mock.calls.at(-1)[0]).toBe('Bins: Task done');
     mockContext.messages = {};
   });
 
   it('reopens a done task right away', async () => {
     const api = require('../../lib/api');
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
     await act(async () => { await result.current.toggleTask(mockContext.tasks[1]); });
 
@@ -177,7 +174,7 @@ describe('useTasks', () => {
 
   it('postpones a task and offers to move it back', async () => {
     const api = require('../../lib/api');
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     const task = { id: 1, title: 'Task A', status: 'open', due_date: '2026-09-29T18:30:00', due_is_date: false };
 
     await act(async () => { await result.current.postponeTask(task, 'tomorrow'); });
@@ -190,7 +187,7 @@ describe('useTasks', () => {
   });
 
   it('openEdit prefills the edit form from an existing task', () => {
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     const task = {
       id: 5,
       title: 'Edit me',
@@ -213,7 +210,7 @@ describe('useTasks', () => {
 
   it('preserves date-only precision when editing another task field', async () => {
     const api = require('../../lib/api');
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     act(() => result.current.openEdit({
       id: 6,
       title: 'Date-only task',
@@ -231,7 +228,7 @@ describe('useTasks', () => {
   });
 
   it('closeEdit clears the edit state', () => {
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     act(() => result.current.openEdit({ id: 1, title: 'x', priority: 'normal' }));
     act(() => result.current.closeEdit());
     expect(result.current.editingTask).toBeNull();
@@ -240,7 +237,7 @@ describe('useTasks', () => {
 
   it('updateTask posts the edited fields and closes the dialog', async () => {
     const api = require('../../lib/api');
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
     act(() => result.current.openEdit({
       id: 9, title: 'Old', description: '', priority: 'normal', recurrence: '',
@@ -272,7 +269,7 @@ describe('useTasks', () => {
     api.apiUpdateTask.mockImplementationOnce(
       () => new Promise((resolve) => { resolveSave = () => resolve({ ok: true, data: {} }); }),
     );
-    const { result } = renderHook(() => useTasks());
+    const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
 
     act(() => result.current.openEdit({
       id: 1, title: 'A', description: '', priority: 'normal', recurrence: '',

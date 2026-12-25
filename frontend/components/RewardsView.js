@@ -601,7 +601,7 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
               <li key={rule.id} className="rewards-preset-chip">
                 <span>{rule.name}</span>
                 {rule.amount > 0 ? <small>{stars(rule.amount, '+')}</small> : <Heart size={13} aria-hidden="true" />}
-                <button type="button" onClick={() => rw.deleteRule(rule.id)} aria-label={t(messages, 'aria.delete_item').replace('{name}', rule.name)}>
+                <button type="button" onClick={() => rw.deleteRule(rule)} aria-label={t(messages, 'aria.delete_item').replace('{name}', rule.name)}>
                   <X size={13} aria-hidden="true" />
                 </button>
               </li>

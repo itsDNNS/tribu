@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import ModalDialog from '../ModalDialog';
+import ModalDialog, { requestClose } from '../ModalDialog';
 import { inBody } from '../inBody';
 
 /** The frame of every rewards dialog: a card on wide screens, a sheet on phones. */
@@ -13,7 +13,7 @@ export default function RewardsDialog({ id, title, closeLabel, onClose, onSubmit
     >
       <div className="rewards-dialog-header">
         <h2 id={`${id}-dialog-title`} className="rewards-dialog-title">{title}</h2>
-        <button type="button" className="rewards-dialog-close" onClick={onClose} aria-label={closeLabel}>
+        <button type="button" className="rewards-dialog-close" onClick={requestClose} aria-label={closeLabel}>
           <X size={18} aria-hidden="true" />
         </button>
       </div>

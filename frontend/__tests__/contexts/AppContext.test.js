@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import NotificationCenter from '../../components/NotificationCenter';
+import AppHeader from '../../components/shell/AppHeader';
 import { AppProvider, useApp } from '../../contexts/AppContext';
 import { ToastProvider } from '../../contexts/ToastContext';
 import { useCalendar } from '../../hooks/useCalendar';
 import * as api from '../../lib/api';
-import { resetPendingClearForTests, startPendingClear, withoutPendingClear } from '../../lib/notificationClear';
+import { useUndo } from '../../contexts/UndoContext';
+import { ActionProviders } from '../test-utils';
 
 jest.mock('../../lib/api');
 
@@ -114,7 +117,7 @@ describe('AppProvider bootstrap', () => {
     api.apiGetQuickCaptureInbox.mockRejectedValue(new TypeError('Failed to fetch'));
     render(<AppProvider><LoadProbe /></AppProvider>);
     const probe = await screen.findByRole('button', { name: /"tasks":"failed"/ });
-    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed' }));
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed' }));
 
     await act(async () => { answerLists({ ok: true, data: [] }); });
     let answerTasks;
@@ -370,26 +373,27 @@ describe('AppProvider bootstrap', () => {
     expect(screen.getByTestId('household-data')).not.toHaveTextContent('Old household');
   });
 
+  test('keeps notifications waiting for "delete all" out of the list and the badge when the list reloads', async () => {
+    const row = (id, title) => ({ id, title, type: 'system', read: false, created_at: `2026-11-17T0${id}:00:00` });
+    const old = [row(5, 'Dentist'), row(4, 'Swimming')];
+    api.apiGetNotifications.mockResolvedValue({ ok: true, data: old });
+    api.apiGetUnreadCount.mockResolvedValue({ ok: true, data: { count: 2 } });
+    render(<AppProvider><ActionProviders><NotifProbe /><AppHeader /><NotificationCenter /></ActionProviders></AppProvider>);
+    const bell = await screen.findByRole('button', { name: 'Notifications' });
+    await screen.findByText('Swimming');
+    await waitFor(() => expect(bell).toHaveTextContent(/^2$/));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    expect(bell).toHaveTextContent(/^$/);
 
-  test('keeps notifications waiting for "delete all" hidden when the list reloads', async () => {
-    api.apiGetNotifications.mockResolvedValue({
-      ok: true,
-      data: [
-        { id: 6, title: 'New', read: false, created_at: '2026-11-17T08:00:00' },
-        { id: 5, title: 'Old', read: false, created_at: '2026-11-17T07:00:00' },
-        { id: 4, title: 'Older', read: false, created_at: '2026-11-17T06:00:00' },
-      ],
-    });
-    render(<AppProvider><NotifProbe /></AppProvider>);
-    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('ready'));
-    startPendingClear({ userId: 1, upToId: 5 });
-    try {
-      fireEvent.click(screen.getByRole('button', { name: 'Reload notifications' }));
-      await waitFor(() => expect(screen.getByTestId('notif-ids')).toHaveTextContent(/^6$/));
-      expect(screen.getByTestId('unread')).toHaveTextContent('1');
-    } finally {
-      resetPendingClearForTests();
-    }
+    api.apiGetNotifications.mockResolvedValue({ ok: true, data: [row(6, 'Parents evening'), ...old] });
+    fireEvent.click(screen.getByRole('button', { name: 'Reload notifications' }));
+    expect(await screen.findByText('Parents evening')).toBeVisible();
+    expect(screen.queryByText(/Dentist|Swimming/)).toBeNull();
+    expect(bell).toHaveTextContent(/^1$/);
+    expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('Swimming')).toBeVisible();
+    expect(bell).toHaveTextContent(/^3$/);
   });
 
   test('drops a reminder from the list and the badge when it expires', async () => {
@@ -411,42 +415,72 @@ describe('AppProvider bootstrap', () => {
     expect(screen.getByTestId('unread')).toHaveTextContent('1');
   });
 
-  test.each([
-    { label: 'sign-out', options: undefined, expectedLogoutCalls: 1 },
-    { label: 'server-ended session', options: { sessionEnded: true }, expectedLogoutCalls: 0 },
-  ])('drops a waiting "delete all" and resets auth state on $label', async ({ options, expectedLogoutCalls }) => {
-    jest.useFakeTimers();
-    function LogoutProbe() {
-      const { loading, loggedIn, me, logout } = useApp();
-      return (
-        <div>
-          <span data-testid="loading">{loading ? 'loading' : 'ready'}</span>
-          <span data-testid="logged-in">{loggedIn ? 'yes' : 'no'}</span>
-          <span data-testid="me">{me?.email || ''}</span>
-          <button type="button" onClick={() => logout(options)}>Sign out</button>
-        </div>
-      );
-    }
-    api.apiLogout.mockResolvedValue({ ok: true });
-    api.apiDeleteAllNotifications.mockResolvedValue({ ok: true });
-    try {
-      render(<AppProvider><LogoutProbe /></AppProvider>);
-      await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('ready'));
-      const dismissToast = jest.fn();
-      startPendingClear({ userId: 1, upToId: 5, dismissToast });
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign out' })); });
-      await act(async () => { jest.advanceTimersByTime(20000); });
+  describe.each([
+    ['before', 0],
+    ['after', 100],
+  ])('leaving %s the delayed announcement was written', (_when, wait) => {
+    test.each([
+      { label: 'a sign-out sends what waits first', button: 'Sign out', calls: ['delete', 'logout'], signedOut: true },
+      { label: 'a server-ended session drops what waits and says so', button: 'End session', calls: [], signedOut: true, notice: true },
+      { label: 'another account drops what waits and says so', button: 'Sign in 2', calls: [], notice: true },
+      { label: 'another family sends what waits', button: 'Switch family', calls: ['delete'] },
+    ])('$label, and nothing of it stays in the page', async ({ button, calls: expected, signedOut, notice }) => {
+      const calls = [];
+      const lost = 'A change from before the switch was not saved.';
+      const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+      const pass = (ms) => act(async () => { jest.advanceTimersByTime(ms); });
+      api.apiLogout.mockImplementation(async () => { calls.push('logout'); return { ok: true }; });
+      function ScopeProbe() {
+        const { loading, loggedIn, me, setMe, logout, switchFamily } = useApp();
+        const { defer } = useUndo();
+        const remove = (name) => defer({
+          type: 'note', id: name, group: 'notes', value: 'deleted', name, message: `${name} deleted`,
+          send: async () => { calls.push('delete'); return { ok: true }; },
+        });
+        return (
+          <div>
+            <span data-testid="state">{loading ? 'loading' : `${loggedIn ? 'in' : 'out'} ${me?.id ?? '-'}`}</span>
+            <button type="button" onClick={() => remove('Secret')}>Delete</button>
+            <button type="button" onClick={() => remove('Bread')}>Delete later</button>
+            <button type="button" onClick={() => logout()}>Sign out</button>
+            <button type="button" onClick={() => logout({ sessionEnded: true })}>End session</button>
+            <button type="button" onClick={() => setMe({ id: 2 })}>Sign in 2</button>
+            <button type="button" onClick={() => switchFamily('8')}>Switch family</button>
+          </div>
+        );
+      }
+      jest.useFakeTimers();
+      try {
+        render(<AppProvider><ActionProviders><ScopeProbe /></ActionProviders></AppProvider>);
+        await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('in 1'));
+        await press('Delete');
+        await pass(wait);
+        const announcer = document.getElementById('a11y-announcer');
+        expect(announcer).toHaveTextContent(wait ? /^Secret deleted/ : /^$/);
 
-      expect(screen.getByTestId('logged-in')).toHaveTextContent('no');
-      expect(screen.getByTestId('me')).toHaveTextContent('');
-      expect(api.apiLogout).toHaveBeenCalledTimes(expectedLogoutCalls);
-      expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
-      expect(dismissToast).toHaveBeenCalled();
-      expect(withoutPendingClear([{ id: 3 }], 1)).toEqual([{ id: 3 }]);
-    } finally {
-      resetPendingClearForTests();
-      jest.useRealTimers();
-    }
+        await press(button);
+        expect(document.body).not.toHaveTextContent('Secret');
+        await pass(100);
+        expect(document.body).not.toHaveTextContent('Secret');
+        expect(announcer).toHaveTextContent(notice ? lost : /^$/);
+        expect(calls).toEqual(expected);
+        if (signedOut) {
+          expect(screen.getByTestId('state')).toHaveTextContent('out -');
+          await press('Sign in 2');
+        }
+
+        // The account or family that is open now is heard and undone as usual.
+        await press('Delete later');
+        await pass(100);
+        expect(announcer).toHaveTextContent(/^Bread deleted/);
+        await pass(20000);
+        expect(document.body).not.toHaveTextContent('Secret');
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+        expect(calls).toEqual([...expected, 'delete']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   test('clears loading when a request of a family switch fails', async () => {
@@ -487,14 +521,14 @@ describe('AppProvider bootstrap', () => {
     await waitFor(() => expect(data()).toMatchObject({
       tasks: [{ id: 1 }], shoppingLists: [{ id: 2 }], contacts: [{ id: 3 }], activity: [{ id: 4 }], quickCaptureInbox: [{ id: 5 }], summary: { upcoming_birthdays: [{ person_name: 'Grandpa' }] },
     }));
-    expect(state()).toEqual({ tasks: 'ready', shoppingLists: 'ready', quickCaptureInbox: 'ready', quickCaptureTotal: 73 });
+    expect(state()).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'ready', shoppingLists: 'ready', quickCaptureInbox: 'ready', quickCaptureTotal: 73 });
 
     for (const request of [...lists, api.apiGetDashboard]) request.mockResolvedValue({ ok: false, status: 500, data: null });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Switch family' })); });
     expect(data()).toMatchObject({
       tasks: [], shoppingLists: [], contacts: [], activity: [], quickCaptureInbox: [], summary: { upcoming_birthdays: [] },
     });
-    expect(state()).toEqual({ tasks: 'failed', shoppingLists: 'failed', quickCaptureInbox: 'failed', quickCaptureTotal: 0 });
+    expect(state()).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'failed', quickCaptureInbox: 'failed', quickCaptureTotal: 0 });
   });
 
   test('keeps the newest answer for a list, also after a request for the last family', async () => {

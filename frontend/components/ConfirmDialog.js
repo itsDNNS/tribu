@@ -42,3 +42,15 @@ export default function ConfirmDialog({ title, message, confirmLabel, confirmDan
     </ModalDialog>
   );
 }
+
+export function ConfirmDelete({ name, messages, ...props }) {
+  return (
+    <ConfirmDialog
+      title={t(messages, 'module.recipes.delete_confirm').replace('{title}', () => name)}
+      confirmLabel={t(messages, 'delete')}
+      confirmDanger
+      messages={messages}
+      {...props}
+    />
+  );
+}

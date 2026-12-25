@@ -2,6 +2,8 @@
 // All dates are generated relative to "now" so the demo always feels fresh.
 // UI supports multiple locales; demo sample content currently ships in English and German.
 
+import { toApiDateTime } from './taskGroups';
+
 const DATE_LOCALES = {
   bg: 'bg-BG',
   cs: 'cs-CZ',
@@ -38,6 +40,11 @@ function dateAt(dayOffset, hour = 9, minute = 0) {
   d.setDate(d.getDate() + dayOffset);
   d.setHours(hour, minute, 0, 0);
   return d.toISOString();
+}
+
+// Events and due dates are local wall-clock time, as the API lists them.
+function wallClockAt(...at) {
+  return toApiDateTime(new Date(dateAt(...at)));
 }
 
 function isoDateAt(dayOffset) {
@@ -232,18 +239,18 @@ export function buildDemoData(lang = 'en') {
 
   const ev = s.events;
   const events = [
-    { id: nextId(), family_id: 1, title: ev[0].title, starts_at: dateAt(0, 10, 30), ends_at: dateAt(0, 11, 0), all_day: false, description: ev[0].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[1].title, starts_at: dateAt(1, 19, 0), ends_at: dateAt(1, 20, 30), all_day: false, description: ev[1].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[2].title, starts_at: dateAt(2, 15, 0), ends_at: dateAt(2, 16, 0), all_day: false, description: ev[2].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[3].title, starts_at: dateAt(3, 11, 0), ends_at: dateAt(3, 14, 0), all_day: false, description: ev[3].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[4].title, starts_at: dateAt(5, 8, 30), ends_at: dateAt(5, 9, 15), all_day: false, description: ev[4].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[5].title, starts_at: dateAt(7, 14, 0), ends_at: dateAt(7, 17, 0), all_day: false, description: ev[5].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[6].title, starts_at: dateAt(4, 8, 0), ends_at: dateAt(4, 12, 0), all_day: false, description: ev[6].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[7].title, starts_at: dateAt(1, 16, 0), ends_at: dateAt(1, 17, 0), all_day: false, description: ev[7].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[8].title, starts_at: dateAt(2, 9, 0), ends_at: dateAt(2, 10, 30), all_day: false, description: ev[8].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[9].title, starts_at: dateAt(6, 20, 0), ends_at: dateAt(6, 22, 30), all_day: false, description: ev[9].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[10].title, starts_at: dateAt(10, 17, 0), ends_at: dateAt(10, 18, 30), all_day: false, description: ev[10].desc, is_recurring: false, occurrence_date: null, recurrence: null },
-    { id: nextId(), family_id: 1, title: ev[11].title, starts_at: dateAt(12, 7, 30), ends_at: dateAt(12, 9, 0), all_day: false, description: ev[11].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[0].title, starts_at: wallClockAt(0, 10, 30), ends_at: wallClockAt(0, 11, 0), all_day: false, description: ev[0].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[1].title, starts_at: wallClockAt(1, 19, 0), ends_at: wallClockAt(1, 20, 30), all_day: false, description: ev[1].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[2].title, starts_at: wallClockAt(2, 15, 0), ends_at: wallClockAt(2, 16, 0), all_day: false, description: ev[2].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[3].title, starts_at: wallClockAt(3, 11, 0), ends_at: wallClockAt(3, 14, 0), all_day: false, description: ev[3].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[4].title, starts_at: wallClockAt(5, 8, 30), ends_at: wallClockAt(5, 9, 15), all_day: false, description: ev[4].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[5].title, starts_at: wallClockAt(7, 14, 0), ends_at: wallClockAt(7, 17, 0), all_day: false, description: ev[5].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[6].title, starts_at: wallClockAt(4, 8, 0), ends_at: wallClockAt(4, 12, 0), all_day: false, description: ev[6].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[7].title, starts_at: wallClockAt(1, 16, 0), ends_at: wallClockAt(1, 17, 0), all_day: false, description: ev[7].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[8].title, starts_at: wallClockAt(2, 9, 0), ends_at: wallClockAt(2, 10, 30), all_day: false, description: ev[8].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[9].title, starts_at: wallClockAt(6, 20, 0), ends_at: wallClockAt(6, 22, 30), all_day: false, description: ev[9].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[10].title, starts_at: wallClockAt(10, 17, 0), ends_at: wallClockAt(10, 18, 30), all_day: false, description: ev[10].desc, is_recurring: false, occurrence_date: null, recurrence: null },
+    { id: nextId(), family_id: 1, title: ev[11].title, starts_at: wallClockAt(12, 7, 30), ends_at: wallClockAt(12, 9, 0), all_day: false, description: ev[11].desc, is_recurring: false, occurrence_date: null, recurrence: null },
   ];
 
   // Expand recurring demo events for current month
@@ -273,11 +280,11 @@ export function buildDemoData(lang = 'en') {
     while (d <= monthEnd) {
       const starts = new Date(d.getFullYear(), d.getMonth(), d.getDate(), def.hour, def.minute);
       const ends = new Date(starts.getTime() + def.durationMin * 60000);
-      const occDate = starts.toISOString().slice(0, 10);
+      const startsAt = toApiDateTime(starts);
       events.push({
         id: def.id, family_id: 1, title: def.title, description: def.desc,
-        starts_at: starts.toISOString(), ends_at: ends.toISOString(),
-        all_day: false, is_recurring: true, occurrence_date: occDate,
+        starts_at: startsAt, ends_at: toApiDateTime(ends),
+        all_day: false, is_recurring: true, occurrence_date: startsAt.slice(0, 10),
         recurrence: def.recurrence,
       });
       d.setDate(d.getDate() + stepDays);
@@ -286,15 +293,15 @@ export function buildDemoData(lang = 'en') {
 
   const tk = s.tasks;
   const tasks = [
-    { id: nextId(), family_id: 1, title: tk[0].title, description: tk[0].desc, status: 'open', priority: 'normal', due_date: dateAt(0, 18, 0), recurrence: 'weekly', assigned_to_user_id: 2, created_at: dateAt(-3), updated_at: dateAt(-3) },
-    { id: nextId(), family_id: 1, title: tk[1].title, description: tk[1].desc, status: 'open', priority: 'high', due_date: dateAt(-1, 7, 0), recurrence: 'weekly', assigned_to_user_id: 3, created_at: dateAt(-5), updated_at: dateAt(-5) },
-    { id: nextId(), family_id: 1, title: tk[2].title, description: tk[2].desc, status: 'open', priority: 'normal', due_date: dateAt(10), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-2), updated_at: dateAt(-2) },
-    { id: nextId(), family_id: 1, title: tk[3].title, description: tk[3].desc, status: 'open', priority: 'high', due_date: dateAt(3), recurrence: null, assigned_to_user_id: 2, created_at: dateAt(-7), updated_at: dateAt(-7) },
-    { id: nextId(), family_id: 1, title: tk[4].title, description: tk[4].desc, status: 'open', priority: 'low', due_date: dateAt(5), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-1), updated_at: dateAt(-1) },
+    { id: nextId(), family_id: 1, title: tk[0].title, description: tk[0].desc, status: 'open', priority: 'normal', due_date: wallClockAt(0, 18, 0), recurrence: 'weekly', assigned_to_user_id: 2, created_at: dateAt(-3), updated_at: dateAt(-3) },
+    { id: nextId(), family_id: 1, title: tk[1].title, description: tk[1].desc, status: 'open', priority: 'high', due_date: wallClockAt(-1, 7, 0), recurrence: 'weekly', assigned_to_user_id: 3, created_at: dateAt(-5), updated_at: dateAt(-5) },
+    { id: nextId(), family_id: 1, title: tk[2].title, description: tk[2].desc, status: 'open', priority: 'normal', due_date: wallClockAt(10), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-2), updated_at: dateAt(-2) },
+    { id: nextId(), family_id: 1, title: tk[3].title, description: tk[3].desc, status: 'open', priority: 'high', due_date: wallClockAt(3), recurrence: null, assigned_to_user_id: 2, created_at: dateAt(-7), updated_at: dateAt(-7) },
+    { id: nextId(), family_id: 1, title: tk[4].title, description: tk[4].desc, status: 'open', priority: 'low', due_date: wallClockAt(5), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-1), updated_at: dateAt(-1) },
     { id: nextId(), family_id: 1, title: tk[5].title, description: tk[5].desc, status: 'done', priority: 'low', due_date: null, recurrence: 'daily', assigned_to_user_id: 4, created_at: dateAt(-10), updated_at: dateAt(0) },
-    { id: nextId(), family_id: 1, title: tk[6].title, description: tk[6].desc, status: 'open', priority: 'high', due_date: dateAt(14), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-4), updated_at: dateAt(-4) },
-    { id: nextId(), family_id: 1, title: tk[7].title, description: tk[7].desc, status: 'done', priority: 'normal', due_date: dateAt(-3), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-8), updated_at: dateAt(-2) },
-    { id: nextId(), family_id: 1, title: tk[8].title, description: tk[8].desc, status: 'open', priority: 'normal', due_date: dateAt(1, 18, 0), recurrence: null, assigned_to_user_id: 2, created_at: dateAt(-1), updated_at: dateAt(-1) },
+    { id: nextId(), family_id: 1, title: tk[6].title, description: tk[6].desc, status: 'open', priority: 'high', due_date: wallClockAt(14), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-4), updated_at: dateAt(-4) },
+    { id: nextId(), family_id: 1, title: tk[7].title, description: tk[7].desc, status: 'done', priority: 'normal', due_date: wallClockAt(-3), recurrence: null, assigned_to_user_id: 1, created_at: dateAt(-8), updated_at: dateAt(-2) },
+    { id: nextId(), family_id: 1, title: tk[8].title, description: tk[8].desc, status: 'open', priority: 'normal', due_date: wallClockAt(1, 18, 0), recurrence: null, assigned_to_user_id: 2, created_at: dateAt(-1), updated_at: dateAt(-1) },
     { id: nextId(), family_id: 1, title: tk[9].title, description: tk[9].desc, status: 'done', priority: 'low', due_date: null, recurrence: 'weekly', assigned_to_user_id: 2, created_at: dateAt(-6), updated_at: dateAt(-1) },
   ];
 

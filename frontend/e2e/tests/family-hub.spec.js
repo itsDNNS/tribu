@@ -33,7 +33,7 @@ test.describe('Family hub', () => {
     // The worker's user shares its family with other specs: the picnic is
     // either next or among the further events of the day.
     await expect(card).toContainText(/E2E Family Picnic|and \d+ more/, { timeout: 10000 });
-    await expect(card).not.toContainText('Nothing else today');
+    await expect(card).not.toContainText('Nothing else planned');
 
     const birthdays = page.getByRole('region', { name: 'Birthdays' });
     await expect(birthdays).toContainText('Grandpa E2E');

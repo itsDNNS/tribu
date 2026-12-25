@@ -181,6 +181,7 @@ function StagePreview({ layout, selected, messages, onSelect }) {
             type="button"
             className={`fam-preview-zone fam-preview-zone--${zone}${selected === zone ? ' is-selected' : ''}`}
             aria-pressed={selected === zone}
+            data-instant
             data-testid={`display-zone-tile-${zone}`}
             onClick={() => onSelect(zone)}
           >
@@ -437,7 +438,7 @@ export default function DisplayStageEditor({ draft, messages, onChange, weatherP
           </div>
         )}
         {weatherPanel && usesWeatherCard(draft.layout) && (
-          <div className="fam-weather-missing" data-testid="display-weather-missing">
+          <div className="fam-weather-missing" data-instant="" data-testid="display-weather-missing">
             <p>{t(messages, 'display_weather_missing_hint')}</p>
             {weatherPanel}
           </div>

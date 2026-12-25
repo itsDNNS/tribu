@@ -7,6 +7,7 @@ import {
   payloadFromForm, startOfToday, birthdayKey, recipientKey, recipientLinks,
 } from '../../lib/gifts';
 import RewardsDialog from '../rewards/RewardsDialog';
+import { requestClose } from '../ModalDialog';
 import MemberAvatar from '../MemberAvatar';
 import { occasionLabel } from './parts';
 
@@ -136,7 +137,7 @@ export default function GiftDialog({
               <Trash2 size={15} aria-hidden="true" /> {t(messages, 'module.gifts.delete')}
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={onClose}>{t(messages, 'cancel')}</button>
+          <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
           <button type="submit" className="btn-primary" disabled={!form.title.trim() || busy}>
             {editing ? t(messages, 'module.gifts.save') : t(messages, form.kind === 'wish' ? 'module.gifts.add_wish' : 'module.gifts.add_idea')}
           </button>
@@ -385,7 +386,7 @@ export function BudgetDialog({ messages, occasion, title, onSave, onClose }) {
               {t(messages, 'module.gifts.budget_remove')}
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={onClose}>{t(messages, 'cancel')}</button>
+          <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
           <button type="submit" className="btn-primary" disabled={busy || (cents != null && !Number.isFinite(cents))}>{t(messages, 'module.gifts.save')}</button>
         </>
       )}

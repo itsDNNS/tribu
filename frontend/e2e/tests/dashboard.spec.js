@@ -87,7 +87,7 @@ test.describe('Today', () => {
     await page.reload();
     const day = page.locator('#main-content').getByRole('region', { name: 'Today' });
     await day.getByRole('button', { name: /E2E parents evening/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'A family moment' });
+    const dialog = page.getByRole('dialog', { name: 'Event' });
     await expect(dialog).toContainText('E2E parents evening');
     await expect(dialog).toContainText('School hall');
 

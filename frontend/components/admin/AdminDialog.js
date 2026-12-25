@@ -7,7 +7,6 @@ export default function AdminDialog(props) {
       {...props}
       icon={ShieldCheck}
       className="admin-dialog"
-      subtitle={null}
     />
   );
 }

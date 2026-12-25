@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { t } from '../lib/i18n';
 import { TASK_RECURRENCE_OPTIONS } from '../lib/taskRecurrenceOptions';
 import RewardsDialog from './rewards/RewardsDialog';
+import { requestClose } from './ModalDialog';
 
 export default function TaskEditDialog({
   open,
@@ -28,7 +29,7 @@ export default function TaskEditDialog({
       initialFocusRef={firstFieldRef}
       actions={(
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={requestClose}>
             {t(messages, 'module.tasks.cancel')}
           </button>
           <button type="submit" className="btn btn-primary">

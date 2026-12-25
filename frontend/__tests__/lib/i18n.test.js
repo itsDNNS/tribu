@@ -409,7 +409,6 @@ describe('tc() counted texts (#539)', () => {
     const counted = [
       'module.responsive.entries',
       'module.today.shopping_hint',
-      'family.open_tasks',
       'family.gift_ideas',
       'module.calendar.import_success',
       'module.tasks.more',

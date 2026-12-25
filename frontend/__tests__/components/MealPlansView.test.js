@@ -1,6 +1,7 @@
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render as renderBare, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import MealPlansView from '../../components/MealPlansView';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { buildDemoMealPlans } from '../../lib/demo-data';
 import { buildMessages } from '../../lib/i18n';
 
@@ -125,6 +126,8 @@ const DEC_MEALS = [
 // New meals start from an empty slot (or the global "+").
 const openAdd = () =>
   fireEvent.click(screen.getAllByRole('button', { name: /^Slot .* am / })[0]);
+
+const render = (ui) => renderBare(ui, { wrapper: UndoProvider });
 
 describe('MealPlansView', () => {
   beforeEach(() => {

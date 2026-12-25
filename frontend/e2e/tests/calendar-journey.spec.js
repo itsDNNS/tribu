@@ -236,7 +236,7 @@ test.describe('Calendar persisted journeys', () => {
       await open(page);
       await expect(eventInGrid(page, 'Family trip')).toHaveCount(3);
       for (const day of [15, 16, 17])
-        await expect(dayCell(page, day)).toContainText('All dayFamily trip');
+        await expect(dayCell(page, day)).toContainText('All day Family trip');
       await expect(dayCell(page, 18)).not.toContainText('Family trip');
       await edit(page, 'Family trip');
       await expect(

@@ -7,7 +7,7 @@ export function announce(message) {
     document.ariaNotify(message);
     return;
   }
-  const el = document.getElementById('a11y-announcer');
+  const el = document.getElementById('a11y-announcer')?.firstElementChild;
   if (!el) return;
   el.textContent = '';
   requestAnimationFrame(() => {

@@ -1,18 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import ModalDialog from '../ModalDialog';
+import ModalDialog, { requestClose } from '../ModalDialog';
 
 const SWIPE_CLOSE_DISTANCE = 90;
 
 // Modal mobile bottom sheet with a grab handle, swipe-down dismissal and a reachable close button.
-export default function BottomSheet({ title, messages, onClose, className = '', keepHeight = false, children }) {
+export default function BottomSheet({ title, messages, onClose, className = '', keepHeight = false, children, ...props }) {
   const ref = useRef(null);
   const dragRef = useRef(null);
   const titleId = useId();
   const [dragOffset, setDragOffset] = useState(0);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
 
   useEffect(() => {
     const dialog = ref.current.closest('dialog');
@@ -34,8 +32,8 @@ export default function BottomSheet({ title, messages, onClose, className = '', 
   const dragEnd = (e) => {
     if (dragRef.current?.id !== e.pointerId) return;
     dragRef.current = null;
-    if (dragOffset > SWIPE_CLOSE_DISTANCE) closeRef.current();
-    else setDragOffset(0);
+    setDragOffset(0);
+    if (dragOffset > SWIPE_CLOSE_DISTANCE) requestClose(e);
   };
 
   return (
@@ -44,11 +42,12 @@ export default function BottomSheet({ title, messages, onClose, className = '', 
       aria-labelledby={titleId}
       style={dragOffset ? { transform: `translateY(${dragOffset}px)`, transition: 'none' } : undefined}
       onClose={onClose}
+      {...props}
     >
       <header ref={ref} className="ui-bottom-sheet-head" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
         <span className="ui-bottom-sheet-grab" aria-hidden="true" />
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="ui-bottom-sheet-close" aria-label={t(messages, 'close')} onClick={onClose}>
+        <button type="button" className="ui-bottom-sheet-close" aria-label={t(messages, 'close')} onClick={requestClose}>
           <X size={18} aria-hidden="true" />
         </button>
       </header>

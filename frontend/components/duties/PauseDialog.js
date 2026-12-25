@@ -5,6 +5,7 @@ import { isoDate } from '../../lib/duties';
 import { errorText } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import RewardsDialog from '../rewards/RewardsDialog';
+import { requestClose } from '../ModalDialog';
 
 // Pause a duty for a while, for example during school holidays.
 export default function PauseDialog({ duty, messages, onClose, onSaved }) {
@@ -37,7 +38,7 @@ export default function PauseDialog({ duty, messages, onClose, onSaved }) {
       initialFocusRef={startRef}
       actions={(
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{t(messages, 'module.tasks.cancel')}</button>
+          <button type="button" className="btn btn-secondary" onClick={requestClose}>{t(messages, 'module.tasks.cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>{t(messages, 'module.tasks.save')}</button>
         </>
       )}

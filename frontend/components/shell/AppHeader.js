@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, Plus, Search } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { useWithoutDeleted } from '../../contexts/UndoContext';
 import { t } from '../../lib/i18n';
 import { plannerText } from '../responsive/PlannerUI';
 import MemberAvatar from '../MemberAvatar';
@@ -9,9 +10,11 @@ import MemberAvatar from '../MemberAvatar';
 // search, the global "+" on wide screens (phones have it in the tab bar),
 // alerts and the account menu. It tightens once the page scrolls.
 export default function AppHeader({ title, greeting = null, onSearch, onNotifications, onAccount, onCreate, accountOpen = false, notificationButtonRef = null }) {
-  const { me, members = [], profileImage, messages, unreadCount, showNotificationBadge = true, demoMode, isMobile } = useApp();
+  const { me, members = [], profileImage, messages, unreadCount, notifications = [], showNotificationBadge = true, demoMode, isMobile } = useApp();
   const [scrolled, setScrolled] = useState(false);
-  const count = showNotificationBadge ? unreadCount : 0;
+  const unread = (rows) => rows.filter((n) => !n.read).length;
+  const waiting = unread(notifications) - unread(useWithoutDeleted('notification', notifications));
+  const count = showNotificationBadge ? Math.max(0, unreadCount - waiting) : 0;
   const own = members.find((member) => member.user_id === me?.user_id)
     || { display_name: me?.display_name, profile_image: profileImage };
 
