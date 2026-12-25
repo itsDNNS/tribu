@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { Heart, Trash2 } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { CurrencyIcon } from '../../lib/currency-icons';
@@ -8,11 +9,11 @@ import RewardsDialog from './RewardsDialog';
 import { requestClose } from '../ModalDialog';
 import { Stepper, WishIcon } from './parts';
 
-function Actions({ messages, submitLabel, disabled, extra }) {
+function Actions({ messages, submitLabel, disabled, busy, extra }) {
   return (
     <>
       {extra}
-      <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
+      <button type="button" className="btn-ghost" onClick={requestClose} disabled={busy}>{t(messages, 'cancel')}</button>
       <button type="submit" className="btn-primary" disabled={disabled}>{submitLabel}</button>
     </>
   );
@@ -127,6 +128,7 @@ export function WishDialog({ messages, kind, reward, starsName, onSave, onDelete
   const [active, setActive] = useState(reward ? reward.is_active !== false : true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const nameRef = useRef(null);
+  const [saving, save] = useSubmitLock(submit);
   const family = kind === 'family';
 
   async function submit() {
@@ -147,19 +149,21 @@ export function WishDialog({ messages, kind, reward, starsName, onSave, onDelete
       title={title}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={save}
+      busy={saving}
       initialFocusRef={nameRef}
       actions={(
         <Actions
           messages={messages}
           submitLabel={t(messages, 'module.rewards.save')}
-          disabled={!name.trim()}
+          busy={saving}
+          disabled={!name.trim() || saving}
           extra={reward && (confirmDelete ? (
-            <button type="button" data-instant className="btn-ghost rewards-danger" onClick={async () => { if (await onDelete(reward.id)) onClose(); }}>
+            <button type="button" data-instant disabled={saving} className="btn-ghost rewards-danger" onClick={async () => { if (await onDelete(reward.id)) onClose(); }}>
               <Trash2 size={14} aria-hidden="true" /> {t(messages, 'module.rewards.delete_confirm')}
             </button>
           ) : (
-            <button type="button" data-instant className="btn-ghost rewards-delete-trigger" onClick={() => setConfirmDelete(true)} aria-label={t(messages, 'delete')}>
+            <button type="button" data-instant disabled={saving} className="btn-ghost rewards-delete-trigger" onClick={() => setConfirmDelete(true)} aria-label={t(messages, 'delete')}>
               <Trash2 size={16} aria-hidden="true" />
             </button>
           ))}

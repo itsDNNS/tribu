@@ -25,14 +25,24 @@ function isoDaysFromNow(days, hour = 18) {
 }
 
 test.describe('Tasks', () => {
-  test('create a task from the New task dialog', async ({ authedPage: page }) => {
+  test('a double click in the New task dialog creates one task', async ({ authedPage: page }) => {
     await openTasks(page);
     await page.getByRole('button', { name: 'New task' }).click();
     const dialog = page.getByRole('dialog', { name: 'New task' });
     await dialog.getByLabel('Title').fill('E2E Dialog Task');
-    await dialog.getByRole('button', { name: 'Create task' }).click();
+    const save = dialog.getByRole('button', { name: 'Create task' });
+    const posts = [];
+    await page.route('**/api/tasks', (route) => {
+      if (route.request().method() === 'POST') posts.push(route);
+      else return route.fallback();
+    });
+    await save.dblclick();
+    await expect(save).toBeDisabled();
+    await expect.poll(() => posts.length).toBe(1);
+    await posts[0].continue();
 
     await expect(page.getByText('E2E Dialog Task')).toBeVisible({ timeout: 10000 });
+    expect(posts).toHaveLength(1);
     await expect(page.locator('.quick-add-input')).toHaveCount(0);
   });
 

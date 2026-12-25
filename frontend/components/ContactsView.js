@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Cake, Copy, Plus, Search, UserPlus } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../contexts/ToastContext';
 import * as api from '../lib/api';
 import { localeForLang } from '../lib/dates';
@@ -85,10 +86,16 @@ export default function ContactsView() {
     setForm({ editing: contact });
   }
 
-  async function save(event) {
+  const [saving, saveContact] = useSubmitLock(persistContact);
+
+  function save(event) {
     event.preventDefault();
     const { payload, error } = draftPayload(draft);
     if (error) return toastError(t(messages, error));
+    return saveContact(payload);
+  }
+
+  async function persistContact(payload) {
     const editing = form?.editing;
     if (demoMode) {
       if (editing) setContacts((prev) => prev.map((c) => (c.id === editing.id ? { ...c, ...payload } : c)));
@@ -367,6 +374,7 @@ export default function ContactsView() {
           draft={draft}
           setDraft={setDraft}
           onSubmit={save}
+          saving={saving}
           onDelete={remove}
           onClose={() => setForm(null)}
           messages={messages}

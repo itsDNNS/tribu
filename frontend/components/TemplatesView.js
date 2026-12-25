@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
@@ -37,6 +38,8 @@ function normalizeTemplate(template) {
 
 export default function TemplatesView() {
   const { familyId, messages, isChild } = useApp();
+  const [saving, save] = useSubmitLock(saveTemplate);
+  const [applying, apply] = useSubmitLock(applyTemplate);
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -116,8 +119,7 @@ export default function TemplatesView() {
     setDraftShopping({ name: '', spec: '' });
   }
 
-  async function saveTemplate(event) {
-    event.preventDefault();
+  async function saveTemplate() {
     const payload = {
       ...form,
       family_id: Number(familyId),
@@ -139,6 +141,8 @@ export default function TemplatesView() {
   }
 
   async function applyTemplate(template) {
+    setError('');
+    setStatus('');
     const payload = {
       target_date: targetDate,
       shopping_list_name: shoppingListName.trim() || undefined,
@@ -194,7 +198,7 @@ export default function TemplatesView() {
           </div>
         </div>
         <div className="template-actions">
-          <button className="btn-primary small" onClick={() => applyTemplate(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
+          <button className="btn-primary small" disabled={applying} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
             <Sparkles size={15} aria-hidden="true" /> {t(messages, 'module.templates.apply')}
           </button>
           {!template.is_builtin && (
@@ -249,7 +253,7 @@ export default function TemplatesView() {
       </section>
 
       {formOpen && (
-        <form className="template-editor" onSubmit={saveTemplate}>
+        <form className="template-editor" onSubmit={(event) => { event.preventDefault(); save(); }}>
           <div className="template-editor-grid">
             <label>{t(messages, 'module.templates.name_label')}<input className="form-input" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} /></label>
             <label>{t(messages, 'module.templates.description_label')}<input className="form-input" value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} /></label>
@@ -271,8 +275,8 @@ export default function TemplatesView() {
             </div>
           </div>
           <div className="template-actions">
-            <button className="btn-primary" type="submit">{t(messages, 'module.templates.save')}</button>
-            <button className="btn-ghost" type="button" onClick={() => setFormOpen(false)}>{t(messages, 'module.templates.cancel')}</button>
+            <button className="btn-primary" type="submit" disabled={saving}>{t(messages, 'module.templates.save')}</button>
+            <button className="btn-ghost" type="button" disabled={saving} onClick={() => setFormOpen(false)}>{t(messages, 'module.templates.cancel')}</button>
           </div>
         </form>
       )}
