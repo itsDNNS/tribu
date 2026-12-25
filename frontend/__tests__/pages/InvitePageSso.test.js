@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 jest.mock('next/router', () => ({
@@ -40,42 +40,28 @@ describe('InvitePage OIDC integration', () => {
     });
   });
 
-  it('does not render the SSO button when OIDC is not ready', async () => {
+  it.each([
+    ['password only', false, false],
+    ['SSO and password', true, false],
+    ['SSO only', true, true],
+  ])('shows the available sign-up paths for %s', async (_label, ready, passwordDisabled) => {
     const api = require('../../lib/api');
     api.apiGetOidcPublicConfig.mockResolvedValue({
       ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
+      data: { enabled: ready, ready, button_label: 'Sign in with Home', password_login_disabled: passwordDisabled },
     });
     render(<InvitePage />);
-    // Wait for the password input to appear (loading completes inside
-    // a Promise.all chain so we cannot simply await the mock).
-    await waitFor(() => {
-      expect(document.querySelector('input[type="password"]')).toBeInTheDocument();
-    });
-    expect(screen.queryByTestId('sso-invite-button')).not.toBeInTheDocument();
-  });
-
-  it('renders the SSO button with a URL-encoded invite token when ready', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: true, ready: true, button_label: 'Sign in with Home', password_login_disabled: false },
-    });
-    render(<InvitePage />);
-    const btn = await screen.findByTestId('sso-invite-button');
-    // Token 'inv/123 with space' must be percent-encoded in the href
-    expect(btn).toHaveAttribute('href', '/auth/oidc/login?invite=inv%2F123%20with%20space');
-    expect(btn).toHaveTextContent('Sign in with Home');
-  });
-
-  it('hides the local password form when both ready and password_login_disabled', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: true, ready: true, button_label: 'SSO', password_login_disabled: true },
-    });
-    render(<InvitePage />);
-    await screen.findByTestId('sso-invite-button');
-    expect(document.querySelector('input[type="password"]')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('invite_page_checking');
+    await screen.findByText('Mueller Family');
+    const btn = screen.queryByTestId('sso-invite-button');
+    if (ready) {
+      expect(btn).toHaveAttribute('href', '/auth/oidc/login?invite=inv%2F123%20with%20space');
+      expect(btn).toHaveTextContent('Sign in with Home');
+    } else {
+      expect(btn).not.toBeInTheDocument();
+    }
+    expect(Boolean(document.querySelector('input[type="password"]'))).toBe(!passwordDisabled);
+    expect(screen.queryAllByText('auth.or')).toHaveLength(ready && !passwordDisabled ? 1 : 0);
+    expect(screen.queryByText('auth_selfhosted')).not.toBeInTheDocument();
   });
 });

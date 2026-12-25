@@ -412,6 +412,7 @@
   "invite_adult_helper": "A felnőttek rendszergazdákká tehetők, és csak a felnőtteknek megjelölt tartalmakat tekinthetik meg. A gyerekek a gyerekekre hangolt leegyszerűsített nézetet látják.",
   "invite_link_share_hint": "Küldje el ezt a linket közvetlenül a meghívott személynek. Mondja el nekik, hogy hamarosan lejár, és a megnyitás után állítsa be saját jelszavát.",
   "invite_page_title": "Csatlakozzon a {family}-hez",
+  "invite_page_checking": "Meghívó ellenőrzése…",
   "invite_page_invalid": "Ez a meghívó link érvénytelen vagy lejárt.",
   "invite_page_back": "Menjen a bejelentkezéshez",
   "invite_page_register": "Hozzon létre fiókot és csatlakozzon",

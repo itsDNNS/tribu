@@ -433,6 +433,7 @@
   "invite_adult_helper": "Adults can be made admins and see content marked for adults only. Children see a simplified view tuned for kids.",
   "invite_link_share_hint": "Send this link directly to the person you are inviting. Tell them it expires soon and that they will set their own password after opening it.",
   "invite_page_title": "Join {family}",
+  "invite_page_checking": "Checking invitation…",
   "invite_page_invalid": "This invitation link is invalid or has expired.",
   "invite_page_back": "Go to login",
   "invite_page_register": "Create account & join",

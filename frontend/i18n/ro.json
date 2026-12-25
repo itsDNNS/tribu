@@ -414,6 +414,7 @@
   "invite_adult_helper": "Adulții pot deveni administratori și pot vedea conținutul marcat numai pentru adulți. Copiii văd o vizualizare simplificată adaptată pentru copii.",
   "invite_link_share_hint": "Trimiteți acest link direct persoanei pe care o invitați. Spune-le că expiră în curând și că își vor seta propria parolă după ce o vor deschide.",
   "invite_page_title": "Alăturați-vă {family}",
+  "invite_page_checking": "Se verifică invitația…",
   "invite_page_invalid": "Acest link de invitație este nevalid sau a expirat.",
   "invite_page_back": "Accesați autentificare",
   "invite_page_register": "Creează cont și alătură-te",

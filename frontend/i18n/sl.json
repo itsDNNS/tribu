@@ -412,6 +412,7 @@
   "invite_adult_helper": "Odrasli lahko postanejo skrbniki in vidijo vsebino, označeno samo za odrasle. Otroci vidijo poenostavljen pogled, prilagojen otrokom.",
   "invite_link_share_hint": "Pošljite to povezavo neposredno osebi, ki jo vabite. Povejte jim, da kmalu poteče in da bodo po odprtju nastavili svoje geslo.",
   "invite_page_title": "Pridružite se {family}",
+  "invite_page_checking": "Preverjanje povabila…",
   "invite_page_invalid": "Ta povezava s povabilom ni veljavna ali je potekla.",
   "invite_page_back": "Pojdite na prijavo",
   "invite_page_register": "Ustvari račun in se pridruži",

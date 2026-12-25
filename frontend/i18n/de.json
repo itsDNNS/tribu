@@ -432,6 +432,7 @@
   "invite_adult_helper": "Erwachsene können Admins werden und sehen Inhalte, die nur für Erwachsene gedacht sind. Kinder sehen eine vereinfachte, kindgerechte Ansicht.",
   "invite_link_share_hint": "Sende den Link direkt an die Person, die du einladen möchtest. Sag ihr, dass der Link bald abläuft und dass sie nach dem Öffnen ihr eigenes Passwort vergibt.",
   "invite_page_title": "{family} beitreten",
+  "invite_page_checking": "Einladung wird geprüft…",
   "invite_page_invalid": "Dieser Einladungslink ist ungültig oder abgelaufen.",
   "invite_page_back": "Zum Login",
   "invite_page_register": "Konto erstellen & beitreten",

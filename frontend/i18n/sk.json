@@ -412,6 +412,7 @@
   "invite_adult_helper": "Dospelí sa môžu stať správcami a môžu vidieť obsah označený len pre dospelých. Deti vidia zjednodušený pohľad prispôsobený deťom.",
   "invite_link_share_hint": "Pošlite tento odkaz priamo osobe, ktorú pozývate. Povedzte im, že platnosť čoskoro vyprší a že si po otvorení nastavia svoje vlastné heslo.",
   "invite_page_title": "Pripojte sa k {family}",
+  "invite_page_checking": "Overuje sa pozvánka…",
   "invite_page_invalid": "Tento odkaz na pozvánku je neplatný alebo jeho platnosť vypršala.",
   "invite_page_back": "Prejdite na prihlásenie",
   "invite_page_register": "Vytvorte si účet a pripojte sa",

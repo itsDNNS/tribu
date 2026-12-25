@@ -412,6 +412,7 @@
   "invite_adult_helper": "Is féidir riarthóirí a dhéanamh do dhaoine fásta agus ábhar atá marcáilte do dhaoine fásta amháin a fheiceáil. Feiceann leanaí radharc simplithe arna thiúnadh do na páistí.",
   "invite_link_share_hint": "Seol an nasc seo go díreach chuig an duine a bhfuil cuireadh á thabhairt agat dó. Abair leo go rachaidh sé in éag go luath agus go socróidh siad a bpasfhocal féin tar éis dóibh é a oscailt.",
   "invite_page_title": "Glac páirt {family}",
+  "invite_page_checking": "Ag seiceáil an chuiridh…",
   "invite_page_invalid": "Tá nasc an chuiridh seo neamhbhailí nó imithe in éag.",
   "invite_page_back": "Téigh go dtí logáil isteach",
   "invite_page_register": "Cruthaigh cuntas & glac páirt ann",

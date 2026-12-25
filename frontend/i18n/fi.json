@@ -413,6 +413,7 @@
   "invite_adult_helper": "Aikuiset voidaan tehdä ylläpitäjiksi ja nähdä vain aikuisille merkittyä sisältöä. Lapset näkevät yksinkertaistetun näkymän lapsille viritettynä.",
   "invite_link_share_hint": "Lähetä tämä linkki suoraan kutsumallesi henkilölle. Kerro heille, että se vanhenee pian ja että he asettavat oman salasanansa sen avaamisen jälkeen.",
   "invite_page_title": "Liity joukkoon {family}",
+  "invite_page_checking": "Tarkistetaan kutsua…",
   "invite_page_invalid": "Tämä kutsulinkki on virheellinen tai vanhentunut.",
   "invite_page_back": "Siirry kirjautumiseen",
   "invite_page_register": "Luo tili ja liity",

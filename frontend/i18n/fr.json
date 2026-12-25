@@ -412,6 +412,7 @@
   "invite_adult_helper": "Les adultes peuvent devenir administrateurs et voir le contenu réservé aux adultes. Les enfants voient une vue simplifiée adaptée à leur âge.",
   "invite_link_share_hint": "Envoyez ce lien directement à la personne que vous invitez. Dites-lui qu’il expire bientôt et qu’elle choisira son propre mot de passe après l’avoir ouvert.",
   "invite_page_title": "Rejoindre {family}",
+  "invite_page_checking": "Vérification de l’invitation…",
   "invite_page_invalid": "Ce lien d’invitation est invalide ou a expiré.",
   "invite_page_back": "Aller à la connexion",
   "invite_page_register": "Créer un compte et rejoindre",

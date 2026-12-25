@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Users, ShieldCheck, Upload, CheckCircle, Globe, AlertCircle, Play } from 'lucide-react';
+import { Users, ShieldCheck, Upload, CheckCircle, AlertCircle, Play } from 'lucide-react';
+import LanguagePicker from './LanguagePicker';
 import { useApp } from '../contexts/AppContext';
 import { errorField, errorText, meetsPasswordRule, parseServerInstant } from '../lib/helpers';
 import { t } from '../lib/i18n';
@@ -139,22 +140,6 @@ export default function SetupWizard() {
     setNeedsSetup(false);
   };
 
-  // --- Language toggle (top-right corner) ---
-  const langToggle = (
-    <div className="setup-lang-toggle">
-      <Globe size={14} />
-      <select
-        value={lang}
-        onChange={(e) => setLang(e.target.value)}
-        aria-label={t(messages, 'language')}
-      >
-        {availableLanguages.map((l) => (
-          <option key={l.key} value={l.key}>{l.key.toUpperCase()}</option>
-        ))}
-      </select>
-    </div>
-  );
-
   // --- Step indicator dots ---
   const dots = (
     <div className="setup-steps">
@@ -166,7 +151,7 @@ export default function SetupWizard() {
 
   return (
     <div className="auth-page">
-      {langToggle}
+      <LanguagePicker />
       <main id="main-content" className="auth-container">
         <div className="auth-brand">
           <div className="auth-logo">

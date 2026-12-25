@@ -413,6 +413,7 @@
   "invite_adult_helper": "Vuxna kan göras till administratörer och se innehåll markerat endast för vuxna. Barn ser en förenklad vy anpassad för barn.",
   "invite_link_share_hint": "Skicka denna länk direkt till personen du bjuder in. Berätta för dem att det snart upphör att gälla och att de kommer att ställa in sitt eget lösenord efter att ha öppnat det.",
   "invite_page_title": "Gå med i {family}",
+  "invite_page_checking": "Kontrollerar inbjudan…",
   "invite_page_invalid": "Denna inbjudningslänk är ogiltig eller har upphört att gälla.",
   "invite_page_back": "Gå till inloggning",
   "invite_page_register": "Skapa konto och gå med",

@@ -412,6 +412,7 @@
   "invite_adult_helper": "Os adultos podem se tornar administradores e ver o conteúdo marcado apenas para adultos. As crianças veem uma visão simplificada e ajustada para crianças.",
   "invite_link_share_hint": "Envie este link diretamente para a pessoa que você está convidando. Diga a eles que expirará em breve e que eles definirão sua própria senha após abri-lo.",
   "invite_page_title": "Junte-se a {family}",
+  "invite_page_checking": "Verificando convite…",
   "invite_page_invalid": "Este link de convite é inválido ou expirou.",
   "invite_page_back": "Ir para login",
   "invite_page_register": "Crie uma conta e participe",

@@ -413,6 +413,7 @@
   "invite_adult_helper": "Täiskasvanud saab määrata administraatoriteks ja näha ainult täiskasvanutele mõeldud sisu. Lapsed näevad lastele mõeldud lihtsustatud vaadet.",
   "invite_link_share_hint": "Saatke see link otse inimesele, keda kutsute. Öelge neile, et see aegub peagi ja et nad määravad pärast selle avamist oma parooli.",
   "invite_page_title": "Liituge {family}-ga",
+  "invite_page_checking": "Kutse kontrollimine…",
   "invite_page_invalid": "See kutse link on kehtetu või aegunud.",
   "invite_page_back": "Minge sisselogimisse",
   "invite_page_register": "Loo konto ja liitu",

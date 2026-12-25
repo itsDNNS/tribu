@@ -412,6 +412,7 @@
   "invite_adult_helper": "Los adultos pueden convertirse en administradores y ver el contenido marcado solo para adultos. Los niños ven una vista simplificada adaptada para niños.",
   "invite_link_share_hint": "Envía este enlace directamente a la persona a la que estás invitando. Dígales que caduca pronto y que establecerán su propia contraseña después de abrirla.",
   "invite_page_title": "Únete a {family}",
+  "invite_page_checking": "Comprobando invitación…",
   "invite_page_invalid": "Este enlace de invitación no es válido o ha caducado.",
   "invite_page_back": "Ir a iniciar sesión",
   "invite_page_register": "Crear cuenta y unirse",

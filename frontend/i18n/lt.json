@@ -412,6 +412,7 @@
   "invite_adult_helper": "Suaugusieji gali būti padaryti administratoriais ir matyti turinį, pažymėtą tik suaugusiems. Vaikai mato supaprastintą vaizdą, pritaikytą vaikams.",
   "invite_link_share_hint": "Išsiųskite šią nuorodą tiesiai asmeniui, kurį kviečiate. Pasakykite jiems, kad netrukus baigsis jo galiojimo laikas ir kad atidarę slaptažodį jie nustatys savo slaptažodį.",
   "invite_page_title": "Prisijunkite prie {family}",
+  "invite_page_checking": "Tikrinamas kvietimas…",
   "invite_page_invalid": "Ši kvietimo nuoroda neteisinga arba pasibaigė.",
   "invite_page_back": "Eikite į prisijungimą",
   "invite_page_register": "Susikurkite paskyrą ir prisijunkite",

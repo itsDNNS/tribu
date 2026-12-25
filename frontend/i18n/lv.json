@@ -413,6 +413,7 @@
   "invite_adult_helper": "Pieaugušos var padarīt par administratoriem un skatīt saturu, kas atzīmēts tikai pieaugušajiem. Bērni redz vienkāršotu skatu, kas pielāgots bērniem.",
   "invite_link_share_hint": "Nosūtiet šo saiti tieši personai, kuru uzaicināt. Pastāstiet viņiem, ka drīz beigsies derīguma termiņš un ka viņi iestatīs savu paroli pēc tās atvēršanas.",
   "invite_page_title": "Pievienojieties {family}",
+  "invite_page_checking": "Notiek uzaicinājuma pārbaude…",
   "invite_page_invalid": "Šī uzaicinājuma saite nav derīga, vai tās derīguma termiņš ir beidzies.",
   "invite_page_back": "Dodieties uz pieteikšanos",
   "invite_page_register": "Izveidojiet kontu un pievienojieties",
