@@ -47,6 +47,7 @@ const go = (view) => act(async () => app.setView(view));
 const wait = (ms) => act(async () => { jest.advanceTimersByTime(ms); });
 const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 const product = (name) => screen.queryAllByRole('checkbox', { name: new RegExp(`^${name},`) });
+const removals = () => api.apiDeleteShoppingItem.mock.calls.map(([id]) => id);
 const task = (title) => screen.queryByRole('checkbox', { name: `Mark task: ${title}` });
 
 async function removeProduct(name) {
@@ -62,7 +63,7 @@ async function removeTask(title) {
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  const items = [['Bananas', 11], ['Milk', 12]].map(([name, id]) => ({ id, list_id: 10, name, checked: false }));
+  const items = [['Bananas', 11], ['Milk', 12]].map(([name, id]) => ({ id, list_id: 10, name, spec: null, notes: null, checked: false }));
   server = {
     items,
     mealPlans: [],
@@ -74,8 +75,12 @@ beforeEach(() => {
   Object.values(api).forEach((call) => call.mockResolvedValue?.({ ok: true, data: [] }));
   api.apiGetShoppingItems.mockImplementation(async (listId) => ({ ok: true, data: server.items.filter((item) => item.list_id === listId) }));
   api.apiGetShoppingLists.mockImplementation(async () => ({ ok: true, data: server.lists }));
-  api.apiDeleteShoppingItem.mockImplementation(async (id) => {
-    server.items = server.items.filter((item) => item.id !== id);
+  // Like the server: an article that no longer is as it was seen stays. Only what survives JSON is compared.
+  api.apiDeleteShoppingItem.mockImplementation(async (id, body) => {
+    const item = server.items.find((entry) => entry.id === id);
+    const seen = JSON.parse(JSON.stringify(body)).expected_state;
+    if (Object.keys(seen).some((key) => seen[key] !== item[key])) return { ok: false, status: 409 };
+    server.items = server.items.filter((entry) => entry !== item);
     return { ok: true };
   });
   api.apiDeleteTask.mockImplementation(async (id) => {
@@ -108,7 +113,7 @@ describe.each([['demo', true], ['server', false]])('shopping deletion, %s', (_na
     await go('shopping');
     expect(product('Bananas')).toHaveLength(0);
     expect(product('Milk')).toHaveLength(1);
-    expect(api.apiDeleteShoppingItem.mock.calls).toEqual(demoMode ? [] : [[11]]);
+    expect(removals()).toEqual(demoMode ? [] : [11]);
   });
 
   test('can be undone from another view and brings the item back once', async () => {
@@ -175,7 +180,7 @@ describe('a waiting deletion belongs to its account and family', () => {
     await open('shopping');
     await removeProduct('Bananas');
     await act(async () => { app.setShoppingLists([]); app.setFamilyId('2'); });
-    expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11]]);
+    expect(removals()).toEqual([11]);
     await wait(400);
     expect(toasts()).toHaveTextContent(LOST);
     expect(toasts()).not.toHaveTextContent('Bananas');
@@ -212,7 +217,7 @@ test('leaving the page sends the deletion with keepalive; a late failure brings 
   await open('shopping');
   await removeProduct('Bananas');
   await act(async () => { window.dispatchEvent(new Event('pagehide')); });
-  expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11, { keepalive: true }]]);
+  expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11, { expected_state: { list_id: 10, name: 'Bananas', spec: null, notes: null, checked: false } }, { keepalive: true }]]);
   expect(product('Bananas')).toHaveLength(0);
   await go('other');
   await act(async () => answer({ ok: false, status: 500 }));
@@ -221,23 +226,50 @@ test('leaving the page sends the deletion with keepalive; a late failure brings 
   expect(product('Bananas')).toHaveLength(1);
 });
 
+const leavePage = () => act(async () => { window.dispatchEvent(new Event('pagehide')); });
 test.each([
-  ['someone else added more of it during the undo window', {}, { spec: '5' }, null],
-  ['someone else put it back on the list during the undo window', { checked: true }, { checked: false }, null],
-  ['the server cannot say whether it changed', {}, {}, { ok: false, status: 500 }],
-])('an article stays when %s', async (_name, before, after, failure) => {
+  ['someone else added more of it during the undo window', {}, { spec: '5' }, () => wait(UNDO_WINDOW_MS)],
+  ['someone else put it back on the list during the undo window', { checked: true }, { checked: false }, () => wait(UNDO_WINDOW_MS)],
+  ['someone else wrote a note before the page was left', {}, { notes: 'Ripe ones' }, leavePage],
+  ['someone else wrote a note while the removal waited for the network', {}, { notes: 'Ripe ones' }, async () => {
+    api.apiDeleteShoppingItem.mockImplementationOnce(offline);
+    await wait(UNDO_WINDOW_MS);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+  }, 2],
+  ['the server cannot delete it', {}, {}, async () => {
+    api.apiDeleteShoppingItem.mockResolvedValueOnce({ ok: false, status: 500 });
+    await wait(UNDO_WINDOW_MS);
+  }],
+])('an article stays when %s', async (_name, before, after, send, attempts = 1) => {
   const change = (fields) => { server.items = server.items.map((item) => (item.id === 11 ? { ...item, ...fields } : item)); };
   change(before);
   await open('shopping');
   await removeProduct('Bananas');
   await go('other');
   change(after);
-  if (failure) api.apiGetShoppingItems.mockResolvedValueOnce(failure);
-  await wait(UNDO_WINDOW_MS);
-  expect(api.apiDeleteShoppingItem).not.toHaveBeenCalled();
+  await send();
   expect(toasts()).toHaveTextContent('Not deleted: Bananas');
   await go('shopping');
   expect(product('Bananas')).toHaveLength(1);
+  // Never sent again on its own.
+  await wait(UNDO_WINDOW_MS * 2);
+  expect(removals()).toEqual(Array(attempts).fill(11));
+});
+
+test.each([[true, ['delete', 'rename']], [false, ['delete']]])('deleting an article and then renaming its category: the deletion goes first, saved: %s', async (ok, expected) => {
+  const calls = [];
+  server.items[0].category = 'Party';
+  const usage = { ok: true, data: [{ name: 'Party', builtin: null, items: 1 }] };
+  api.apiGetShoppingCategoryUsage.mockResolvedValue(usage);
+  api.apiRenameShoppingCategory.mockImplementation(async () => { calls.push('rename'); return usage; });
+  api.apiDeleteShoppingItem.mockImplementationOnce(async () => { calls.push('delete'); if (!ok) throw new TypeError('Failed to fetch'); return { ok }; });
+  await open('shopping');
+  await removeProduct('Bananas');
+  await press('Categories');
+  await press('Rename Party');
+  await press('Save');
+  expect(calls).toEqual(expected);
+  expect(screen.getByRole('button', { name: ok ? 'Rename Party' : 'Save' })).toBeEnabled();
 });
 
 test('several failures share one message that names each task', async () => {
@@ -289,29 +321,21 @@ test('a deletion waiting for the completion on its way is not sent for the next 
   expect(toasts()).toHaveTextContent(LOST);
 });
 
-test('signing out waits for a deletion already on its way, not for the network', async () => {
+test.each([
+  ['waits for a deletion already on its way', false],
+  ['does not wait for a deletion that has no network', true],
+])('signing out %s', async (_name, noNetwork) => {
   let answer;
-  api.apiGetShoppingItems.mockImplementation(async () => ({ ok: true, data: server.items }));
-  await open('shopping');
-  await removeProduct('Bananas');
-  api.apiGetShoppingItems.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
-  await wait(UNDO_WINDOW_MS);
-  const left = jest.fn();
-  await act(async () => { app.beforeLogoutRef.current().then(left); });
-  expect(left).not.toHaveBeenCalled();
-  await act(async () => answer({ ok: true, data: server.items }));
-  expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11]]);
-  expect(left).toHaveBeenCalled();
-});
-
-test('signing out does not wait for a deletion that has no network', async () => {
-  api.apiDeleteShoppingItem.mockImplementation(offline);
+  api.apiDeleteShoppingItem.mockImplementation(noNetwork ? offline : () => new Promise((resolve) => { answer = resolve; }));
   await open('shopping');
   await removeProduct('Bananas');
   await wait(UNDO_WINDOW_MS);
   const left = jest.fn();
   await act(async () => { app.beforeLogoutRef.current().then(left); });
-  expect(left).toHaveBeenCalled();
+  expect(left).toHaveBeenCalledTimes(noNetwork ? 1 : 0);
+  await act(async () => answer?.({ ok: true }));
+  expect(removals()).toEqual([11]);
+  expect(left).toHaveBeenCalledTimes(1);
 });
 
 test('a removed product added again in the demo stays on the list', async () => {
@@ -338,8 +362,8 @@ describe('a removed product added again', () => {
   const slowRemoval = () => {
     const works = api.apiDeleteShoppingItem.getMockImplementation();
     let answer;
-    api.apiDeleteShoppingItem.mockImplementation((id) => new Promise((resolve) => {
-      answer = (ok) => act(async () => resolve(ok ? works(id) : { ok: false, status: 500 }));
+    api.apiDeleteShoppingItem.mockImplementation((id, seen) => new Promise((resolve) => {
+      answer = (ok) => act(async () => resolve(ok ? works(id, seen) : { ok: false, status: 500 }));
     }));
     return (ok = true) => answer(ok);
   };
@@ -414,7 +438,7 @@ describe('a removed product added again', () => {
       expect(Boolean(undo)).toBe(!wholeList);
       if (undo) fireEvent.click(undo);
       await wait(UNDO_WINDOW_MS);
-      expect(api.apiDeleteShoppingItem.mock.calls).toEqual(wholeList ? [[12], [11]] : [[11]]);
+      expect(removals()).toEqual(wholeList ? [12, 11] : [11]);
       expect(onList(10)).toHaveLength(1);
       await go('other');
       await go('shopping');
@@ -501,9 +525,9 @@ describe('a removed product added again', () => {
     await wait(UNDO_WINDOW_MS - 2000);
     await act(async () => { type('combobox', /quantity/i, 'Bananas'); });
     await press('Add item');
-    expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11]]);
+    expect(removals()).toEqual([11]);
     await wait(2000);
-    expect(api.apiDeleteShoppingItem.mock.calls).toEqual([[11], [12]]);
+    expect(removals()).toEqual([11, 12]);
   });
 
   test('twice in one entry waits for the removal both times', async () => {

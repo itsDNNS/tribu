@@ -1004,6 +1004,30 @@ class ShoppingItemUpdate(ShoppingProductDetails):
     list_id: Optional[int] = Field(None, description="Move the item to another shopping list in the same family")
 
 
+class ShoppingItemObservedState(BaseModel):
+    """An item as last seen on its list. Only the fields sent are compared."""
+    model_config = ConfigDict(extra="forbid")
+
+    list_id: int
+    name: Optional[str] = None
+    spec: Optional[str] = None
+    category: Optional[str] = None
+    notes: Optional[str] = None
+    priority: Optional[str] = None
+    checked: Optional[bool] = None
+    checked_at: Optional[datetime] = None
+    archived: Optional[bool] = None
+    source: Optional[str] = None
+    photo_thumbnail: Optional[str] = None
+
+
+class ShoppingItemDelete(BaseModel):
+    """Delete a shopping item only if it is still as last seen."""
+    model_config = ConfigDict(extra="forbid")
+
+    expected_state: Optional[ShoppingItemObservedState] = None
+
+
 class ShoppingItemResponse(ShoppingProductDetails):
     """Shopping item with metadata."""
     model_config = ConfigDict(from_attributes=True)

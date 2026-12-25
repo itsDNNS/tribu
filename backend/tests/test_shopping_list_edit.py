@@ -1,5 +1,8 @@
 """Regression tests for shopping list rename and item moves."""
 
+from datetime import datetime
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -575,3 +578,87 @@ def test_finish_uses_current_checked_state_when_another_member_unchecks_after_au
     live=client.get(f"/shopping/lists/{list_id}/items",headers=auth(token)).json()
     assert [item["id"] for item in live] == [keep]
     assert live[0]["checked"] is False and live[0]["archived"] is False
+
+
+# What the PWA saw of an item when it was removed there.
+OBSERVED = ("list_id", "name", "spec", "category", "notes", "priority", "checked", "checked_at", "archived", "source", "photo_thumbnail")
+
+
+@pytest.fixture
+def removal(file_db, monkeypatch):
+    """A purchased item with every detail, how it was last seen, and the events of a request to delete it."""
+    token, family, user = _seed_member(suffix="removal")
+    list_id = seed_shopping_list(family, "Weekly", user_id=user)
+    item_id = _seed_item(list_id)
+    details = {"notes": "Whole wheat", "priority": "urgent", "photo": _photo(), "checked": True}
+    assert client.patch(f"/shopping/items/{item_id}", json=details, headers=auth(token)).status_code == 200
+    seen = client.get(f"/shopping/lists/{list_id}/items?photos=thumbnail", headers=auth(token)).json()[0]
+    events = []
+    monkeypatch.setattr(shopping_router, "broadcast_shopping_event", lambda *args: events.append(args[2]))
+    monkeypatch.setattr(shopping_router, "dispatch_shopping_destination_event", lambda **kw: events.append(kw["action"]))
+
+    def delete(token=token, **request):
+        return client.request("DELETE", f"/shopping/items/{item_id}", headers=auth(token), **request)
+
+    def meanwhile(act):
+        """Another member acts on the item, over a connection of their own, after the request has read it."""
+        authorize = shopping_router.ensure_adult
+
+        def act_during_request(*args):
+            with TestSession() as other:
+                act(other.query(ShoppingItem).filter(ShoppingItem.id == item_id))
+                other.commit()
+            return authorize(*args)
+
+        monkeypatch.setattr(shopping_router, "ensure_adult", act_during_request)
+
+    return SimpleNamespace(item_id=item_id, family=family, user=user, events=events, delete=delete, meanwhile=meanwhile, observed={key: seen[key] for key in OBSERVED})
+
+
+@pytest.mark.parametrize("change", [
+    {"notes": "Rye"}, {"spec": "2 loaf"}, {"spec": None}, {"name": "Rolls"}, {"category": None}, {"priority": "normal"},
+    {"checked": False, "checked_at": None}, {"checked_at": datetime(2030, 1, 1)}, {"archived": True}, {"source": "Lasagne"},
+    {"photo_thumbnail": None}, {"list_id": "another"},
+], ids=lambda change: "-".join(change))
+def test_conditional_delete_keeps_what_another_member_changes_even_during_the_request(removal, change):
+    if "list_id" in change:
+        change = {"list_id": seed_shopping_list(removal.family, "Another", user_id=removal.user)}
+    removal.meanwhile(lambda item: item.update(change))
+    assert removal.delete(json={"expected_state": removal.observed}).status_code == 409
+    assert removal.events == []
+    with TestSession() as db:
+        kept = db.get(ShoppingItem, removal.item_id)
+        assert {key: getattr(kept, key) for key in change} == change
+
+
+@pytest.mark.parametrize("conditional", [True, False])
+def test_delete_reports_an_item_another_member_deletes_during_the_request_as_gone(removal, conditional):
+    removal.meanwhile(lambda item: item.delete())
+    assert removal.delete(**({"json": {"expected_state": removal.observed}} if conditional else {})).status_code == 404
+    assert removal.events == []
+
+
+@pytest.mark.parametrize("body", [
+    lambda observed: {"json": {"expected_state": observed}},
+    lambda observed: {"json": {"expected_state": {key: observed[key] for key in ("list_id", "name")}}},
+    lambda observed: {"json": {"expected_state": None}},
+    lambda observed: {},
+], ids=["unchanged", "partly-known", "null", "no-body"])
+def test_delete_removes_an_unchanged_item_and_still_works_without_a_condition(removal, body):
+    response = removal.delete(**body(removal.observed))
+    assert (response.status_code, response.json()) == (200, {"status": "deleted", "item_id": removal.item_id})
+    assert removal.events == ["item_deleted", "deleted"]
+    assert removal.delete(**body(removal.observed)).status_code == 404
+
+
+def test_conditional_delete_keeps_the_access_rules_and_refuses_unknown_conditions(removal):
+    child, _, _ = _seed_member(suffix="removal-child", family_id=removal.family, is_adult=False)
+    reader, _, _ = _seed_member(suffix="removal-reader", family_id=removal.family, scopes="shopping:read")
+    outsider, _, _ = _seed_member(suffix="removal-outsider")
+    for token in (child, reader, outsider):
+        assert removal.delete(token, json={"expected_state": removal.observed}).status_code == 403
+    for wrong in ({"expected_state": {**removal.observed, "quantity": 1}}, {"expected_state": {"name": "Bread"}}, removal.observed):
+        assert removal.delete(json=wrong).status_code == 422
+    assert removal.events == []
+    with TestSession() as db:
+        assert db.get(ShoppingItem, removal.item_id) is not None

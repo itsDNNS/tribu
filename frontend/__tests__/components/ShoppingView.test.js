@@ -18,6 +18,7 @@ jest.mock('../../contexts/ToastContext', () => ({
     dismiss: mockToastDismiss
   })
 }));
+jest.mock('../../contexts/UndoContext', () => ({ useUndo: () => ({ finish: async () => true }) }));
 jest.mock('../../lib/api');
 const api = require('../../lib/api');
 const apple = {

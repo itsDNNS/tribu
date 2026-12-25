@@ -11,7 +11,7 @@ import {
   apiGetTasks, apiCreateTask, apiUpdateTask, apiDeleteTask,
   apiGetShoppingStoreLinks, apiCreateShoppingStoreLink, apiUpdateShoppingStoreLink, apiDeleteShoppingStoreLink,
   apiListRecipes, apiCreateRecipe, apiUpdateRecipe, apiDeleteRecipe, apiAddRecipeIngredientsToShopping,
-  apiDisplayDashboard,
+  apiDisplayDashboard, apiDeleteShoppingItem,
 } from '../../lib/api';
 
 beforeEach(() => {
@@ -77,6 +77,15 @@ describe('Shopping store links API', () => {
     expect(url).toBe('/api/shopping/store-links/4');
     expect(opts.method).toBe('DELETE');
   });
+});
+
+it('a shopping item is deleted with its expected state in the body, also while the page unloads', async () => {
+  const body = { expected_state: { list_id: 10, notes: 'Oat' } };
+  await apiDeleteShoppingItem(5, body, { keepalive: true });
+  const [url, opts] = lastCall();
+  expect(url).toBe('/api/shopping/items/5');
+  expect(opts).toMatchObject({ method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' } });
+  expect(JSON.parse(opts.body)).toEqual(body);
 });
 
 describe('Auth API', () => {
