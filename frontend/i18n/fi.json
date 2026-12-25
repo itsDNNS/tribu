@@ -931,7 +931,7 @@
   "module.today.now": "Nyt",
   "module.today.empty": "Tälle päivälle ei ole suunnitelmia.",
   "module.today.empty_action": "Lisää jotain",
-  "module.today.week": "Tämä viikko",
+  "module.today.week": "Tulevat päivät",
   "module.today.birthday": "{name}: syntymäpäivä",
   "module.today.shopping_hint": "Ostoslistalla {count} asiaa",
   "module.today.shopping_hint_one": "Ostoslistalla {count} asia",

@@ -931,7 +931,7 @@
   "module.today.now": "Teraz",
   "module.today.empty": "Na dziś nic nie zaplanowano.",
   "module.today.empty_action": "Dodaj coś",
-  "module.today.week": "Ten tydzień",
+  "module.today.week": "Najbliższe dni",
   "module.today.birthday": "Urodziny: {name}",
   "module.today.shopping_hint": "Na liście zakupów: {count}",
   "module.today.shopping_start": "Zacznij zakupy",

@@ -64,7 +64,7 @@ test.describe('Today', () => {
 
     const tomorrow = page.getByRole('region', { name: /^Tomorrow, / });
     await expect(tomorrow.locator('.today-row', { hasText: 'E2E tomorrow event' })).toContainText(/0?9:00/);
-    const week = page.getByRole('region', { name: 'This week' });
+    const week = page.getByRole('region', { name: 'Upcoming days' });
     await expect(week.locator('.today-week-item', { hasText: 'E2E later event' })).toContainText(/0?9:00/);
     await expect(week).not.toContainText('E2E tomorrow event');
 

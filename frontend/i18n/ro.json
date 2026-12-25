@@ -932,7 +932,7 @@
   "module.today.now": "Acum",
   "module.today.empty": "Nimic planificat pentru azi.",
   "module.today.empty_action": "Adaugă ceva",
-  "module.today.week": "Săptămâna aceasta",
+  "module.today.week": "Zilele următoare",
   "module.today.birthday": "Ziua lui {name}",
   "module.today.shopping_hint": "{count} lucruri pe lista de cumpărături",
   "module.today.shopping_hint_one": "{count} lucru pe lista de cumpărături",

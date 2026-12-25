@@ -930,7 +930,7 @@
   "module.today.now": "Nu",
   "module.today.empty": "Niets gepland voor vandaag.",
   "module.today.empty_action": "Iets toevoegen",
-  "module.today.week": "Deze week",
+  "module.today.week": "Komende dagen",
   "module.today.birthday": "{name} is jarig",
   "module.today.shopping_hint": "{count} dingen op de boodschappenlijst",
   "module.today.shopping_hint_one": "{count} ding op de boodschappenlijst",

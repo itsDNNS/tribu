@@ -931,7 +931,7 @@
   "module.today.now": "Praegu",
   "module.today.empty": "Tänaseks pole midagi plaanitud.",
   "module.today.empty_action": "Lisa midagi",
-  "module.today.week": "See nädal",
+  "module.today.week": "Järgmised päevad",
   "module.today.birthday": "{name} sünnipäev",
   "module.today.shopping_hint": "Ostunimekirjas: {count}",
   "module.today.shopping_start": "Alusta poeskäiku",

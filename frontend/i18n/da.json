@@ -931,7 +931,7 @@
   "module.today.now": "Nu",
   "module.today.empty": "Intet planlagt i dag.",
   "module.today.empty_action": "Tilføj noget",
-  "module.today.week": "Denne uge",
+  "module.today.week": "Kommende dage",
   "module.today.birthday": "{name} har fødselsdag",
   "module.today.shopping_hint": "{count} ting på indkøbslisten",
   "module.today.shopping_hint_one": "{count} ting på indkøbslisten",

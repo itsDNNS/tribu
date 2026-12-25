@@ -931,7 +931,7 @@
   "module.today.now": "Τώρα",
   "module.today.empty": "Τίποτα προγραμματισμένο για σήμερα.",
   "module.today.empty_action": "Προσθήκη",
-  "module.today.week": "Αυτή την εβδομάδα",
+  "module.today.week": "Επόμενες ημέρες",
   "module.today.birthday": "Γενέθλια: {name}",
   "module.today.shopping_hint": "{count} πράγματα στη λίστα αγορών",
   "module.today.shopping_hint_one": "{count} πράγμα στη λίστα αγορών",

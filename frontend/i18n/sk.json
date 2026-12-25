@@ -930,7 +930,7 @@
   "module.today.now": "Teraz",
   "module.today.empty": "Na dnes nie je nič naplánované.",
   "module.today.empty_action": "Niečo pridať",
-  "module.today.week": "Tento týždeň",
+  "module.today.week": "Najbližšie dni",
   "module.today.birthday": "{name} má narodeniny",
   "module.today.shopping_hint": "Na nákupnom zozname: {count}",
   "module.today.shopping_start": "Začať nakupovať",
