@@ -132,3 +132,14 @@ test('more news never pushes out an Undo or an error', () => {
   ['Gelöscht', 'Nicht gespeichert', 'Drei'].forEach((text) => expect(region).toHaveTextContent(text));
   expect(region).not.toHaveTextContent('Eins');
 });
+
+test('a toast that goes leaves the element of the next one alone', () => {
+  setup();
+  act(() => { api.success('Eins'); api.success('Zwei'); });
+  const [first, second] = screen.getAllByRole('button', { name: 'Ausblenden' });
+  second.focus();
+  fireEvent.click(first);
+  act(() => { jest.advanceTimersByTime(400); });
+  expect(screen.queryByText('Eins')).toBeNull();
+  expect(second).toHaveFocus();
+});

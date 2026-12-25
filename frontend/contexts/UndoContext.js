@@ -109,7 +109,7 @@ export function UndoProvider({ children }) {
         entry.done = send(entry, failed, options);
         return entry.done;
       });
-      new Set(held.map((entry) => entry.group)).forEach(refresh);
+      refreshGroups(held);
       return Promise.all(sent);
     }
 
@@ -132,6 +132,8 @@ export function UndoProvider({ children }) {
       if (stuck) reportFailure(names, 'saved');
       return !stuck;
     }
+
+    const refreshGroups = (changed) => new Set(changed.map((entry) => entry.group)).forEach((group) => refresh(group));
 
     // The group's one message and countdown follow what it still holds.
     function refresh(group, restart = false) {
@@ -162,9 +164,8 @@ export function UndoProvider({ children }) {
     // Takes back exactly these, as far as they still wait.
     function undo(wanted) {
       const held = wanted.filter((entry) => entriesRef.current.includes(entry) && entry.status === 'held');
-      if (!held.length) return;
       drop(held);
-      new Set(held.map((entry) => entry.group)).forEach((group) => refresh(group));
+      refreshGroups(held);
       held.forEach((entry) => {
         entry.undo?.();
         // Undoing the deletion of a task just completed leaves it completed.
@@ -205,9 +206,8 @@ export function UndoProvider({ children }) {
       // Something newer replaced a saved change: its Undo would now take back too much.
       forget: (matches) => {
         const stale = entriesRef.current.filter((entry) => !entry.send && matches(entry));
-        if (!stale.length) return;
         drop(stale);
-        new Set(stale.map((entry) => entry.group)).forEach((group) => refresh(group));
+        refreshGroups(stale);
       },
       // Resolves once a request on its way about this target has its answer.
       settled: (target) => entriesRef.current.find((entry) => sameTarget(entry, target))?.done,
@@ -232,9 +232,8 @@ export function UndoProvider({ children }) {
         current.remaining = null;
       }),
       abandon: (held) => {
-        if (!held.length) return;
         drop(held);
-        new Set(held.map((entry) => entry.group)).forEach((group) => refresh(group));
+        refreshGroups(held);
         if (held.some((entry) => entry.send)) toast.error(t(now.current.messages, 'toast.change_lost'), null, 'change_lost');
       },
     };
