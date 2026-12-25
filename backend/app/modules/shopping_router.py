@@ -41,6 +41,7 @@ from app.schemas import (
     ShoppingCategoryRename,
     ShoppingCategoryUsage,
     ShoppingItemCreate,
+    ShoppingItemDelete,
     ShoppingItemResponse,
     ShoppingItemUpdate,
     ShoppingListCreate,
@@ -1158,12 +1159,13 @@ def update_item(
 @router.delete(
     "/items/{item_id}",
     summary="Delete a shopping item",
-    description="Remove an item from its shopping list. Broadcasts via WebSocket. Adult only. Scope: `shopping:write`.",
+    description="Remove an item from its shopping list. With `expected_state`, an item that changed since is kept and the answer is 409. Broadcasts via WebSocket. Adult only. Scope: `shopping:write`.",
     response_description="Deletion confirmation",
     responses={**NOT_FOUND_RESPONSE},
 )
 def delete_item(
     item_id: int,
+    payload: ShoppingItemDelete | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     _scope=require_scope("shopping:write"),
@@ -1175,7 +1177,12 @@ def delete_item(
     ensure_adult(db, user.id, sl.family_id)
     list_id = item.list_id
     item_name = item.name
-    db.delete(item)
+    expected = payload.expected_state.model_dump(exclude_unset=True) if payload and payload.expected_state else {}
+    # Compare and delete in one SQL statement.
+    if not db.query(ShoppingItem).filter_by(id=item_id, **expected).delete(synchronize_session=False):
+        if not db.query(ShoppingItem.id).filter_by(id=item_id).first():
+            raise HTTPException(status_code=404, detail=error_detail(SHOPPING_ITEM_NOT_FOUND))
+        raise HTTPException(status_code=409, detail="Shopping item changed; reload before trying again")
     db.commit()
     broadcast_shopping_event("list", list_id, "item_deleted", {"item_id": item_id})
     dispatch_shopping_destination_event(

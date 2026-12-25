@@ -697,6 +697,11 @@ for (const width of [390, 768]) test(`quick-add suggestions stay opaque and reop
 
 test.describe('In the installed app', () => {
   test.use({ serviceWorkers: 'allow' });
+  const remove = async (page, name) => {
+    await page.getByRole('button', { name: `Details for ${name}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  };
+  const names = async (apiCtx, list) => (await (await apiCtx.get(`/api/shopping/lists/${list.id}/items`)).json()).map((item) => item.name);
 
   test('an item deleted just before a reload stays deleted', async ({ authedPage: page, apiCtx }) => {
     const list = await seedShoppingList(apiCtx, await getFamilyId(apiCtx), 'Reload list');
@@ -704,9 +709,22 @@ test.describe('In the installed app', () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await openList(page, 'Reload list');
     expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-    await page.getByRole('button', { name: 'Details for Leaves' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await remove(page, 'Leaves');
     await page.reload();
-    await expect.poll(async () => (await (await apiCtx.get(`/api/shopping/lists/${list.id}/items`)).json()).map((item) => item.name)).toEqual(['Stays']);
+    await expect.poll(() => names(apiCtx, list)).toEqual(['Stays']);
+  });
+
+  test('leaving the page deletes an item, but not one that was edited on another device meanwhile', async ({ authedPage: page, apiCtx }) => {
+    const list = await seedShoppingList(apiCtx, await getFamilyId(apiCtx), 'Edited list');
+    const edited = await seedShoppingItem(apiCtx, list.id, 'Edited');
+    await seedShoppingItem(apiCtx, list.id, 'Unchanged');
+    await openList(page, 'Edited list');
+    for (const name of ['Edited', 'Unchanged']) await remove(page, name);
+    await apiCtx.patch(`/api/shopping/items/${edited.id}`, { data: { notes: 'Ripe ones' } });
+    await page.goto('about:blank');
+    await expect.poll(() => names(apiCtx, list)).toEqual(['Edited']);
+    await page.goto('/');
+    await openList(page, 'Edited list');
+    await expect(tile(page, 'Edited')).toContainText('Ripe ones');
   });
 });

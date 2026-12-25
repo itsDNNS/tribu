@@ -451,8 +451,8 @@ export function apiUpdateShoppingItem(itemId, payload) {
   return patch(`/shopping/items/${itemId}?photos=thumbnail`, payload);
 }
 
-export function apiDeleteShoppingItem(itemId, options) {
-  return del(`/shopping/items/${itemId}`, null, options);
+export function apiDeleteShoppingItem(itemId, payload, options) {
+  return del(`/shopping/items/${itemId}`, payload, options);
 }
 
 export function apiClearCheckedItems(listId) {

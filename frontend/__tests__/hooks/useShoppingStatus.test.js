@@ -843,12 +843,99 @@ test.each([
   }
 });
 
-test('adding an article again finishes the deletion of its namesake first', async () => {
+test.each([
+  ['adding an article again', ['add', 'Milk'], (shopping) => shopping.addItem({ preventDefault() {} }, { name: 'milk' })],
+  ['finishing the trip', ['complete', 10], (shopping) => shopping.completeTrip()],
+])('%s finishes the deletion of the article concerned first', async (_name, then, change) => {
+  serverItems = [{ ...original, checked: true }];
   const { result } = await setup();
   const calls = [];
   api.apiDeleteShoppingItem.mockImplementation(async (id) => { calls.push(['delete', id]); return { ok: true }; });
   api.apiAddShoppingItem.mockImplementation(async (_list, { name }) => { calls.push(['add', name]); return { ok: true, data: { ...original, id: 2 } }; });
+  api.apiCompleteShoppingTrip.mockImplementation(async (id) => { calls.push(['complete', id]); return { ok: true }; });
   act(() => result.current.deleteItem(1));
-  await act(async () => { await result.current.addItem({ preventDefault() {} }, { name: 'milk' }); });
-  expect(calls).toEqual([['delete', 1], ['add', 'Milk']]);
+  await act(async () => { await change(result.current); });
+  expect(calls).toEqual([['delete', 1], then]);
+});
+
+test('finishing the trip leaves the Undo of an article that was not in the basket alone', async () => {
+  const { result } = await setup();
+  act(() => result.current.deleteItem(1));
+  await act(async () => { await result.current.completeTrip(); });
+  expect(api.apiCompleteShoppingTrip).toHaveBeenCalled();
+  expect(api.apiDeleteShoppingItem).not.toHaveBeenCalled();
+  expect(mockUndo).not.toBeNull();
+});
+
+describe('an article removed before its check-off is answered', () => {
+  const seen = { list_id: 10, name: 'Milk', spec: '1 L', category: null, notes: 'Oat', priority: 'normal', checked: false, checked_at: null, archived: false, source: 'Pancakes', photo_thumbnail: 'data:image/webp;base64,AAAA' };
+  const saved = { ...seen, checked: true, checked_at: '2026-09-19T12:00:00' };
+  const offline = () => Promise.reject(new TypeError('Failed to fetch'));
+  const leavePage = () => act(async () => { window.dispatchEvent(new Event('pagehide')); });
+  const sent = () => api.apiDeleteShoppingItem.mock.calls.map(([id, body, options]) => [id, JSON.parse(JSON.stringify(body)).expected_state, options]);
+
+  // `answer` lets the server save the check-off, or `failure` happen instead once.
+  async function removeEarly() {
+    serverItems = [{ ...original, ...seen, photo: null, created_at: '2026-09-18T08:00:00' }];
+    mockApp.beforeLogoutRef = { current: null };
+    api.apiDeleteShoppingItem.mockImplementation(async (id) => { serverItems = serverItems.filter((item) => item.id !== id); return { ok: true }; });
+    const hook = await setup();
+    const save = api.apiUpdateShoppingItem.getMockImplementation();
+    const network = deferred();
+    api.apiUpdateShoppingItem.mockImplementation(save).mockImplementationOnce(async (...request) => {
+      const failure = await network.promise;
+      return failure ? failure() : save(...request);
+    });
+    act(() => { hook.result.current.toggleItem(1, false); });
+    act(() => hook.result.current.deleteItem(1));
+    return { ...hook, answer: (failure) => act(async () => network.resolve(failure)) };
+  }
+
+  test.each([
+    ['answered during the undo window', false, null, saved],
+    ['answered after it', true, null, saved],
+    ['refused after it', true, async () => ({ ok: false, status: 500 }), seen],
+    ['sent again after a missing network', true, offline, saved],
+  ])('%s: stays removed and goes to the server with the status saved there', async (_name, late, failure, state) => {
+    const { result, answer } = await removeEarly();
+    if (late) await leavePage();
+    expect(sent()).toEqual([]);
+    await answer(failure);
+    expect(result.current.items).toEqual([]);
+    if (!late) await leavePage();
+    if (failure === offline) await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(sent()).toEqual([[1, state, { keepalive: true }]]);
+    expect(result.current.items).toEqual([]);
+    // No "in the basket" for an article that is gone.
+    expect(mockSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([['before', true], ['after', false]])('Undo %s the answer brings it back checked', async (_when, first) => {
+    const { result, answer } = await removeEarly();
+    const undo = () => act(async () => { mockUndo(); });
+    if (first) await undo();
+    await answer();
+    if (!first) await undo();
+    await leavePage();
+    expect(result.current.checkedItems).toHaveLength(1);
+    expect(sent()).toEqual([]);
+  });
+
+  test('is not deleted for the next account', async () => {
+    const { rerender, answer } = await removeEarly();
+    await leavePage();
+    mockApp = { ...mockApp, me: { id: 2 } };
+    rerender();
+    await answer();
+    expect(sent()).toEqual([]);
+  });
+
+  test('does not hold up signing out without a network', async () => {
+    const { answer } = await removeEarly();
+    await leavePage();
+    await answer(offline);
+    const left = jest.fn();
+    await act(async () => { mockApp.beforeLogoutRef.current().then(left); });
+    expect(left).toHaveBeenCalled();
+  });
 });

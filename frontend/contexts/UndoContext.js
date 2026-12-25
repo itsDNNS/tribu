@@ -22,6 +22,7 @@ export function useUndo() {
  * An entry: { type, id, group, value, message, countKey, name, … } and
  * - send(options): the request; without it the change is saved already and
  *   `undo` takes it back
+ * - ready(): what each attempt to send waits for
  * - apply(): the same change in the app's own state once it is saved
  * - reload(): what to read again afterwards
  * - covers(row), count: the rows it is about, if not just `id`
@@ -60,17 +61,18 @@ export function UndoProvider({ children }) {
       patch(entry, { status: 'sending' });
       try {
         await entry.after;
-        // Another account may have signed in meanwhile.
-        if (entry.account === now.current.account) {
-          result = await sendWhenOnline(
-            () => entry.send(...options),
-            () => {
-              patch(entry, { status: 'waiting' });
-              entry.stall();
-            },
-            () => isActive(entry),
-          );
-        }
+        result = await sendWhenOnline(
+          async () => {
+            await entry.ready?.();
+            // Another account may have signed in meanwhile.
+            return entry.account === now.current.account ? entry.send(...options) : result;
+          },
+          () => {
+            patch(entry, { status: 'waiting' });
+            entry.stall();
+          },
+          () => isActive(entry),
+        );
       } catch { /* told below */ }
       // Already deleted elsewhere is deleted.
       const ok = result.ok || (entry.value === 'deleted' && result.status === 404);
@@ -176,6 +178,8 @@ export function UndoProvider({ children }) {
     function defer(entry) {
       const before = entriesRef.current.find((other) => sameTarget(other, entry) && isActive(other));
       if (before?.value && before.value === entry.value) return;
+      // A saved change answered late does not take the place of a deletion.
+      if (before?.value === 'deleted' && !entry.send) return;
       const held = before?.status === 'held';
       if (held) drop([before]);
       const next = {

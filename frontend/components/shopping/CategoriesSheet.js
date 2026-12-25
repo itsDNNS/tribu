@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useUndo } from '../../contexts/UndoContext';
 import * as api from '../../lib/api';
 import { errorText } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
@@ -15,6 +16,7 @@ export default function CategoriesSheet({ order, busy, onSaveOrder, onChanged })
   const tr = useShoppingText();
   const { messages, familyId, demoMode, shoppingCategories = true, setShoppingCategories } = useApp();
   const { error: toastError } = useToast();
+  const { finish } = useUndo();
   const [draft, setDraft] = useState(order);
   const [usage, setUsage] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -48,6 +50,8 @@ export default function CategoriesSheet({ order, busy, onSaveOrder, onChanged })
   // A renamed or deleted category also changes this list's order.
   async function change(request, from, to = null) {
     setWorking(true);
+    // An article filed there and still waiting to be deleted would count as changed afterwards.
+    if (!await finish(({ value, row }) => value === 'deleted' && row?.category === from, [from])) return setWorking(false);
     const { ok, data } = await request();
     setWorking(false);
     if (!ok) return fail(data);

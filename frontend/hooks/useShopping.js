@@ -25,6 +25,9 @@ function withWaiting(items, pending) {
   });
 }
 
+// What the server compares before it deletes an article.
+const OBSERVED = ['list_id', 'name', 'spec', 'category', 'notes', 'priority', 'checked', 'checked_at', 'archived', 'source', 'photo_thumbnail'];
+
 function cleanOptionalText(value) {
   if (value == null) return null;
   const cleaned = String(value).trim();
@@ -166,7 +169,7 @@ export function useShopping() {
     demoMode, isMobile, isChild, me, loadShoppingLists: refreshLists,
   } = useApp();
   const { error: toastError } = useToast();
-  const { defer, forget, scopeGuard, reportFailure } = useUndo();
+  const { defer, finish, forget, scopeGuard, reportFailure } = useUndo();
   const finishDeletions = useFinishDeletions();
   const currentLists = useCurrentShoppingLists();
 
@@ -601,16 +604,16 @@ export function useShopping() {
     const inView = () => mounted.current && scope.current === requestScope && item.list_id === requestScope.listId;
     if (item.archived || pending.current.has(item.id)) return;
     const optimistic = { ...item, checked, checked_at: checked ? new Date().toISOString() : null };
-    const operation = { scope: requestScope, optimistic };
+    const operation = { scope: requestScope, item, optimistic };
     pending.current.set(item.id, operation);
     syncPending();
     if (inView()) revision.current += 1;
     setItems((previous) => previous.map((entry) => entry.id === item.id ? optimistic : entry));
     try {
-      const result = await (demoMode ? { ok: true, data: optimistic } : sendWhenOnline(() => api.apiUpdateShoppingItem(item.id, {
+      const result = await (demoMode ? { ok: true, data: optimistic } : sendWhenOnline(() => (operation.attempt = api.apiUpdateShoppingItem(item.id, {
         checked,
         expected_state: { list_id: item.list_id, checked: item.checked, checked_at: item.checked_at || null },
-      }), () => {
+      })), () => {
         operation.waiting = true;
         if (inView()) syncPending();
       }, stillHere));
@@ -729,6 +732,9 @@ export function useShopping() {
     if (!isCurrent() || isChild) return;
     const row = [...items, ...shoppingLists.flatMap((l) => l.items || [])].find((item) => item.id === id);
     if (!row) return;
+    // The status on the server: that of a check-off still on its way counts once it is saved.
+    const operation = pending.current.get(id);
+    let saved = operation?.item || row;
     defer({
       type: 'shopping_item',
       id,
@@ -738,15 +744,15 @@ export function useShopping() {
       name: row.name,
       message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => row.name),
       countKey: 'module.shopping.deleted_count',
-      send: async (options) => {
+      ready: async () => {
+        const answer = await operation?.attempt;
+        if (answer?.ok) saved = answer.data;
+      },
+      send: (options) => {
         if (demoMode) return { ok: true };
-        // What someone else added to it meanwhile stays; leaving the page gives no time to look.
-        if (!options?.keepalive) {
-          const { ok, data } = await api.apiGetShoppingItems(row.list_id);
-          const now = ok && data.find((item) => item.id === id);
-          if (!ok || (now && (now.spec !== row.spec || now.notes !== row.notes || (row.checked && !now.checked)))) return { ok: false };
-        }
-        return api.apiDeleteShoppingItem(id, options);
+        // What someone else changed meanwhile stays.
+        const seen = { ...row, checked: saved.checked, checked_at: saved.checked_at };
+        return api.apiDeleteShoppingItem(id, { expected_state: Object.fromEntries(OBSERVED.map((key) => [key, seen[key]])) }, options);
       },
       apply: () => demoMode && setShoppingLists((prev) => prev.map((l) => (l.id === row.list_id ? withoutItems(l, [row]) : l))),
       reload: () => refreshLists?.(),
@@ -892,6 +898,8 @@ export function useShopping() {
   async function completeTrip() {
     if (!isCurrent() || isChild) return false;
     if (!activeListId) return false;
+    // Archiving would change a basket article still waiting to be deleted.
+    if (!await finish(({ value, row }) => value === 'deleted' && row?.checked && row.list_id === activeListId, [activeList?.name])) return false;
     revision.current += 1;
     if (demoMode) {
       const archive = item => item.checked ? {...item, archived:true} : item;
