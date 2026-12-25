@@ -408,6 +408,7 @@
   "invite_uses": "{count} / {max} käytetty",
   "invite_uses_unlimited": "{count} käytetty",
   "invite_no_invites": "Ei vielä kutsulinkkejä.",
+  "invite_filter_empty": "Tässä suodattimessa ei ole kutsuja.",
   "invite_intro": "Kutsu muut perheesi jäsenet mukaan. Jokainen linkki antaa yhden henkilön luoda oman tilin ja liittyä perheeseesi.",
   "invite_role_helper": "Jäsenet voivat käyttää kaikkea, mitä perhe jakaa. Järjestelmänvalvojat voivat myös kutsua ihmisiä, hallita jäseniä ja muuttaa asetuksia, joten säilytä järjestelmänvalvojalinkit luotetuille aikuisille, joiden kanssa asut.",
   "invite_adult_helper": "Aikuiset voidaan tehdä ylläpitäjiksi ja nähdä vain aikuisille merkittyä sisältöä. Lapset näkevät yksinkertaistetun näkymän lapsille viritettynä.",

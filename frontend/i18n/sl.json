@@ -407,6 +407,7 @@
   "invite_uses": "Uporabljeno {count} / {max}",
   "invite_uses_unlimited": "Uporabljeno {count}",
   "invite_no_invites": "Povezav za povabila še ni.",
+  "invite_filter_empty": "V tem filtru ni povabil.",
   "invite_intro": "Povabite ostale člane svojega gospodinjstva. Vsaka povezava omogoča eni osebi, da ustvari svoj račun in se pridruži vaši družini.",
   "invite_role_helper": "Člani lahko uporabljajo vse, kar družina deli. Skrbniki lahko tudi povabijo ljudi, upravljajo člane in spremenijo nastavitve, zato hranite skrbniške povezave za zaupanja vredne odrasle osebe, s katerimi živite.",
   "invite_adult_helper": "Odrasli lahko postanejo skrbniki in vidijo vsebino, označeno samo za odrasle. Otroci vidijo poenostavljen pogled, prilagojen otrokom.",

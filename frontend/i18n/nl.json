@@ -407,6 +407,7 @@
   "invite_uses": "{count} / {max} gebruikt",
   "invite_uses_unlimited": "{count} gebruikt",
   "invite_no_invites": "Nog geen uitnodigingslinks.",
+  "invite_filter_empty": "Geen uitnodigingen in dit filter.",
   "invite_intro": "Nodig de rest van uw huishouden uit. Met elke link kan één persoon een eigen account aanmaken en lid worden van uw gezin.",
   "invite_role_helper": "Leden kunnen alles gebruiken wat de familie deelt. Beheerders kunnen ook mensen uitnodigen, leden beheren en instellingen wijzigen, dus bewaar beheerderslinks voor vertrouwde volwassenen met wie u samenwoont.",
   "invite_adult_helper": "Volwassenen kunnen beheerder worden en inhoud bekijken die alleen voor volwassenen is gemarkeerd. Kinderen zien een vereenvoudigde weergave afgestemd op kinderen.",

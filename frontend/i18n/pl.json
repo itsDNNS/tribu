@@ -407,6 +407,7 @@
   "invite_uses": "Użyto {count} / {max}",
   "invite_uses_unlimited": "Użyto {count}",
   "invite_no_invites": "Brak linków zaproszeń.",
+  "invite_filter_empty": "Brak zaproszeń w tym filtrze.",
   "invite_intro": "Zaproś resztę domowników. Każdy link pozwala jednej osobie utworzyć własne konto i dołączyć do rodziny.",
   "invite_role_helper": "Członkowie mogą korzystać ze wszystkiego, co rodzina udostępnia. Admini mogą też zapraszać osoby, zarządzać członkami i zmieniać ustawienia, więc zachowaj linki admina dla zaufanych dorosłych, z którymi mieszkasz.",
   "invite_adult_helper": "Dorośli mogą zostać adminami i widzieć treści oznaczone tylko dla dorosłych. Dzieci widzą uproszczony widok dostosowany do nich.",

@@ -407,6 +407,7 @@
   "invite_uses": "Naudotas {count} / {max}",
   "invite_uses_unlimited": "Naudotas {count}",
   "invite_no_invites": "Dar nėra kvietimų nuorodų.",
+  "invite_filter_empty": "Šiame filtre kvietimų nėra.",
   "invite_intro": "Pakvieskite likusius savo šeimos narius. Kiekviena nuoroda leidžia vienam asmeniui susikurti savo paskyrą ir prisijungti prie jūsų šeimos.",
   "invite_role_helper": "Nariai gali naudoti viską, ką bendrina šeima. Administratoriai taip pat gali kviesti žmones, tvarkyti narius ir keisti nustatymus, todėl išsaugokite administratoriaus nuorodas, skirtas patikimiems suaugusiems, su kuriais gyvenate.",
   "invite_adult_helper": "Suaugusieji gali būti padaryti administratoriais ir matyti turinį, pažymėtą tik suaugusiems. Vaikai mato supaprastintą vaizdą, pritaikytą vaikams.",

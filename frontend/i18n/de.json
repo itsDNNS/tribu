@@ -427,6 +427,7 @@
   "invite_uses": "{count} / {max} genutzt",
   "invite_uses_unlimited": "{count} genutzt",
   "invite_no_invites": "Noch keine Einladungslinks.",
+  "invite_filter_empty": "Keine Einladung in diesem Filter.",
   "invite_intro": "Lade den Rest deines Haushalts ein. Jeder Link ermöglicht einer Person, ein eigenes Konto zu erstellen und eurer Familie beizutreten.",
   "invite_role_helper": "Mitglieder können alles nutzen, was die Familie teilt. Admins können zusätzlich Personen einladen, Mitglieder verwalten und Einstellungen ändern. Vergib Admin-Links nur an vertraute Erwachsene, mit denen du zusammen lebst.",
   "invite_adult_helper": "Erwachsene können Admins werden und sehen Inhalte, die nur für Erwachsene gedacht sind. Kinder sehen eine vereinfachte, kindgerechte Ansicht.",
