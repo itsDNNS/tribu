@@ -34,16 +34,19 @@ export function hasPendingActions() {
   return pendingActions > 0;
 }
 
-export async function sendWhenOnline(send, onWaiting) {
+// `stillWanted` is asked before every new attempt: a change of another account
+// or family is not sent later.
+export async function sendWhenOnline(send, onWaiting, stillWanted = () => true) {
   pendingActions += 1;
   try {
     for (;;) {
       try {
         return await send();
       } catch (error) {
-        if (!isNetworkFailure(error)) throw error;
+        if (!isNetworkFailure(error) || !stillWanted()) throw error;
         onWaiting?.();
         await waitForNetwork();
+        if (!stillWanted()) throw error;
       }
     }
   } finally {

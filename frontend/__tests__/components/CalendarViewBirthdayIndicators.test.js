@@ -59,6 +59,12 @@ describe('Mockup calendar and event overlays', () => {
     expect(container.querySelector('.tc-calendar-event svg')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Piano lesson/ })).toHaveTextContent('⚽');
   });
+  it.each([['All day', true], ['14:00', false]])('says %s in the text and tooltip of a month event', (label, all_day) => {
+    render(<Harness initialEvents={[{ ...event, all_day }]} />);
+    const button = screen.getByRole('button', { name: /Piano lesson/ });
+    expect(button).toHaveTextContent(`${label} Piano lesson`);
+    expect(button).toHaveAttribute('title', `Piano lesson · ${label}`);
+  });
   it('localizes calendar event icon labels in month cells and editor options', () => {
     render(<Harness lang="de" messages={buildMessages('de')} initialEvents={[{ ...event, icon: 'swimming' }]} />);
     expect(screen.getByLabelText('Schwimmen')).toHaveTextContent('🏊');
@@ -91,7 +97,7 @@ describe('Mockup calendar and event overlays', () => {
     expect(day.textContent.indexOf('Overlap from 14:30 to 15:00')).toBeGreaterThan(day.textContent.indexOf('Piano lesson'));
     // The time belongs to the button that opens the details.
     fireEvent.click(within(day).getByText('14:00'));
-    expect(screen.getByRole('dialog', { name: 'A family moment' })).toHaveTextContent('Piano lesson');
+    expect(screen.getByRole('dialog', { name: 'Event' })).toHaveTextContent('Piano lesson');
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
 
     fireEvent.click(within(day).getByRole('button', { name: 'Options for: Piano lesson' }));
@@ -141,6 +147,56 @@ describe('Mockup calendar and event overlays', () => {
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getAllByRole('button',{name:/Updated lesson/})).toHaveLength(3);
+  });
+  const typeDate = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const saveDates = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalled());
+    const { starts_at, ends_at } = api.apiUpdateEvent.mock.calls[0][1];
+    return [starts_at, ends_at];
+  };
+  it('follows a year while it is typed and keeps the overnight end', async () => {
+    render(<Harness demoMode={false} initialEvents={[{ ...event, ends_at: '2026-05-05T01:30:00' }]} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Piano lesson/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+    for (const year of ['0002', '0020', '0202', '2027']) {
+      typeDate('Date', `${year}-05-04`);
+      expect(screen.getByLabelText('Date')).toHaveValue(`${year}-05-04`);
+      expect(screen.getByLabelText('End date')).toHaveValue(`${year}-05-05`);
+    }
+    expect(await saveDates()).toEqual(['2027-05-04T14:00:00', '2027-05-05T01:30:00']);
+  });
+  it.each([
+    ['Date', ['2026-05-06T14:00:00', '2026-05-06T16:30:00']],
+    ['End date', ['2026-05-04T14:00:00', '2026-05-06T16:30:00']],
+  ])('leaves a half-typed %s in the field and keeps both times', async (label, expected) => {
+    render(<Harness demoMode={false} initialEvents={[{ ...event, ends_at: '2026-05-04T16:30:00' }]} />);
+    openEditor();
+    typeDate(label, '');
+    expect(screen.getByLabelText(label)).toHaveValue('');
+    typeDate(label, '2026-05-06');
+    typeDate(label, '20266-05-06');
+    expect(screen.getByLabelText(label)).toHaveValue('2026-05-06');
+    expect(await saveDates()).toEqual(expected);
+  });
+  it('keeps an end before the start at its distance while the year is typed', () => {
+    render(<Harness />);
+    openEditor();
+    typeDate('End date', '2024-05-04');
+    for (const year of ['0001', '0019', '0199', '1999']) typeDate('Date', `${year}-05-04`);
+    expect(screen.getByLabelText('Date')).toHaveValue('1999-05-04');
+    expect(screen.getByLabelText('End date')).toHaveValue('1997-05-04');
+  });
+  it('needs a start date but lets the end be cleared', async () => {
+    render(<Harness demoMode={false} />);
+    openEditor();
+    typeDate('End date', '');
+    typeDate('Date', '');
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    expect(screen.getByLabelText('Date')).toBeInvalid();
+    expect(api.apiUpdateEvent).not.toHaveBeenCalled();
+    typeDate('Date', '2026-05-06');
+    expect(await saveDates()).toEqual(['2026-05-06T14:00:00', null]);
   });
   it('keeps a failed save open with the draft and permits a retry', async () => {
     api.apiUpdateEvent.mockResolvedValueOnce({ok:false,data:{detail:'failed'}}).mockResolvedValueOnce({ok:true,data:{}});
@@ -235,6 +291,18 @@ describe('Mockup calendar and event overlays', () => {
     await act(async () => { fireEvent.click(save); });
     expect(api.apiUpdateEvent).toHaveBeenLastCalledWith(1, { assigned_to: [2] });
     expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it('asks before people chosen for a feed event but not saved are lost', async () => {
+    const feedEvent = { ...event, source_type: 'subscription', source_name: 'School feed' };
+    render(<Harness initialEvents={[feedEvent]} />);
+    openEvent();
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: 'Sam', exact: true }));
+    fireEvent.click(dialog.getAllByRole('button', { name: 'Close', exact: true }).at(-1));
+    fireEvent.click(dialog.getByRole('button', { name: en.discard_changes_keep }));
+    await act(async () => { fireEvent.click(dialog.getByRole('button', { name: 'Save', exact: true })); });
+    fireEvent.click(dialog.getAllByRole('button', { name: 'Close', exact: true })[0]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
   it.each([
     ['children on feed events', { isChild: true }, { source_type: 'subscription', source_name: 'School feed' }],

@@ -7,6 +7,7 @@ import { errorText } from "../../lib/helpers";
 import { t } from "../../lib/i18n";
 import MemberAvatar from "../MemberAvatar";
 import AdminDialog from "./AdminDialog";
+import { requestClose } from '../ModalDialog';
 import { adminText } from "./adminHelpers";
 
 export default function MemberEditor({
@@ -143,7 +144,7 @@ export default function MemberEditor({
       busy={busy}
       actions={
         <>
-          <button className="fam-button" disabled={busy} onClick={onClose}>
+          <button className="fam-button" disabled={busy} onClick={requestClose}>
             {t(messages, "cancel")}
           </button>
           <button
@@ -267,7 +268,7 @@ export default function MemberEditor({
             </label>
           )}
           {!creating && !protectedRole && (
-            <div className="fam-danger-zone">
+            <div className="fam-danger-zone" data-instant="">
               <button
                 type="button"
                 className="fam-button"

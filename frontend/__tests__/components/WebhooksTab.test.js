@@ -49,6 +49,22 @@ describe('WebhooksTab', () => {
     expect(screen.getByText('Secret header: X-Tribu-Secret')).toBeInTheDocument();
   });
 
+  it.each([true, false])('deletes a webhook only after a question (ok: %s)', async (ok) => {
+    api.apiListWebhooks.mockResolvedValue({ ok: true, data: [{ id: 42, name: 'Home Assistant', events: [] }] });
+    api.apiDeleteWebhook.mockResolvedValue({ ok });
+    render(<WebhooksTab />);
+    const open = async () => fireEvent.click(await screen.findByRole('button', { name: 'Delete Home Assistant' }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(api.apiDeleteWebhook).not.toHaveBeenCalled();
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Really delete "Home Assistant"?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.apiDeleteWebhook).toHaveBeenCalledWith(42));
+    await waitFor(() => expect(ok ? toastSuccess : toastError).toHaveBeenCalledWith(ok ? 'Webhook deleted' : 'Not deleted: Home Assistant. It is still there.'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('creates a webhook for the active family', async () => {
     render(<WebhooksTab />);
 

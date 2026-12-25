@@ -43,24 +43,27 @@ async function rawRequest(path, options = {}, allowRefresh = true) {
   return res;
 }
 
-function post(path, body) {
+// `options` go to fetch, e.g. keepalive for a request that outlives the page.
+function post(path, body, options) {
   return request(path, {
+    ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 }
 
-function patch(path, body) {
+function patch(path, body, options) {
   return request(path, {
+    ...options,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 }
 
-function del(path, body) {
-  const opts = { method: 'DELETE' };
+function del(path, body, options) {
+  const opts = { ...options, method: 'DELETE' };
   if (body) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(body);
@@ -207,8 +210,8 @@ export function apiConvertQuickCapture(itemId, payload) {
   return post(`/quick-capture/inbox/${itemId}/convert`, payload);
 }
 
-export function apiDismissQuickCapture(itemId) {
-  return post(`/quick-capture/inbox/${itemId}/dismiss`, {});
+export function apiDismissQuickCapture(itemId, options) {
+  return post(`/quick-capture/inbox/${itemId}/dismiss`, {}, options);
 }
 
 export function apiGetSetupChecklist(familyId) {
@@ -390,12 +393,12 @@ export function apiCreateTask(payload) {
   return post('/tasks', payload);
 }
 
-export function apiUpdateTask(taskId, payload) {
-  return patch(`/tasks/${taskId}`, payload);
+export function apiUpdateTask(taskId, payload, options) {
+  return patch(`/tasks/${taskId}`, payload, options);
 }
 
-export function apiDeleteTask(taskId) {
-  return del(`/tasks/${taskId}`);
+export function apiDeleteTask(taskId, options) {
+  return del(`/tasks/${taskId}`, null, options);
 }
 
 // Shopping
@@ -448,8 +451,8 @@ export function apiUpdateShoppingItem(itemId, payload) {
   return patch(`/shopping/items/${itemId}?photos=thumbnail`, payload);
 }
 
-export function apiDeleteShoppingItem(itemId) {
-  return del(`/shopping/items/${itemId}`);
+export function apiDeleteShoppingItem(itemId, options) {
+  return del(`/shopping/items/${itemId}`, null, options);
 }
 
 export function apiClearCheckedItems(listId) {
@@ -585,8 +588,8 @@ export function apiMarkAllNotificationsRead() {
   return post('/notifications/read-all', {});
 }
 
-export function apiDeleteNotification(id) {
-  return del(`/notifications/${id}`);
+export function apiDeleteNotification(id, options) {
+  return del(`/notifications/${id}`, null, options);
 }
 
 // Up to and including upToId, so one that arrived meanwhile stays; with
@@ -843,7 +846,7 @@ export function apiSetMemberBirthdate(familyId, userId, dateOfBirth) {
 export function apiGetRewardCurrency(familyId) { return request(`/rewards/currency?family_id=${familyId}`); }
 export function apiGetEarningRules(familyId) { return request(`/rewards/rules?family_id=${familyId}`); }
 export function apiCreateEarningRule(payload) { return post('/rewards/rules', payload); }
-export function apiDeleteEarningRule(id) { return del(`/rewards/rules/${id}`); }
+export function apiDeleteEarningRule(id, options) { return del(`/rewards/rules/${id}`, null, options); }
 export function apiGetRewardCatalog(familyId) { return request(`/rewards/catalog?family_id=${familyId}`); }
 export function apiCreateReward(payload) { return post('/rewards/catalog', payload); }
 export function apiDeleteReward(id) { return del(`/rewards/catalog/${id}`); }
@@ -871,7 +874,7 @@ export function apiAchieveFamilyGoal(rewardId, familyId) { return post(`/rewards
 export function apiFulfillTransaction(id) { return patch(`/rewards/transactions/${id}/fulfill`, {}); }
 export function apiGetPraise(familyId, limit = 30) { return request(`/rewards/praise?family_id=${familyId}&limit=${limit}`); }
 export function apiCreatePraise(payload) { return post('/rewards/praise', payload); }
-export function apiDeletePraise(id) { return del(`/rewards/praise/${id}`); }
+export function apiDeletePraise(id, options) { return del(`/rewards/praise/${id}`, null, options); }
 
 // Gifts
 export function apiGetGifts(familyId, { status = null, forUserId = null, occasion = null, includeGifted = true, sort = null, limit = null } = {}) {

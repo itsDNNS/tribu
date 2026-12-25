@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { createEmptyMealForm } from '../lib/meal-plans';
 import { startOfWeek, weekStartIndex } from '../lib/dates';
 import * as api from '../lib/api';
+import { useFinishDeletions } from './useShopping';
 
 export function formatIsoDate(d) {
   const y = d.getFullYear();
@@ -37,6 +38,7 @@ function ingredientNamesFromMeals(items) {
 export function useMealPlans({ initialDate = null } = {}) {
   const { familyId, messages, demoMode, mealPlans: demoMeals = [], setMealPlans, weekStart: weekStartPref, loadShoppingLists } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
+  const finishDeletions = useFinishDeletions();
 
   const [anchor, setAnchor] = useState(() => initialDate || new Date());
   const [meals, setMeals] = useState([]);
@@ -232,13 +234,13 @@ export function useMealPlans({ initialDate = null } = {}) {
     return { ok: true, added };
   }
 
-  async function pushToShopping(planId, shoppingListId, ingredientNames = null) {
-    if (demoMode) return { ok: false };
+  async function pushToShopping(planId, shoppingListId, ingredientNames) {
+    if (demoMode || !await finishDeletions(shoppingListId, ingredientNames)) return { ok: false };
     return finishShoppingPush(await api.apiAddMealIngredientsToShopping(planId, shoppingListId, ingredientNames));
   }
 
   async function pushWeekToShopping(shoppingListId, ingredientNames) {
-    if (demoMode) return { ok: false };
+    if (demoMode || !await finishDeletions(shoppingListId, ingredientNames)) return { ok: false };
     return finishShoppingPush(
       await api.apiAddWeekMealIngredientsToShopping(Number(familyId), formatIsoDate(weekStart), shoppingListId, ingredientNames),
       true,

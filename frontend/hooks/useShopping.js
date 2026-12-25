@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useUndo, useWithoutDeleted } from '../contexts/UndoContext';
 import { t } from '../lib/i18n';
 import * as api from '../lib/api';
 import { useWebSocket } from './useWebSocket';
@@ -126,12 +127,48 @@ export function predictShoppingItemTransition(items, payload) {
   };
 }
 
+function withoutItems(list, gone) {
+  return {
+    ...list,
+    item_count: Math.max(0, (list.item_count || 0) - gone.length),
+    checked_count: Math.max(0, (list.checked_count || 0) - gone.filter((item) => item.checked).length),
+    ...(list.items ? { items: list.items.filter((item) => !gone.some((other) => other.id === item.id)) } : {}),
+  };
+}
+
+// The lists as the person left them: articles waiting to be deleted no longer count.
+export function useCurrentShoppingLists() {
+  const { shoppingLists } = useApp();
+  const { pending } = useUndo();
+  return useMemo(() => {
+    const deleted = pending.filter((entry) => entry.type === 'shopping_item').map((entry) => entry.row);
+    return !deleted.length || !Array.isArray(shoppingLists) ? shoppingLists : shoppingLists.map((list) => {
+      const gone = deleted.filter((item) => item.list_id === list?.id);
+      return gone.length ? withoutItems(list, gone) : list;
+    });
+  }, [shoppingLists, pending]);
+}
+
+// The server merges a new article into one of the same name. Were that one
+// still waiting to be deleted, the new article would go with it: add only once
+// this resolves to true. `all` is for names only the server knows.
+export function useFinishDeletions() {
+  const { finish } = useUndo();
+  return useCallback((listId, names, all = false) => finish(({ type, value, row }) => (
+    type === 'shopping_item' && value === 'deleted' && row.list_id === listId
+    && (all || names.some((name) => sameItemName(name, row.name)))
+  ), names), [finish]);
+}
+
 export function useShopping() {
   const {
     shoppingLists, setShoppingLists, familyId, messages,
-    demoMode, isMobile, isChild, me,
+    demoMode, isMobile, isChild, me, loadShoppingLists: refreshLists,
   } = useApp();
   const { error: toastError } = useToast();
+  const { defer, forget, scopeGuard, reportFailure } = useUndo();
+  const finishDeletions = useFinishDeletions();
+  const currentLists = useCurrentShoppingLists();
 
   const [activeListId, setActiveListId] = useState(null);
   // The weekly plan opens a given list.
@@ -150,7 +187,6 @@ export function useShopping() {
   const [categories, setCategories] = useState([]);
   // Bumped when a category is renamed or deleted, here or on another device.
   const [categoriesVersion, setCategoriesVersion] = useState(0);
-  const [undoState, setUndoState] = useState(null);
   const [pendingItemIds, setPendingItemIds] = useState(new Set());
   const [waitingItemIds, setWaitingItemIds] = useState(new Set());
   const pending = useRef(new Map());
@@ -177,8 +213,18 @@ export function useShopping() {
   const sameStatus = (item, expected) => item && !item.archived && item.list_id === expected.list_id
     && item.checked === expected.checked && (item.checked_at || null) === (expected.checked_at || null);
   const itemsState = demoMode ? 'ready' : itemsLoad.scope === currentScope ? itemsLoad.state : 'loading';
-  const undo = undoState?.scope === currentScope && sameStatus(items.find((item) => item.id === undoState.id), undoState)
-    ? undoState : null;
+  const shownItems = useWithoutDeleted('shopping_item', items, ({ id, row }) => {
+    if (row.list_id !== scope.current.listId) return;
+    // A read from before the deletion must not bring the article back.
+    revision.current += 1;
+    // At once, for the same article added again right after.
+    itemsRef.current = itemsRef.current.filter((item) => item.id !== id);
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  });
+  // The Undo of a check-off goes once the article changed in another way.
+  const forgetChanged = useCallback((rowOf) => forget(({ type, row }) => (
+    type === 'shopping_item' && row.list_id === scope.current.listId && !sameStatus(rowOf(row), row)
+  )), [forget]);
 
   const loadShoppingLists = useCallback(async () => {
     if (!familyId || demoMode || !isCurrent()) return;
@@ -190,7 +236,6 @@ export function useShopping() {
   }, [familyId, demoMode, setShoppingLists, isCurrent]);
 
   useEffect(() => {
-    setUndoState(null);
     pending.current.clear();
     syncPending();
     setItems([]);
@@ -202,12 +247,6 @@ export function useShopping() {
   }, [familyId, activeListId, me?.id]);
 
   useEffect(() => { setCategories([]); }, [familyId]);
-
-  useEffect(() => {
-    if (!undoState) return;
-    const timer = setTimeout(() => setUndoState(null), 6000);
-    return () => clearTimeout(timer);
-  }, [undoState]);
 
   useEffect(() => {
     let cancelled = false;
@@ -230,11 +269,9 @@ export function useShopping() {
       if (msg.type === 'item_deleted') operation.deleted = true;
     }
     if (msg.type === 'items_cleared') pending.current.forEach((entry) => { entry.invalidated = true; });
-    setUndoState((previous) => {
-      if (!previous) return null;
-      if (msg.type === 'items_cleared' || (msg.type === 'item_deleted' && msg.item_id === previous.id)) return null;
-      if (msg.type === 'item_updated' && msg.item.id === previous.id && !sameStatus(msg.item, previous)) return null;
-      return previous;
+    forgetChanged((row) => {
+      if (msg.type === 'items_cleared' || (msg.type === 'item_deleted' && msg.item_id === row.id)) return null;
+      return msg.type === 'item_updated' && msg.item.id === row.id ? msg.item : row;
     });
     switch (msg.type) {
       case 'item_added':
@@ -302,7 +339,7 @@ export function useShopping() {
         setCategoriesVersion((version) => version + 1);
         break;
     }
-  }, [setShoppingLists, loadShoppingLists, isCurrent, familyId]);
+  }, [setShoppingLists, loadShoppingLists, isCurrent, familyId, forgetChanged]);
 
   const { connected: wsConnected } = useWebSocket(activeListId, {
     onMessage: handleWsMessage,
@@ -358,8 +395,8 @@ export function useShopping() {
     setItemsLoad((previous) => ({ scope: requestScope, state: ok || (previous.scope === requestScope && previous.state === 'ready') ? 'ready' : 'failed' }));
     if (!ok) return;
     setItems(withWaiting(data, pending.current));
-    setUndoState((previous) => previous && sameStatus(data.find((item) => item.id === previous.id), previous) ? previous : null);
-  }, [activeListId, demoMode, isCurrent]);
+    forgetChanged((row) => data.find((item) => item.id === row.id));
+  }, [activeListId, demoMode, isCurrent, forgetChanged]);
 
   useEffect(() => {
     const selectedList = shoppingLists.find((list) => list.id === activeListId);
@@ -373,12 +410,12 @@ export function useShopping() {
   }, [activeListId, familyId, demoMode, shoppingLists, reloadItems]);
 
   const activeList = useMemo(
-    () => shoppingLists.find((l) => l.id === activeListId) || null,
-    [shoppingLists, activeListId],
+    () => currentLists.find((l) => l.id === activeListId) || null,
+    [currentLists, activeListId],
   );
 
-  const uncheckedItems = useMemo(() => items.filter((i) => !i.checked && !i.archived), [items]);
-  const checkedItems = useMemo(() => items.filter((i) => i.checked && !i.archived).sort(compareCheckedItems), [items]);
+  const uncheckedItems = useMemo(() => shownItems.filter((i) => !i.checked && !i.archived), [shownItems]);
+  const checkedItems = useMemo(() => shownItems.filter((i) => i.checked && !i.archived).sort(compareCheckedItems), [shownItems]);
 
   useEffect(() => {
     if (!categoriesVersion) return;
@@ -409,7 +446,7 @@ export function useShopping() {
     } else {
       const { ok, data } = await api.apiCreateShoppingList({ family_id: Number(familyId), name: newListName.trim() });
       if (!isCurrent()) return false;
-      if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+      if (!ok) { reportFailure([newListName.trim()]); return false; }
       setShoppingLists((prev) => {
         if (prev.some((l) => l.id === data.id)) return prev;
         return [...prev, data];
@@ -432,7 +469,7 @@ export function useShopping() {
     const { ok, data } = await api.apiUpdateShoppingList(id, { name: trimmedName });
     if (!isCurrent()) return false;
     if (!ok) {
-      toastError(t(messages, 'toast.error'));
+      reportFailure([trimmedName]);
       await loadShoppingLists();
       return;
     }
@@ -447,7 +484,7 @@ export function useShopping() {
       const { ok } = await api.apiDeleteShoppingList(id);
       if (!isCurrent()) return false;
       if (!ok) {
-        toastError(t(messages, 'toast.error'));
+        reportFailure([shoppingLists.find((list) => list.id === id)?.name], 'deleted');
         return false;
       }
       setShoppingLists(prev => prev.filter(list => list.id !== id));
@@ -467,6 +504,7 @@ export function useShopping() {
       ...Object.fromEntries(["notes", "photo", "priority"].filter(key => draft && key in draft).map(key => [key, draft[key]])),
     };
     const targetId = Number(draft?.list_id || activeListId);
+    if (!await finishDeletions(targetId, [payload.name])) return false;
     if (targetId !== Number(activeListId)) {
       if (!shoppingLists.some(list => Number(list.id) === targetId)) return false;
       if (demoMode) {
@@ -482,11 +520,11 @@ export function useShopping() {
       }
       const {ok} = await api.apiAddShoppingItem(targetId, payload);
       if (!isCurrent()) return false;
-      if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+      if (!ok) { reportFailure([payload.name]); return false; }
       await loadShoppingLists();
       return true;
     }
-    const predictedTransition = predictShoppingItemTransition(items, payload);
+    const predictedTransition = predictShoppingItemTransition(itemsRef.current, payload);
     if (demoMode) {
       if (predictedTransition) {
         const mergedPayload = {
@@ -539,7 +577,7 @@ export function useShopping() {
       const { ok } = await api.apiAddShoppingItem(activeListId, payload);
       if (!isCurrent()) return false;
       if (!ok) {
-        toastError(t(messages, 'toast.error'));
+        reportFailure([payload.name]);
         await reloadItems();
         await loadShoppingLists();
         return false;
@@ -558,13 +596,15 @@ export function useShopping() {
 
   async function changeChecked(item, checked, offerUndo) {
     const requestScope = scope.current;
-    if (!isCurrent() || item.archived || pending.current.has(item.id) || item.list_id !== requestScope.listId) return;
+    const stillHere = scopeGuard();
+    // An Undo can come from another list or view: it is sent all the same.
+    const inView = () => mounted.current && scope.current === requestScope && item.list_id === requestScope.listId;
+    if (item.archived || pending.current.has(item.id)) return;
     const optimistic = { ...item, checked, checked_at: checked ? new Date().toISOString() : null };
     const operation = { scope: requestScope, optimistic };
     pending.current.set(item.id, operation);
     syncPending();
-    setUndoState(null);
-    revision.current += 1;
+    if (inView()) revision.current += 1;
     setItems((previous) => previous.map((entry) => entry.id === item.id ? optimistic : entry));
     try {
       const result = await (demoMode ? { ok: true, data: optimistic } : sendWhenOnline(() => api.apiUpdateShoppingItem(item.id, {
@@ -572,55 +612,57 @@ export function useShopping() {
         expected_state: { list_id: item.list_id, checked: item.checked, checked_at: item.checked_at || null },
       }), () => {
         operation.waiting = true;
-        if (mounted.current && scope.current === requestScope) syncPending();
-      }));
-      if (!mounted.current || scope.current !== requestScope) return;
+        if (inView()) syncPending();
+      }, stillHere));
       if (!result.ok) throw new Error('Status update failed');
+      if (!stillHere()) return;
       const confirmed = operation.observed || result.data;
-      if (!operation.deleted && !operation.invalidated) {
+      if (inView() && !operation.deleted && !operation.invalidated) {
         setItems((previous) => previous.map((entry) => entry.id === item.id ? confirmed : entry));
         if (offerUndo && sameStatus(confirmed, result.data)) {
-          setUndoState({ ...confirmed, scope: requestScope });
+          defer({
+            type: 'shopping_item',
+            id: item.id,
+            group: checked ? 'shopping.checked' : 'shopping.unchecked',
+            row: confirmed,
+            message: `${item.name} ${t(messages, checked ? 'module.shopping.visual.im_korb_70' : 'module.shopping.visual.wieder_auf_der_liste')}`,
+            countKey: checked ? 'module.shopping.checked_count' : 'module.shopping.unchecked_count',
+            undo: () => changeChecked(confirmed, !checked, false),
+          });
         }
       }
       if (demoMode) {
-        setShoppingLists((previous) => previous.map((list) => list.id === requestScope.listId ? {
+        setShoppingLists((previous) => previous.map((list) => list.id === item.list_id ? {
           ...list,
           checked_count: (list.checked_count || 0) + (checked ? 1 : -1),
           items: (list.items || []).map((entry) => entry.id === item.id ? confirmed : entry),
         } : list));
       }
     } catch {
-      if (!mounted.current || scope.current !== requestScope) return;
-      toastError(t(messages, 'toast.error'));
+      if (stillHere()) reportFailure([item.name]);
+      else toastError(t(messages, 'toast.change_lost'), null, 'change_lost');
+      if (!inView()) return;
       setItems((previous) => previous.map((entry) => entry.id === item.id ? (operation.observed || item) : entry));
     } finally {
       if (pending.current.get(item.id) === operation) pending.current.delete(item.id);
-      if (mounted.current && scope.current === requestScope) {
+      if (inView()) {
         syncPending();
         if (!demoMode) {
           try {
             await reloadItems();
-            if (mounted.current && scope.current === requestScope) await loadShoppingLists();
+            if (inView()) await loadShoppingLists();
           } catch {
-            if (mounted.current && scope.current === requestScope) toastError(t(messages, 'toast.error'));
+            if (inView()) toastError(t(messages, 'toast.error'));
           }
         }
-      }
+      } else if (stillHere()) refreshLists?.();
     }
   }
 
   async function toggleItem(id, currentChecked) {
     const item = itemsRef.current.find((entry) => entry.id === id);
-    if (!item || item.checked !== currentChecked) return;
+    if (!isCurrent() || !item || item.checked !== currentChecked) return;
     return changeChecked(item, !currentChecked, true);
-  }
-
-  async function undoToggle() {
-    if (!undo || undo.scope !== scope.current) return;
-    const item = itemsRef.current.find((entry) => entry.id === undo.id);
-    if (!sameStatus(item, undo)) { setUndoState(null); return; }
-    return changeChecked(item, !undo.checked, false);
   }
 
   async function editItem(id, payload) {
@@ -643,7 +685,7 @@ export function useShopping() {
       const {ok} = await api.apiUpdateShoppingItem(id, cleanedPayload);
       if (!isCurrent()) return false;
       revision.current += 1;
-      if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+      if (!ok) { reportFailure([item.name]); return false; }
       await reloadItems();
       await loadShoppingLists();
       return true;
@@ -682,37 +724,33 @@ export function useShopping() {
     return editItem(id, {list_id: Number(targetListId)});
   }
 
-  async function deleteItem(id) {
-    if (!isCurrent() || isChild) return false;
-    if (demoMode) {
-      // A deletion that waited out the undo window can belong to a list the user left meanwhile.
-      const owner = shoppingLists.find((l) => (l.items || []).some((i) => i.id === id));
-      const listId = owner?.id ?? activeListId;
-      const item = items.find((i) => i.id === id) || owner?.items.find((i) => i.id === id);
-      setItems((prev) => prev.filter((i) => i.id !== id));
-      setShoppingLists((prev) =>
-        prev.map((l) => l.id === listId
-          ? {
-              ...l,
-              item_count: l.item_count - 1,
-              checked_count: item?.checked ? l.checked_count - 1 : l.checked_count,
-              items: (l.items || []).filter((i) => i.id !== id),
-            }
-          : l
-        ),
-      );
-    } else {
-      revision.current += 1;
-      const { ok } = await api.apiDeleteShoppingItem(id);
-      if (!isCurrent()) return false;
-      if (!ok) {
-        toastError(t(messages, 'toast.error'));
-        return false;
-      } else {
-        await reloadItems();
-        await loadShoppingLists();
-      }
-    }
+  // Waits for the undo window in contexts/UndoContext.js, which outlives this view.
+  function deleteItem(id) {
+    if (!isCurrent() || isChild) return;
+    const row = [...items, ...shoppingLists.flatMap((l) => l.items || [])].find((item) => item.id === id);
+    if (!row) return;
+    defer({
+      type: 'shopping_item',
+      id,
+      group: 'shopping.deleted',
+      value: 'deleted',
+      row,
+      name: row.name,
+      message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => row.name),
+      countKey: 'module.shopping.deleted_count',
+      send: async (options) => {
+        if (demoMode) return { ok: true };
+        // What someone else added to it meanwhile stays; leaving the page gives no time to look.
+        if (!options?.keepalive) {
+          const { ok, data } = await api.apiGetShoppingItems(row.list_id);
+          const now = ok && data.find((item) => item.id === id);
+          if (!ok || (now && (now.spec !== row.spec || now.notes !== row.notes || (row.checked && !now.checked)))) return { ok: false };
+        }
+        return api.apiDeleteShoppingItem(id, options);
+      },
+      apply: () => demoMode && setShoppingLists((prev) => prev.map((l) => (l.id === row.list_id ? withoutItems(l, [row]) : l))),
+      reload: () => refreshLists?.(),
+    });
   }
 
   async function createTemplate(payload) {
@@ -737,7 +775,7 @@ export function useShopping() {
       items: payload.items || [],
     });
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+    if (!ok) { reportFailure([payload.name.trim()]); return false; }
     setTemplates((prev) => [...prev.filter((tpl) => tpl.id !== data.id), data]);
   }
 
@@ -759,7 +797,7 @@ export function useShopping() {
       items: payload.items || [],
     });
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+    if (!ok) { reportFailure([payload.name.trim()]); return false; }
     setTemplates((prev) => prev.map((tpl) => tpl.id === templateId ? data : tpl));
   }
 
@@ -774,7 +812,7 @@ export function useShopping() {
     const { ok } = await api.apiDeleteShoppingTemplate(templateId);
     if (!isCurrent()) return false;
     if (!ok) {
-      toastError(t(messages, 'toast.error'));
+      reportFailure([previous.find((tpl) => tpl.id === templateId)?.name], 'deleted');
       setTemplates(previous);
       return false;
     }
@@ -802,10 +840,11 @@ export function useShopping() {
         : list));
       return;
     }
+    if (!await finishDeletions(activeListId, [templates.find((tpl) => tpl.id === templateId)?.name], true)) return false;
     const { ok } = await api.apiApplyShoppingTemplate(templateId, { list_id: activeListId });
     if (!isCurrent()) return false;
     if (!ok) {
-      toastError(t(messages, 'toast.error'));
+      reportFailure([templates.find((tpl) => tpl.id === templateId)?.name]);
       return false;
     }
     await reloadItems();
@@ -828,7 +867,7 @@ export function useShopping() {
       const { ok } = await api.apiClearCheckedItems(activeListId);
       if (!isCurrent()) return false;
       if (!ok) {
-        toastError(t(messages, 'toast.error'));
+        reportFailure([activeList?.name]);
         return false;
       } else {
         await reloadItems();
@@ -845,7 +884,7 @@ export function useShopping() {
     }
     const {ok, data} = await api.apiUpdateShoppingList(activeListId, payload);
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+    if (!ok) { reportFailure([activeList?.name]); return false; }
     setShoppingLists(previous => previous.map(list => list.id === activeListId ? data : list));
     return true;
   }
@@ -860,13 +899,13 @@ export function useShopping() {
       setShoppingLists(previous => previous.map(list => list.id === activeListId ? {
         ...list, items:(list.items || []).map(archive), item_count:uncheckedItems.length, checked_count:0
       } : list));
-      setUndoState(null);
+      forgetChanged(() => null);
       return true;
     }
     const {ok} = await api.apiCompleteShoppingTrip(activeListId);
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
-    setUndoState(null);
+    if (!ok) { reportFailure([activeList?.name]); return false; }
+    forgetChanged(() => null);
     await reloadItems();
     await loadShoppingLists();
     return true;
@@ -887,7 +926,7 @@ export function useShopping() {
     revision.current += 1;
     const {ok} = await api.apiUpdateShoppingItem(id, {checked:false});
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+    if (!ok) { reportFailure([item.name]); return false; }
     await reloadItems();
     await loadShoppingLists();
     return true;
@@ -895,19 +934,20 @@ export function useShopping() {
 
   async function addRecipeIngredients(recipeId, names) {
     if (!isCurrent() || isChild || !activeListId) return false;
+    if (!await finishDeletions(activeListId, names)) return false;
     const {ok} = await api.apiAddRecipeIngredientsToShopping(recipeId, activeListId, names);
     if (!isCurrent()) return false;
-    if (!ok) { toastError(t(messages, 'toast.error')); return false; }
+    if (!ok) { reportFailure([activeList?.name]); return false; }
     await reloadItems();
     await loadShoppingLists();
     return true;
   }
 
   return {
-    shoppingLists,
+    shoppingLists: currentLists,
     activeListId, setActiveListId,
     activeList,
-    items, itemsState, uncheckedItems, checkedItems, categories, refreshCategories, undo, undoToggle, pendingItemIds, waitingItemIds,
+    items: shownItems, itemsState, uncheckedItems, checkedItems, categories, refreshCategories, pendingItemIds, waitingItemIds,
     newListName, setNewListName,
     newItemName, setNewItemName,
     newItemSpec, setNewItemSpec,

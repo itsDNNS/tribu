@@ -5,8 +5,10 @@ import path from 'path';
 import WeeklyPlanView, { buildWeeklyPlanSections, getWeekRange } from '../../components/WeeklyPlanView';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../../lib/api';
 import { peekHandoff } from '../../lib/viewHandoff';
+import { ActionProviders } from '../test-utils';
 
 let mockAppState = {};
+const renderPlan = (ui) => render(ui, { wrapper: ActionProviders });
 
 jest.mock('../../contexts/AppContext', () => ({
   useApp: () => mockAppState,
@@ -145,7 +147,7 @@ describe('Week at a glance', () => {
       shoppingLists: [{ id: 4, name: 'Groceries', item_count: 3, checked_count: 1 }],
     });
 
-    const { container } = render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[{ id: 5, meal_name: 'Pasta', plan_date: '2026-05-08', slot: 'evening' }]} />);
+    const { container } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[{ id: 5, meal_name: 'Pasta', plan_date: '2026-05-08', slot: 'evening' }]} />);
 
     expect(screen.getByRole('heading', { name: 'Weekly plan', level: 1 })).toBeVisible();
     const friday = day(/Friday, May 8/);
@@ -185,7 +187,7 @@ describe('Week at a glance', () => {
       ],
     });
 
-    render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[]} />);
+    renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[]} />);
 
     const mia = screen.getByRole('button', { name: /Mia$/ });
     fireEvent.click(mia);
@@ -207,7 +209,7 @@ describe('Week at a glance', () => {
     apiGetEvents.mockResolvedValueOnce({ data: [{ id: 9, title: 'Recurring training', starts_at: '2026-05-08T17:00:00' }] });
     mockAppState = baseApp({ messages: glanceMessages, events: [{ id: 1, title: 'Cached later event', starts_at: '2026-06-08T17:00:00' }] });
 
-    render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialMeals={[]} />);
+    renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialMeals={[]} />);
 
     await waitFor(() => expect(apiGetEvents).toHaveBeenCalledWith(7, new Date(2026,4,4).toISOString(), new Date(2026,4,11).toISOString()));
     expect(await board().findByText('Recurring training')).toBeVisible();
@@ -235,7 +237,7 @@ describe('Week at a glance', () => {
       birthdays: [{ id: 5, person_name: 'Leo', month: 12, day: 13 }, { id: 6, person_name: 'Mia', month: 12, day: 20 }],
     });
 
-    const { rerender } = render(<WeeklyPlanView initialDate={new Date('2026-12-15T12:00:00')} />);
+    const { rerender } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-12-15T12:00:00')} />);
 
     await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith(7, startIso, endIso));
     for (const label of [...seen, 'Pancakes', 'Midweek task']) expect(await board().findByText(label)).toBeVisible();
@@ -261,7 +263,7 @@ describe('Week at a glance', () => {
       shoppingLists: [{ id: 4, name: 'Groceries', item_count: 3, checked_count: 1 }],
       birthdays: [{ id: 3, person_name: 'Martin', month: 5, day: 9 }],
     });
-    render(<WeeklyPlanView
+    renderPlan(<WeeklyPlanView
       initialDate={new Date('2026-05-06T12:00:00')}
       initialEvents={mockAppState.events}
       initialMeals={[
@@ -302,7 +304,7 @@ describe('Week at a glance', () => {
 
   it('"+" on a day opens a form for that day, not for children', () => {
     const onCreateForm = jest.fn();
-    const { unmount } = render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
+    const { unmount } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
     const wednesday = day(/Wednesday, May 6/);
     expect(wednesday.getByText('', { selector: 'button[aria-label="Add to Wednesday, May 6"]' })).toBeInTheDocument();
     fireEvent.click(wednesday.getByRole('button', { name: 'Event' }));
@@ -314,7 +316,7 @@ describe('Week at a glance', () => {
     unmount();
 
     mockAppState = baseApp({ isChild: true, messages: glanceMessages });
-    render(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
+    renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={[]} initialMeals={[]} onCreateForm={onCreateForm} />);
     expect(document.querySelector('.week-day-add')).toBeNull();
   });
 
@@ -330,7 +332,7 @@ describe('Week at a glance', () => {
       events: coloredEvents,
     });
 
-    const { container } = render(
+    const { container } = renderPlan(
       <WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={coloredEvents} initialMeals={[]} />,
     );
 

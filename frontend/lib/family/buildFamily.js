@@ -68,19 +68,18 @@ function nextOccurrence(today, month, day) {
  * @param {Array} input.rewards reward catalog (name, cost, is_active)
  * @param {Array} input.birthdays family birthdays (person_name, month, day)
  * @param {Array} input.gifts gift ideas (status, for_user_id, for_person_name)
+ * @param {boolean} input.isChild the days as a child sees them
  */
 export function buildFamily({
-  now = new Date(), events = [], tasks = [], members = [], balances = null, rewards = [], birthdays = [], gifts = [],
+  now = new Date(), events = [], tasks = [], members = [], balances = null, rewards = [], birthdays = [], gifts = [], isChild = false,
 }) {
   const nowTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const today = isoDate(now);
 
   const people = members.map((member) => {
-    const day = buildToday({ now, events, tasks, members, memberId: member.user_id, days: 1 });
+    const day = buildToday({ now, events, tasks, members, memberId: member.user_id, isChild, days: 1 });
     const upcoming = upcomingEvents(day, nowTime);
     const next = upcoming[0] || null;
-    const openTasks = tasks.filter((task) => task && task.status !== 'done'
-      && Number(task.assigned_to_user_id) === Number(member.user_id)).length;
     const balance = Array.isArray(balances)
       ? balances.find((entry) => Number(entry.user_id) === Number(member.user_id))
       : null;
@@ -89,7 +88,8 @@ export function buildFamily({
       memberId: member.user_id,
       next: next ? { title: next.title, time: next.time, endTime: next.endTime } : null,
       later: Math.max(0, upcoming.length - 1),
-      openTasks,
+      overdue: day.overdue.map((task) => task.title),
+      dueToday: day.today.filter((item) => item.kind === 'task' && !item.done).map((task) => task.title),
       points,
       // Children always have a way to go; grown-ups once they chose a wish.
       goal: points !== null && (member.is_adult === false || balance?.goal_reward_id)

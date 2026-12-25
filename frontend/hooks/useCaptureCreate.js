@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import * as api from '../lib/api';
 import { catalogProduct } from '../components/shopping/catalog';
+import { useFinishDeletions } from './useShopping';
 
 // Creates what the capture sheet recognised (lib/capture/parseCapture.js):
 // events, tasks, shopping items and notes, then refreshes what changed.
@@ -8,6 +9,7 @@ export function useCaptureCreate({
   familyId, lang, shoppingLists = [], loadTasks, loadEvents, loadDashboard, loadShoppingLists, loadQuickCaptureInbox, loadActivity,
 }) {
   const [busy, setBusy] = useState(false);
+  const finishDeletions = useFinishDeletions();
 
   const createOne = useCallback(async (entry) => {
     const family_id = Number(familyId);
@@ -42,14 +44,16 @@ export function useCaptureCreate({
       if (!list) {
         return api.apiCreateQuickCapture({ family_id, text: entry.text || entry.title, destination: 'shopping' });
       }
+      const name = product?.name || entry.title;
+      if (!await finishDeletions(list.id, [name])) return null;
       return api.apiAddShoppingItem(list.id, {
-        name: product?.name || entry.title,
+        name,
         spec: entry.spec || `${product?.qty || 1}${product?.unit ? ` ${product.unit}` : ''}`,
         category: product?.category || 'Sonstiges',
       });
     }
     return api.apiCreateQuickCapture({ family_id, text: entry.text || entry.title, destination: 'inbox' });
-  }, [familyId, lang, shoppingLists]);
+  }, [familyId, lang, shoppingLists, finishDeletions]);
 
   // Answers how many entries were created and which ones failed.
   const create = useCallback(async (entries) => {

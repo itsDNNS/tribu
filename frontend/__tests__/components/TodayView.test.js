@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import '@testing-library/jest-dom';
 import messages from '../../i18n/en.json';
 import TodayView from '../../components/today/TodayView';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { handOff, peekHandOff } from '../../lib/handoff';
 import { apiConvertQuickCapture, apiDismissQuickCapture, apiGetEvents, apiGetSetupChecklist, apiListMealPlans, apiListSchoolTimetables, apiUpdateEvent } from '../../lib/api';
 import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
@@ -13,7 +14,7 @@ let mockTasks = [];
 
 jest.mock('../../contexts/AppContext', () => ({ useApp: () => mockApp }));
 const mockToastError = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ error: mockToastError }) }));
+jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: jest.fn(), error: mockToastError, dismiss: jest.fn() }) }));
 jest.mock('../../hooks/useCurrentMinute', () => ({ useCurrentMinute: () => mockNow }));
 jest.mock('../../hooks/useTasks', () => ({
   useTasks: () => ({ visibleTasks: mockTasks, toggleTask: mockToggleTask }),
@@ -75,7 +76,7 @@ function baseApp(overrides = {}) {
 
 async function renderToday(overrides = {}, props = {}) {
   mockApp = baseApp(overrides);
-  const view = render(<TodayView {...props} />);
+  const view = render(<TodayView {...props} />, { wrapper: UndoProvider });
   await waitFor(() => expect(apiGetEvents).toHaveBeenCalled());
   // Wait for the loaded events to render, not only for the request: every
   // load the first renders started, then a macrotask for their updates.
@@ -192,7 +193,7 @@ describe('TodayView', () => {
   ])('shows one placeholder while the %s load, whatever failed before', async (_, tasks, answer) => {
     mockApp = baseApp({ loadState: { tasks } });
     apiGetEvents.mockImplementation(answer);
-    render(<TodayView />);
+    render(<TodayView />, { wrapper: UndoProvider });
     await act(async () => {});
     expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -453,6 +454,16 @@ describe('TodayView', () => {
     expect(mockApp.setActiveView).toHaveBeenCalledWith('calendar');
   });
 
+  it('waits for the answer before it offers the setup', async () => {
+    let answer;
+    apiGetSetupChecklist.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    await renderToday({ isAdmin: true });
+    expect(screen.queryByText(/^Setup:/)).toBeNull();
+    // An older backend without a checklist: worked out from what is there.
+    await act(async () => answer({ ok: false }));
+    expect(screen.getByText(/^Setup:/)).toBeInTheDocument();
+  });
+
   it('turns open quick notes into tasks', async () => {
     await renderToday({ quickCaptureInbox: [{ id: 5, text: 'Call the plumber', status: 'open' }] });
     fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
@@ -466,11 +477,14 @@ describe('TodayView', () => {
     const list = { id: 1, name: 'Shop', items: [], item_count: 0, checked_count: 0 };
     const setters = { setTasks: jest.fn(), setShoppingLists: jest.fn(), setQuickCaptureInbox: jest.fn() };
     mockApp = baseApp({ demoMode: true, quickCaptureInbox: [note], shoppingLists: [list], ...setters });
-    render(<TodayView />);
+    render(<TodayView />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Notes 1' }));
     for (const name of ['Task', 'Shopping', 'Dismiss']) {
       await act(async () => { fireEvent.click(within(screen.getByRole('region', { name: 'Notes' })).getByRole('button', { name })); });
     }
+    // The dismissal waits for its undo window.
+    expect(setters.setQuickCaptureInbox).toHaveBeenCalledTimes(2);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
     expect(setters.setTasks.mock.calls[0][0]([])).toEqual([expect.objectContaining({ title: 'New shoes', status: 'open' })]);
     expect(setters.setShoppingLists.mock.calls[0][0]([list])).toEqual([
       expect.objectContaining({ item_count: 1, items: [expect.objectContaining({ name: 'New shoes', checked: false })] }),
@@ -528,7 +542,7 @@ describe('TodayView', () => {
     await renderToday({ quickCaptureInbox: [{ id: 5, text: 'Call the plumber', status: 'open' }] });
     fireEvent.click(screen.getByRole('button', { name: 'Notes 1' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Task' })); });
-    expect(mockToastError).toHaveBeenCalledWith(messages['toast.error']);
+    expect(mockToastError).toHaveBeenCalledWith('Not saved: Call the plumber. Everything is as it was before.', null, {});
     expect(mockApp.loadQuickCaptureInbox).not.toHaveBeenCalled();
   });
 
@@ -588,7 +602,7 @@ describe('TodayView', () => {
     }
 
     mockApp = baseApp({ demoMode: true, loadShoppingLists: jest.fn() });
-    render(<TodayView />);
+    render(<TodayView />, { wrapper: UndoProvider });
     expect(mockApp.loadShoppingLists).not.toHaveBeenCalled();
   });
 
@@ -600,7 +614,7 @@ describe('TodayView', () => {
   it('opens an event\'s details over Today, then the calendar', async () => {
     await renderToday();
     fireEvent.click(screen.getByRole('button', { name: /^Football/ }));
-    const dialog = screen.getByRole('dialog', { name: 'A family moment' });
+    const dialog = screen.getByRole('dialog', { name: 'Event' });
     expect(dialog).toHaveTextContent('Football');
     expect(dialog).toHaveTextContent('Lena');
     expect(within(dialog).queryByRole('group', { name: messages['module.calendar.assign_to'] })).not.toBeInTheDocument();
@@ -621,7 +635,7 @@ describe('TodayView', () => {
     const setEvents = jest.fn();
     await renderToday({ loadDashboard, setEvents });
     fireEvent.click(screen.getByRole('button', { name: /^School assembly/ }));
-    const dialog = within(screen.getByRole('dialog', { name: 'A family moment' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Event' }));
     expect(dialog.getByText(messages['module.calendar.source_readonly_hint'])).toBeVisible();
     const group = dialog.getByRole('group', { name: messages['module.calendar.assign_to'] });
     const save = dialog.getByRole('button', { name: 'Save', exact: true });

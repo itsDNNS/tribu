@@ -1,45 +1,10 @@
-function dateInputForDay(date, currentValue = '') {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const currentTime =
-    String(currentValue || '').match(/T(\d{2}:\d{2})/)?.[1] || '09:00';
-  return `${y}-${m}-${d}T${currentTime}`;
-}
-
+// Moves a draft to `date` (YYYY-MM-DD) and keeps its time of day and length.
+// Whole days are counted in UTC on the ISO text: no clock changes, and the
+// years 1 to 99, which pass by while a year is typed, stay what they are.
 export function retargetCreateDraft(date, startsAt, endsAt) {
-  const startMatch = String(startsAt || '').match(/^(\d{4})-(\d{2})-(\d{2})T/);
-  if (!startMatch) {
-    return { startsAt: dateInputForDay(date, startsAt), endsAt };
-  }
-
-  const sourceDayUtc = Date.UTC(
-    Number(startMatch[1]),
-    Number(startMatch[2]) - 1,
-    Number(startMatch[3]),
-  );
-  const targetDayUtc = Date.UTC(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-  );
-  const dayDelta = Math.round(
-    (targetDayUtc - sourceDayUtc) / (24 * 60 * 60 * 1000),
-  );
-  const shift = (value) => {
-    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})(T.*)$/);
-    if (!match) return value;
-    const shifted = new Date(
-      Number(match[1]),
-      Number(match[2]) - 1,
-      Number(match[3]),
-    );
-    shifted.setDate(shifted.getDate() + dayDelta);
-    const y = shifted.getFullYear();
-    const m = String(shifted.getMonth() + 1).padStart(2, '0');
-    const d = String(shifted.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}${match[4]}`;
-  };
-
-  return { startsAt: shift(startsAt), endsAt: shift(endsAt) };
+  if (!startsAt) return { startsAt: `${date}T09:00`, endsAt };
+  const [startDay, startTime] = startsAt.split('T');
+  const [endDay, endTime] = (endsAt || '').split('T');
+  const movedEnd = () => new Date(Date.parse(endDay) + Date.parse(date) - Date.parse(startDay)).toISOString();
+  return { startsAt: `${date}T${startTime}`, endsAt: endsAt && `${movedEnd().split('T')[0]}T${endTime}` };
 }

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useFinishDeletions } from '../hooks/useShopping';
 import * as api from '../lib/api';
 import { errorText, isImeComposing } from '../lib/helpers';
 import { t, tc } from '../lib/i18n';
@@ -21,7 +22,7 @@ import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient,
 import ConfirmDialog from './ConfirmDialog';
 import RecipeDetail from './recipes/RecipeDetail';
 import { inBody } from './inBody';
-import ModalDialog from './ModalDialog';
+import ModalDialog, { requestClose } from './ModalDialog';
 import { takeHandoff } from '../lib/viewHandoff';
 
 
@@ -227,7 +228,7 @@ function RecipeDialog({
         <button
           type="button"
           className="recipe-dialog-close"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label={t(messages, 'module.recipes.cancel')}
         >
           <X size={18} aria-hidden="true" />
@@ -393,7 +394,7 @@ function RecipeDialog({
             </button>
           )}
           <div className="recipe-form-actions-right">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               {t(messages, 'module.recipes.cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -409,6 +410,7 @@ function RecipeDialog({
 export default function RecipesView() {
   const { familyId, messages, demoMode, shoppingLists, loadShoppingLists } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
+  const finishDeletions = useFinishDeletions();
   const [recipeItems, setRecipeItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -502,7 +504,8 @@ export default function RecipesView() {
     return true;
   }
 
-  async function pushToShopping(recipeId, shoppingListId, ingredientNames = null, servings = null) {
+  async function pushToShopping(recipeId, shoppingListId, ingredientNames, servings = null) {
+    if (!await finishDeletions(shoppingListId, ingredientNames)) return { ok: false };
     const { ok, data } = await api.apiAddRecipeIngredientsToShopping(recipeId, shoppingListId, ingredientNames, servings);
     if (!ok) {
       toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));

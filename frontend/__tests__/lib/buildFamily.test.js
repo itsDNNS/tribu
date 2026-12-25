@@ -14,6 +14,12 @@ describe('buildFamily', () => {
     expect(result).toEqual(c.expected);
   });
 
+  it('shows a child its missed routine as today\'s again', () => {
+    const c = cases.cases[1];
+    const [lena] = buildFamily({ ...c, now: localDate(c.now), isChild: true }).people;
+    expect(lena).toMatchObject({ overdue: [], dueToday: ['Müll rausbringen'] });
+  });
+
   it('leaves points and goals out without a reward currency', () => {
     const [c] = cases.cases;
     const result = buildFamily({ ...c, now: localDate(c.now), balances: null });

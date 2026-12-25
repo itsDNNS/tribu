@@ -381,6 +381,84 @@ describe('useCalendar edit flow', () => {
   });
 });
 
+describe('useCalendar demo times', () => {
+  const { act } = require('@testing-library/react');
+  const { buildDemoData } = require('../../lib/demo-data');
+
+  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => jest.useRealTimers());
+
+  async function saveChange(event, change, { scope, ...overrides } = {}) {
+    const rendered = renderCalendar(overrides);
+    act(() => rendered.result.current.startEdit(event, scope));
+    act(() => change(rendered.result.current));
+    await act(async () => {
+      await rendered.result.current.saveEdit();
+    });
+    return rendered;
+  }
+
+  it.each([['winter', '01'], ['summer', '07']])('keeps the time when only the title changes in %s', async (_, month) => {
+    jest.useFakeTimers({ now: new Date(`2026-${month}-14T12:00:00`) });
+    const { events } = buildDemoData('de');
+    const { ctx, result } = await saveChange(events[0], (cal) => cal.setEditTitle('Kinderarzt'));
+    const [saved] = ctx.setEvents.mock.calls[0][0](events);
+
+    expect(saved.title).toBe('Kinderarzt');
+    expect(new Date(saved.starts_at)).toEqual(new Date(`2026-${month}-14T10:30:00`));
+    expect(new Date(saved.ends_at)).toEqual(new Date(`2026-${month}-14T11:00:00`));
+    act(() => result.current.startDuplicate(events[0]));
+    expect(result.current.startsAt).toBe(`2026-${month}-14T10:30`);
+  });
+
+  // Clocks change on 2026-03-29 in Europe.
+  const weekly = (from, until, all_day = false) => ['2026-03-21', '2026-03-28'].map((day) => ({
+    id: 10, title: 'Piano', starts_at: day + from, ends_at: until && day + until, all_day,
+    is_recurring: true, recurrence: 'weekly', occurrence_date: day,
+  }));
+  const moveTo = (start, end) => (cal) => {
+    cal.setEditStartsAt(start);
+    cal.setEditEndsAt(end);
+  };
+
+  it.each([
+    ['time', weekly('T16:00:00', 'T17:00:00'), moveTo('2026-03-28T18:00', '2026-03-28T19:30'),
+      [['2026-03-21T18:00:00', '2026-03-21T19:30:00', '2026-03-21'], ['2026-03-28T18:00:00', '2026-03-28T19:30:00', '2026-03-28']]],
+    ['day of an all-day event', weekly('T00:00:00', 'T00:00:00', true), moveTo('2026-03-29T00:00', '2026-03-29T00:00'),
+      [['2026-03-22T00:00:00', '2026-03-22T00:00:00', '2026-03-22'], ['2026-03-29T00:00:00', '2026-03-29T00:00:00', '2026-03-29']]],
+    ['day of an event without an end', weekly('T23:30:00', null), moveTo('2026-04-01T23:30', ''),
+      [['2026-03-25T23:30:00', null, '2026-03-25'], ['2026-04-01T23:30:00', null, '2026-04-01']]],
+    ['time and cleared end', weekly('T16:00:00', 'T17:00:00'), moveTo('2026-03-28T17:00', ''),
+      [['2026-03-21T17:00:00', null, '2026-03-21'], ['2026-03-28T17:00:00', null, '2026-03-28']]],
+  ])('applies a changed %s to every date of a series', async (_, events, change, expected) => {
+    const { ctx } = await saveChange(events[1], change);
+    const saved = ctx.setEvents.mock.calls[0][0](events);
+    expect(saved.map((event) => [event.starts_at, event.ends_at, event.occurrence_date])).toEqual(expected);
+
+    // The server moves the series itself and gets the entered time.
+    const { ctx: live, api } = await saveChange(events[1], change, { demoMode: false });
+    expect(api.apiUpdateEvent).toHaveBeenCalledWith(10, expect.objectContaining({ starts_at: expected[1][0] }));
+    expect(live.setEvents).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unreadable date as the API does', async () => {
+    const { ctx, result } = await saveChange(weekly('T16:00:00', null)[1], moveTo('2026-03-28T16:00', '20266-03-28T17:00'));
+    expect(ctx.setEvents).not.toHaveBeenCalled();
+    expect(result.current.editingEvent).not.toBeNull();
+  });
+
+  it('takes a single moved date out of the series as the API does', async () => {
+    const events = weekly('T16:00:00', 'T17:00:00');
+    const { ctx } = await saveChange(events[1], moveTo('2026-03-30T16:00', '2026-03-30T17:00'), { scope: 'occurrence' });
+    const [kept, moved] = ctx.setEvents.mock.calls[0][0](events);
+    expect(kept).toEqual(events[0]);
+    expect(moved).toMatchObject({
+      starts_at: '2026-03-30T16:00:00', ends_at: '2026-03-30T17:00:00',
+      is_recurring: false, recurrence_id: '2026-03-28T16:00:00', occurrence_date: null,
+    });
+  });
+});
+
 describe('useCalendar duplicate flow', () => {
   const { renderHook, act } = require('@testing-library/react');
 

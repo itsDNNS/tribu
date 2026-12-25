@@ -7,14 +7,14 @@ import { useShoppingListRefresh } from '../hooks/useShoppingListRefresh';
 import { useCurrentMinute } from '../hooks/useCurrentMinute';
 import { useToast } from '../contexts/ToastContext';
 import { t, tc } from '../lib/i18n';
-import { UNDO_WINDOW_MS } from '../lib/undo';
 import * as api from '../lib/api';
 import MemberAvatar from './MemberAvatar';
 import StoreSearchMenu from './StoreSearchMenu';
 import { buildStoreSearchUrl } from '../lib/storeSearch';
 import ShoppingDialog from './shopping/ShoppingDialog';
+import { requestClose } from './ModalDialog';
 import ProductEditor from './shopping/ProductEditor';
-import ProductTile from './shopping/ProductTile';
+import ProductTile, { WaitingNote } from './shopping/ProductTile';
 import OnceHint from './OnceHint';
 import ListPlaceholder from './ListPlaceholder';
 import { ShoppingTemplateForm, ShoppingTemplateCard } from './shopping/ShoppingTemplates';
@@ -117,6 +117,8 @@ export default function ShoppingView(props) {
     return next;
   });
   const scope = useRef(null);
+  // Where a dialog starts: the name to enter, or the safe choice of a question.
+  const dialogFocusRef = useRef(null);
   if (!scope.current || scope.current.key !== key || scope.current.listId !== sh.activeListId) {
     scope.current = {key, listId:sh.activeListId};
   }
@@ -182,57 +184,8 @@ export default function ShoppingView(props) {
       cancelled = true;
     };
   }, [familyId, demoMode, today]);
-  // Deleting waits for the undo window before it reaches the server; the
-  // item is gone from the list at once.
-  const [removing, setRemoving] = useState({});
-  const removeTimers = useRef({});
-  const stopRemoving = id => setRemoving(current => {
-    const next = {...current};
-    delete next[id];
-    return next;
-  });
-  const deleteItemRef = useRef(sh.deleteItem);
-  deleteItemRef.current = sh.deleteItem;
-  const dismissToastRef = useRef(toast.dismiss);
-  dismissToastRef.current = toast.dismiss;
-  // Sends a waiting deletion; a failed one shows the item again.
-  const sendRemoval = id => {
-    const pending = removeTimers.current[id];
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    delete removeTimers.current[id];
-    // Sent early when the page hides: its Undo could no longer take it back.
-    dismissToastRef.current(pending.toastId);
-    Promise.resolve(deleteItemRef.current(Number(id))).catch(() => false).finally(() => stopRemoving(Number(id)));
-  };
-  const removeLater = item => {
-    setRemoving(current => ({...current, [item.id]: true}));
-    const pending = {timer: setTimeout(() => sendRemoval(item.id), UNDO_WINDOW_MS)};
-    removeTimers.current[item.id] = pending;
-    pending.toastId = toast.success(t(messages, 'module.shopping.item_deleted').replace('{name}', item.name), {
-      label: t(messages, 'module.shopping.undo'),
-      onClick: () => {
-        if (removeTimers.current[item.id] !== pending) return;
-        clearTimeout(pending.timer);
-        delete removeTimers.current[item.id];
-        stopRemoving(item.id);
-      },
-    });
-  };
-  // Leaving the view or the page sends waiting deletions at once, so closing the tab inside the undo window loses nothing.
-  useEffect(() => {
-    const flush = () => Object.keys(removeTimers.current).forEach(sendRemoval);
-    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
-    document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', flush);
-    return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
-  }, []);
-  const open = (sh.uncheckedItems || []).filter(item => !removing[item.id]),
-    done = (sh.checkedItems || []).filter(item => !removing[item.id]),
+  const open = sh.uncheckedItems || [],
+    done = sh.checkedItems || [],
     items = sh.items || [],
     list = sh.activeList;
   // Someone else out shopping with this list right now.
@@ -337,7 +290,7 @@ export default function ShoppingView(props) {
       setQuery('');
       setFocused(false);
       setSuggestion(-1);
-      toast.success(tr("module.shopping.visual.0_ist_auf_eurer_liste", [product.name]));
+      toast.success(tr("module.shopping.visual.0_ist_auf_eurer_liste", [product.name]), null, 'shopping.added');
     });
   }
   const canRemove = !isChild && !trip;
@@ -350,7 +303,7 @@ export default function ShoppingView(props) {
     }} /></span>{done.length} {tr("module.shopping.visual.von")} {open.length + done.length} {tr("module.shopping.visual.im_korb")}</>;
   const swipeHint = canRemove && !missing && groups.length > 0 && prefs.layout === 'list' && <OnceHint id="shopping_swipe" text={tr('module.hints.shopping_swipe')} touchOnly />;
   const layout = prefs.layout === 'list' ? 'shop-line-list' : 'shop-tile-grid';
-  const tiles = entries => <div className={layout}>{entries.map(item => <ProductTile key={item.id} item={item} pending={sh.pendingItemIds?.has(item.id)} waiting={sh.waitingItemIds?.has(item.id)} onToggle={sh.toggleItem} onEdit={isChild ? null : edit} onRemove={canRemove ? removeLater : null} swipe={prefs.layout === 'list'} />)}</div>;
+  const tiles = entries => <div className={layout}>{entries.map(item => <ProductTile key={item.id} item={item} pending={sh.pendingItemIds?.has(item.id)} waiting={sh.waitingItemIds?.has(item.id)} onToggle={sh.toggleItem} onEdit={isChild ? null : edit} onRemove={canRemove ? item => sh.deleteItem(item.id) : null} swipe={prefs.layout === 'list'} />)}</div>;
   function discovery() {
     return <>
  <div className="shop-discovery-tabs" role="group" aria-label={tr("module.shopping.visual.artikel_entdecken")}>{[['favorites', tr("module.shopping.visual.favoriten")], ['catalog', tr("module.shopping.visual.katalog")], ['recent', tr("module.shopping.visual.zuletzt")]].map(([tab, label]) => <button key={tab} className={prefs.tab === tab ? 'active' : ''} aria-pressed={prefs.tab === tab} onClick={() => {
@@ -444,9 +397,8 @@ export default function ShoppingView(props) {
             if (e.currentTarget.open !== prefs.doneOpen) preference({
               doneOpen: e.currentTarget.open
             });
-          }}><summary>{compact ? progress : <><CheckCircle className="icon sm" /><strong>{tr("module.shopping.visual.schon_im_korb")}</strong><span>· {done.length}</span></>}<ChevronDown className="icon sm" /></summary>{tiles(done)}<div className="shop-done-info"><span>{tr("module.shopping.visual.ein_tipp_setzt_einen_artikel_wieder_auf_die_liste")}</span>{!isChild && <button onClick={() => show('complete')}>{tr("module.shopping.visual.einkauf_abschlie_en")}</button>}</div></details>}
+          }}><summary>{compact ? progress : <><CheckCircle className="icon sm" /><strong>{tr("module.shopping.visual.schon_im_korb")}</strong><span>· {done.length}</span></>}{!prefs.doneOpen && done.some(item => sh.waitingItemIds?.has(item.id)) && <WaitingNote />}<ChevronDown className="icon sm" /></summary>{tiles(done)}<div className="shop-done-info"><span>{tr("module.shopping.visual.ein_tipp_setzt_einen_artikel_wieder_auf_die_liste")}</span>{!isChild && <button onClick={() => show('complete')}>{tr("module.shopping.visual.einkauf_abschlie_en")}</button>}</div></details>}
  {compact && !done.length && open.length > 0 && <div className="shop-basket-row">{progress}</div>}
- {sh.undo && <div className="shop-undo" role="status">{sh.undo.name || tr("module.shopping.visual.artikel")} {sh.undo.checked ? tr("module.shopping.visual.im_korb_70") : tr("module.shopping.visual.wieder_auf_der_liste")}<button onClick={sh.undoToggle}>{tr("module.shopping.visual.ruckgangig")}</button></div>}
  </section>{compact && swipeHint}</div>
  {!isChild && <aside className="shop-rail" aria-label={tr("module.shopping.visual.artikelkatalog_und_essensplan")}><section className="panel shop-catalog-panel"><div className="shop-catalog-heading"><Plus className="icon sm" /><h3>{tr("module.shopping.visual.schnell_hinzufugen")}</h3></div><p className="shop-catalog-intro">{tr("module.shopping.visual.ein_tipp_schon_auf_eurer_liste")}</p>{discovery()}</section>
  <section className="panel shop-recipe-card"><div className="eyebrow">{selectedRecipe ? tr("module.shopping.visual.aus_eurem_essensplan") : tr("module.shopping.visual.aus_euren_rezepten")}</div>{selectedRecipe ? <><div className="shop-recipe-content">{/nudel|pasta/i.test(selectedRecipe.title) ? <img className="meal-photo" src="/illustrations/meal-lunch.jpg" alt="" /> : <span className="shop-recipe-art"><BookOpen size={28} /></span>}<div><h3>{selectedRecipe.title}</h3><p>{selectedRecipe.servings} {tr("module.shopping.visual.portionen")}</p></div></div><button className="btn" onClick={() => chooseRecipe(selectedRecipe)}><BookOpen className="icon sm" />{tr("module.shopping.visual.zutaten_auswahlen")}<ArrowRight className="icon xs" /></button></> : <><p>{tr("module.shopping.visual.was_kommt_bei_euch_auf_den_tisch")}</p><button className="btn" onClick={() => recipes.length ? show('recipes') : setActiveView('recipes')}><BookOpen className="icon sm" />{tr("module.shopping.visual.rezepte_auswahlen")}<ArrowRight className="icon xs" /></button></>}</section>
@@ -455,23 +407,24 @@ export default function ShoppingView(props) {
  {modal === 'product' && <ProductEditor showCategory={shoppingCategories} item={draft} lists={sh.shoppingLists} activeListId={sh.activeListId} categories={sh.categories || []} onClose={close} favorites={prefs.favorites} onStoreSearch={stores.length ? () => {
       setStoreItem(draft);
       close();
-    } : undefined} onFavorite={favorite} onSave={payload => draft.id ? sh.editItem(draft.id, payload) : sh.addProduct(payload)} onDelete={() => { const item = draft; close(); removeLater(item); }} />}
+    } : undefined} onFavorite={favorite} onSave={payload => draft.id ? sh.editItem(draft.id, payload) : sh.addProduct(payload)} onDelete={() => { close(); sh.deleteItem(draft.id); }} />}
  {modal && modal !== 'product' && (list || ['new-list', 'members', 'info'].includes(modal)) && <ShoppingDialog title={{
       catalog: tr("module.shopping.visual.schnell_hinzufugen"),
       share: tr("module.shopping.visual.liste_weitergeben"),
       categories: tr("module.shopping.categories.title"),
       'new-list': tr("module.shopping.visual.eine_neue_einkaufsliste"),
-      'edit-list': tr("module.shopping.visual.eure_liste_euer_name"),
+      'edit-list': tr("module.shopping.visual.liste_bearbeiten"),
       'list-menu': list?.name || tr("module.shopping.visual.listenoptionen"),
       complete: tr("module.shopping.visual.einkauf_abschlie_en_93"),
       'delete-list': tr("module.shopping.visual.liste_loschen"),
+      'delete-template': tr("module.shopping.visual.einkaufsvorlage"),
       members: tr("module.shopping.visual.eure_familienliste"),
       info: t(messages, 'module.shopping.help'),
       templates: tr("module.shopping.visual.eure_einkaufsvorlagen"),
       'template-edit': tr("module.shopping.visual.einkaufsvorlage"),
       recipes: tr("module.shopping.visual.aus_euren_rezepten"),
       recipe: tr("module.shopping.visual.was_fehlt_fur_dieses_rezept")
-    }[modal]} onClose={close} wide={modal === 'template-edit'}>
+    }[modal]} key={modal} initialFocusRef={dialogFocusRef} onClose={['template-edit', 'delete-template'].includes(modal) ? () => show('templates') : close} guardInput={['new-list', 'edit-list', 'categories', 'template-edit', 'recipe'].includes(modal)} wide={modal === 'template-edit'} anchored={modal === 'list-menu'}>
  {modal === 'catalog' && <div className="shop-bottom-sheet">{discovery()}</div>}
  {modal === 'share' && <><p>{tr("module.shopping.visual.eine_text_momentaufnahme_eurer_offenen_artikel_die_geme")}</p><textarea className="shop-share-text" readOnly value={snapshot()} aria-label={tr("module.shopping.visual.einkaufsliste_als_text")} /><div className="shop-modal-actions"><button className="btn" onClick={download}><Download size={15} />{tr("module.shopping.visual.textdatei")}</button><button className="btn primary" onClick={copy}><Copy size={15} />{tr("module.shopping.visual.kopieren")}</button></div></>}
  {modal === 'members' && <><p>{demoMode ? tr("module.shopping.visual.ihr_entdeckt_gerade_die_demo") : tr("module.shopping.visual.alle_mitglieder_eurer_familie_sehen_diese_liste_anderun")}</p><div className="shop-members">{members.map((m, i) => <div key={m.id || m.user_id}><MemberAvatar member={m} index={i} size={32} />{m.display_name}</div>)}</div></>}
@@ -483,19 +436,19 @@ export default function ShoppingView(props) {
  {(modal === 'new-list' || modal === 'edit-list') && <form className="shop-fields" onSubmit={e => {
         e.preventDefault();
         run(() => modal === 'new-list' ? sh.createList(e) : sh.updateListDetails(draft));
-      }}><label className="field full">{tr("module.shopping.visual.listenname")}<input autoFocus required maxLength={100} value={modal === 'new-list' ? sh.newListName : draft.name} onChange={e => modal === 'new-list' ? sh.setNewListName(e.target.value) : setDraft({
+      }}><label className="field full">{tr("module.shopping.visual.listenname")}<input ref={dialogFocusRef} required maxLength={100} value={modal === 'new-list' ? sh.newListName : draft.name} onChange={e => modal === 'new-list' ? sh.setNewListName(e.target.value) : setDraft({
             ...draft,
             name: e.target.value
-          })} /></label>{modal === 'edit-list' && <div className="shop-list-icons full">{Object.keys(ICONS).map(icon => <button key={icon} type="button" className={`btn ${draft.icon === icon ? 'soft' : ''}`} aria-label={icon} aria-pressed={draft.icon === icon} onClick={() => setDraft({
+          })} /></label>{modal === 'edit-list' && <div className="shop-list-icons full">{Object.keys(ICONS).map(icon => <button key={icon} type="button" className={`btn ${draft.icon === icon ? 'soft' : ''}`} aria-label={tr(`module.shopping.list_icon.${icon}`)} aria-pressed={draft.icon === icon} onClick={() => setDraft({
             ...draft,
             icon
           })}><ListIcon name={icon} /></button>)}</div>}<button className="btn primary" disabled={busy}>{tr("module.shopping.visual.speichern")}</button></form>}
  {modal === 'categories' && <CategoriesSheet order={draft} busy={busy} onSaveOrder={order => run(() => sh.updateListDetails({
           category_order: order
         }))} onChanged={() => sh.refreshCategories()} />}
- {['complete', 'delete-list'].includes(modal) && <><p>{modal === 'complete' ? tr("module.shopping.visual.0_gekaufte_artikel_werden_aus_1_entfernt_unter_zuletzt_", [done.length, list.name]) : tr("module.shopping.visual.0_und_alle_zugehorigen_artikel_endgultig_loschen", [list.name])}</p><div className="shop-modal-actions"><button className="btn" onClick={close}>{tr("module.shopping.visual.abbrechen")}</button><button className={`btn ${modal === 'complete' ? 'primary' : 'danger'}`} disabled={busy} onClick={() => run(() => modal === 'complete' ? sh.completeTrip() : sh.deleteList(list.id))}>{modal === 'complete' ? tr("module.shopping.visual.einkauf_abschlie_en") : tr("module.shopping.visual.loschen")}</button></div></>}
- {modal === 'templates' && <><button className="btn" onClick={() => show('template-edit', null)}><Plus size={15} />{tr("module.shopping.visual.neue_vorlage")}</button>{(sh.templates || []).map(template => <ShoppingTemplateCard key={template.id} template={template} messages={messages} showCategory={shoppingCategories} onApply={() => run(() => sh.applyTemplate(template.id))} onEdit={t => show('template-edit', t)} onDelete={() => run(() => sh.deleteTemplate(template.id), () => {})} />)}</>}
- {modal === 'template-edit' && <ShoppingTemplateForm messages={messages} showCategory={shoppingCategories} initialTemplate={draft} onCancel={() => show('templates')} onSubmit={payload => run(() => draft ? sh.updateTemplate(draft.id, payload) : sh.createTemplate(payload), () => show('templates'))} />}
+ {['complete', 'delete-list', 'delete-template'].includes(modal) && <><p>{modal === 'delete-template' ? t(messages, 'module.recipes.delete_confirm').replace('{title}', () => draft.name) : modal === 'complete' ? tr("module.shopping.visual.0_gekaufte_artikel_werden_aus_1_entfernt_unter_zuletzt_", [done.length, list.name]) : tr("module.shopping.visual.0_und_alle_zugehorigen_artikel_endgultig_loschen", [list.name])}</p><div className="shop-modal-actions"><button ref={dialogFocusRef} className="btn" onClick={requestClose}>{tr("module.shopping.visual.abbrechen")}</button><button className={`btn ${modal === 'complete' ? 'primary' : 'danger'}`} disabled={busy} onClick={() => (modal === 'delete-template' ? run(() => sh.deleteTemplate(draft.id), () => show('templates')) : run(() => modal === 'complete' ? sh.completeTrip() : sh.deleteList(list.id)))}>{modal === 'complete' ? tr("module.shopping.visual.einkauf_abschlie_en") : tr("module.shopping.visual.loschen")}</button></div></>}
+ {modal === 'templates' && <><button className="btn" onClick={() => show('template-edit', null)}><Plus size={15} />{tr("module.shopping.visual.neue_vorlage")}</button>{(sh.templates || []).map(template => <ShoppingTemplateCard key={template.id} template={template} messages={messages} showCategory={shoppingCategories} onApply={() => run(() => sh.applyTemplate(template.id))} onEdit={t => show('template-edit', t)} onDelete={() => show('delete-template', template)} />)}</>}
+ {modal === 'template-edit' && <ShoppingTemplateForm messages={messages} showCategory={shoppingCategories} initialTemplate={draft} onCancel={requestClose} onSubmit={payload => run(() => draft ? sh.updateTemplate(draft.id, payload) : sh.createTemplate(payload), () => show('templates'))} />}
  {modal === 'recipes' && <div className="shop-menu">{recipes.map(recipe => <button key={recipe.id} onClick={() => chooseRecipe(recipe)}>{recipe.title}<ArrowRight size={15} /></button>)}</div>}
  {modal === 'recipe' && <><h3>{draft.recipe.title}</h3><p>{tr("module.shopping.visual.bereits_notierte_zutaten_sind_abgewahlt_entfernt_zusatz")}</p><div className="shop-ingredients">{(draft.recipe.ingredients || []).map((ingredient, index) => <label key={index}><input type="checkbox" checked={draft.selected.includes(ingredient.name)} onChange={e => setDraft({
               ...draft,

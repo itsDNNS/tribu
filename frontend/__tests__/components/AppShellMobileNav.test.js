@@ -3,6 +3,8 @@ import path from 'path';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import AppShell from '../../components/AppShell';
+import { ModalStackProvider } from '../../contexts/ModalStackContext';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { EVENT_LINK_HANDOFF, parseEventLink } from '../../lib/reminderMute';
 import { peekHandoff, takeHandoff } from '../../lib/viewHandoff';
 import { DEFAULT_NAV_ORDER } from '../../contexts/AppContext';
@@ -29,7 +31,7 @@ jest.mock('../../lib/api', () => ({
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
 jest.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ success: mockToastSuccess, error: mockToastError, info: jest.fn() }),
+  useToast: () => ({ success: mockToastSuccess, error: mockToastError, info: jest.fn(), toasts: [], setPaused: jest.fn() }),
 }));
 
 jest.mock('../../components/today/TodayView', () => function MockToday() { return <div>Today view</div>; });
@@ -161,7 +163,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('shows Today, Plan, New, Lists and Family in the tab bar', () => {
     mockAppState = baseState();
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     const buttons = within(tabBar()).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual(['Today', 'Plan', 'New', '2Lists', 'Family']);
     expect(buttons[0]).toHaveAttribute('aria-current', 'page');
@@ -171,7 +173,7 @@ describe('AppShell mobile bottom navigation', () => {
   it('opens a group on its first page, then on the page used last', () => {
     const setActiveView = jest.fn();
     mockAppState = baseState({ setActiveView });
-    const { rerender } = render(<AppShell />);
+    const { rerender } = render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(tabBar()).getByRole('button', { name: 'Plan' }));
     expect(setActiveView).toHaveBeenLastCalledWith('calendar');
 
@@ -187,7 +189,7 @@ describe('AppShell mobile bottom navigation', () => {
   it('switches the pages of a group with the chips below the header', () => {
     const setActiveView = jest.fn();
     mockAppState = baseState({ activeView: 'tasks', setActiveView });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     const pages = screen.getByRole('navigation', { name: 'Pages in Lists' });
     expect(within(pages).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Shopping2', 'Tasks1', 'Templates']);
     expect(within(pages).getByRole('button', { name: /Tasks/ })).toHaveAttribute('aria-current', 'page');
@@ -203,7 +205,7 @@ describe('AppShell mobile bottom navigation', () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 24, 18, 36) });
     try {
       mockAppState = baseState({ lang });
-      const { rerender } = render(<AppShell />);
+      const { rerender } = render(<AppShell />, { wrapper: UndoProvider });
       const header = document.querySelector('.app-header-title');
       expect(header.querySelector('small')).toHaveTextContent(/^Good evening, Dennis$/);
       expect(header.querySelector('strong')).toHaveTextContent(date);
@@ -217,7 +219,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('marks a demo in the header and explains it behind the avatar', () => {
     mockAppState = baseState({ demoMode: true, messages: { ...messages, demo_label: 'Demo', demo_banner: 'Nothing is saved' } });
-    const { rerender } = render(<AppShell />);
+    const { rerender } = render(<AppShell />, { wrapper: UndoProvider });
     expect(document.querySelector('.app-header-demo')).toHaveTextContent('DemoNothing is saved');
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
     expect(within(screen.getByRole('dialog')).getByText('Nothing is saved')).toBeInTheDocument();
@@ -229,7 +231,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('carries the shopping count on Lists and caps it', () => {
     mockAppState = baseState({ shoppingLists: [{ item_count: 150, checked_count: 1 }] });
-    const { rerender, container } = render(<AppShell />);
+    const { rerender, container } = render(<AppShell />, { wrapper: UndoProvider });
     const lists = within(tabBar()).getByRole('button', { name: /Lists/ });
     expect(lists).toHaveTextContent('99+');
     expect(lists).toHaveAccessibleDescription('Shopping: 149');
@@ -241,7 +243,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('shows unread alerts on the bell, respects the badge preference and opens the panel', () => {
     mockAppState = baseState({ activeView: 'calendar' });
-    const { rerender } = render(<AppShell />);
+    const { rerender } = render(<AppShell />, { wrapper: UndoProvider });
     const bell = screen.getByRole('button', { name: 'Notifications' });
     expect(bell).toHaveTextContent('7');
     expect(bell).toHaveAccessibleDescription('7 unread');
@@ -258,7 +260,7 @@ describe('AppShell mobile bottom navigation', () => {
     const setTheme = jest.fn();
     const logout = jest.fn();
     mockAppState = baseState({ setActiveView, setTheme, logout, theme: 'light' });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     const avatar = screen.getByRole('button', { name: 'Account and settings' });
     expect(avatar).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(avatar);
@@ -279,7 +281,7 @@ describe('AppShell mobile bottom navigation', () => {
     window.localStorage.setItem('tribu_theme_dark', 'midnight-glass');
     const setTheme = jest.fn();
     mockAppState = baseState({ setTheme, theme: 'midnight-glass', resolvedTheme: 'midnight-glass' });
-    const { unmount } = render(<AppShell />);
+    const { unmount } = render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
     const off = within(screen.getByRole('dialog', { name: 'Account and settings' })).getByRole('switch', { name: 'Dark' });
     expect(off).toHaveAttribute('aria-checked', 'true');
@@ -288,7 +290,7 @@ describe('AppShell mobile bottom navigation', () => {
     unmount();
 
     mockAppState = baseState({ setTheme, theme: 'light', resolvedTheme: 'light' });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Account and settings' })).getByRole('switch', { name: 'Dark' }));
     expect(setTheme).toHaveBeenLastCalledWith('midnight-glass', { family: false });
@@ -303,7 +305,7 @@ describe('AppShell mobile bottom navigation', () => {
       families: [{ family_id: 1, family_name: 'Family' }, { family_id: 2, family_name: 'Second Family' }],
       switchFamily,
     });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
     const sheet = screen.getByRole('dialog', { name: 'Account and settings' });
     expect(within(sheet).queryByRole('button', { name: 'Manage your family', exact: true })).not.toBeInTheDocument();
@@ -313,7 +315,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('opens one search for content and areas from the header and with Cmd+K', () => {
     mockAppState = baseState();
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Search Tribu' }));
     const search = screen.getByRole('dialog', { name: 'Search' });
     expect(search).toHaveTextContent('Calendar');
@@ -324,10 +326,19 @@ describe('AppShell mobile bottom navigation', () => {
     expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
   });
 
+  it('leaves an open dialog alone when Cmd+K is pressed', () => {
+    mockAppState = baseState();
+    render(<ModalStackProvider><UndoProvider><AppShell /></UndoProvider></ModalStackProvider>);
+    fireEvent.click(within(tabBar()).getByRole('button', { name: 'New' }));
+    const sheet = screen.getByRole('dialog');
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(screen.getAllByRole('dialog')).toEqual([sheet]);
+  });
+
   it('opens create forms from the New sheet tiles', () => {
     const setActiveView = jest.fn();
     mockAppState = baseState({ setActiveView });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     expect(within(sheet).getByRole('button', { name: 'Close' })).toHaveFocus();
@@ -342,7 +353,7 @@ describe('AppShell mobile bottom navigation', () => {
     const loadTasks = jest.fn();
     [mockCreateTask, mockAddShoppingItem, mockToastSuccess].forEach((mock) => mock.mockClear());
     mockAppState = baseState({ loadShoppingLists, loadTasks, shoppingLists: [{ id: 5, item_count: 3, checked_count: 1 }] });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     expect(within(sheet).getByRole('button', { name: 'Add' })).toBeDisabled();
@@ -362,7 +373,7 @@ describe('AppShell mobile bottom navigation', () => {
   it('lets each entry change its type', async () => {
     mockCreateQuickCapture.mockClear();
     mockAppState = baseState({ loadQuickCaptureInbox: jest.fn() });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     fireEvent.change(within(sheet).getByRole('textbox', { name: 'Quick capture' }), { target: { value: 'Idee fürs Wochenende' } });
@@ -374,7 +385,7 @@ describe('AppShell mobile bottom navigation', () => {
   it('keeps what failed and reports it', async () => {
     mockCreateTask.mockResolvedValueOnce({ ok: false });
     mockAppState = baseState();
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     fireEvent.change(within(sheet).getByRole('textbox', { name: 'Quick capture' }), { target: { value: 'Call grandma' } });
@@ -385,7 +396,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('hides quick capture in demo mode', () => {
     mockAppState = baseState({ demoMode: true });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     expect(within(sheet).queryByRole('textbox')).not.toBeInTheDocument();
@@ -394,7 +405,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('groups the sidebar into the same four areas with their pages', () => {
     mockAppState = baseState({ isMobile: false });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     const mainNav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(mainNav).getByRole('region', { name: 'Today' })).toHaveTextContent('Today');
     expect(within(mainNav).getByRole('region', { name: 'Plan' })).toHaveTextContent(/Calendar.*Weekly plan|Weekly plan.*Calendar/);
@@ -412,7 +423,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('keeps names and counts on the collapsed sidebar buttons', () => {
     mockAppState = baseState({ isMobile: false });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     const mainNav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(mainNav).getByRole('button', { name: 'Calendar' })).toBeInTheDocument();
@@ -422,7 +433,7 @@ describe('AppShell mobile bottom navigation', () => {
   it('leaves hidden areas out of the navigation and opens Today instead', () => {
     const setActiveView = jest.fn();
     mockAppState = baseState({ isMobile: false, hiddenAreas: ['recipes', 'gifts'], activeView: 'recipes', setActiveView });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     const mainNav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(mainNav).not.toHaveTextContent('Recipes');
     expect(mainNav).toHaveTextContent('Calendar');
@@ -431,7 +442,7 @@ describe('AppShell mobile bottom navigation', () => {
 
   it('offers no meal form in "+" when meal plans are hidden', () => {
     mockAppState = baseState({ hiddenAreas: ['meal_plans'] });
-    render(<AppShell />);
+    render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(tabBar()).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     expect(within(sheet).queryByRole('button', { name: 'Meal', exact: true })).not.toBeInTheDocument();
@@ -448,7 +459,7 @@ describe('AppShell mobile bottom navigation', () => {
       const setActiveView = jest.fn();
       const setPendingEventLink = jest.fn();
       mockAppState = baseState({ families, switchFamily, setActiveView, setPendingEventLink, pendingEventLink: link });
-      render(<AppShell />);
+      render(<AppShell />, { wrapper: UndoProvider });
 
       await waitFor(() => expect(setActiveView).toHaveBeenCalledWith('calendar'));
       expect(setPendingEventLink).toHaveBeenCalledWith(null);
@@ -462,7 +473,7 @@ describe('AppShell mobile bottom navigation', () => {
         families, setActiveView, setPendingEventLink: jest.fn(), pendingEventLink: link,
         switchFamily: jest.fn(() => Promise.reject(new Error('offline'))),
       });
-      render(<AppShell />);
+      render(<AppShell />, { wrapper: UndoProvider });
 
       await waitFor(() => expect(mockToastError).toHaveBeenCalled());
       expect(setActiveView).toHaveBeenCalledWith('calendar');

@@ -5,13 +5,14 @@ import { CurrencyIcon } from '../../lib/currency-icons';
 import { CURRENCY_ICONS, WISH_ICONS } from '../../lib/rewards';
 import MemberAvatar from '../MemberAvatar';
 import RewardsDialog from './RewardsDialog';
+import { requestClose } from '../ModalDialog';
 import { Stepper, WishIcon } from './parts';
 
-function Actions({ messages, submitLabel, onClose, disabled, extra }) {
+function Actions({ messages, submitLabel, disabled, extra }) {
   return (
     <>
       {extra}
-      <button type="button" className="btn-ghost" onClick={onClose}>{t(messages, 'cancel')}</button>
+      <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
       <button type="submit" className="btn-primary" disabled={disabled}>{submitLabel}</button>
     </>
   );
@@ -45,7 +46,7 @@ export function PraiseDialog({ messages, members, me, canAddStars, presets = [],
       onClose={onClose}
       onSubmit={submit}
       initialFocusRef={initialTo ? messageRef : undefined}
-      actions={<Actions messages={messages} onClose={onClose} submitLabel={t(messages, 'module.rewards.praise_send')} disabled={!to || !message.trim() || busy} />}
+      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.praise_send')} disabled={!to || !message.trim() || busy} />}
     >
       <fieldset className="rewards-field">
         <legend>{t(messages, 'module.rewards.praise_who')}</legend>
@@ -151,15 +152,14 @@ export function WishDialog({ messages, kind, reward, starsName, onSave, onDelete
       actions={(
         <Actions
           messages={messages}
-          onClose={onClose}
           submitLabel={t(messages, 'module.rewards.save')}
           disabled={!name.trim()}
           extra={reward && (confirmDelete ? (
-            <button type="button" className="btn-ghost rewards-danger" onClick={async () => { if (await onDelete(reward.id)) onClose(); }}>
+            <button type="button" data-instant className="btn-ghost rewards-danger" onClick={async () => { if (await onDelete(reward.id)) onClose(); }}>
               <Trash2 size={14} aria-hidden="true" /> {t(messages, 'module.rewards.delete_confirm')}
             </button>
           ) : (
-            <button type="button" className="btn-ghost rewards-delete-trigger" onClick={() => setConfirmDelete(true)} aria-label={t(messages, 'delete')}>
+            <button type="button" data-instant className="btn-ghost rewards-delete-trigger" onClick={() => setConfirmDelete(true)} aria-label={t(messages, 'delete')}>
               <Trash2 size={16} aria-hidden="true" />
             </button>
           ))}
@@ -243,7 +243,7 @@ export function GiveDialog({ messages, goal, balance, starsName, currency, onGiv
       closeLabel={t(messages, 'close')}
       onClose={onClose}
       onSubmit={submit}
-      actions={<Actions messages={messages} onClose={onClose} submitLabel={t(messages, 'module.rewards.give')} disabled={!amount || busy} />}
+      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.give')} disabled={!amount || busy} />}
     >
       <p className="rewards-dialog-copy">
         {max > 0
@@ -288,7 +288,7 @@ export function StarsDialog({ messages, currency, onSave, onClose }) {
       onClose={onClose}
       onSubmit={submit}
       initialFocusRef={nameRef}
-      actions={<Actions messages={messages} onClose={onClose} submitLabel={t(messages, 'module.rewards.save')} />}
+      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.save')} />}
     >
       <div className="rewards-field">
         <label htmlFor="rewards-stars-name">{t(messages, 'module.rewards.stars_name')}</label>

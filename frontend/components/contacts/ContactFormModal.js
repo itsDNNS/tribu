@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { daysInMonth, hasBirthday, monthName } from './contactUtils';
-import ModalDialog from '../ModalDialog';
+import ModalDialog, { requestClose } from '../ModalDialog';
 import { inBody } from '../inBody';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -51,12 +51,12 @@ function DeleteButton({ onDelete, label, messages }) {
         <button type="button" className="btn-ghost modal-delete-danger" onClick={onDelete}>
           <Trash2 size={14} /> {label}
         </button>
-        <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>{t(messages, 'cancel')}</button>
+        <button type="button" data-instant className="btn-ghost" onClick={() => setConfirming(false)}>{t(messages, 'cancel')}</button>
       </div>
     );
   }
   return (
-    <button type="button" className="btn-ghost contact-delete-btn modal-delete-trigger" onClick={() => setConfirming(true)} aria-label={t(messages, 'delete')}>
+    <button type="button" data-instant className="btn-ghost contact-delete-btn modal-delete-trigger" onClick={() => setConfirming(true)} aria-label={t(messages, 'delete')}>
       <Trash2 size={14} />
     </button>
   );
@@ -72,7 +72,7 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, o
     <ModalDialog className="ui-modal contact-modal-panel" aria-labelledby="contact-form-title" onClose={onClose} initialFocusRef={firstInputRef}>
       <div className="modal-header">
         <h2 id="contact-form-title" className="modal-title">{t(messages, editing ? 'module.contacts.edit' : 'module.contacts.add')}</h2>
-        <button type="button" onClick={onClose} className="btn-ghost modal-close" aria-label={t(messages, 'close')}>
+        <button type="button" onClick={requestClose} className="btn-ghost modal-close" aria-label={t(messages, 'close')}>
           <X size={18} />
         </button>
       </div>
@@ -117,7 +117,7 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, o
         </div>
         <div className="modal-actions ui-sheet-actions">
           {editing && <DeleteButton onDelete={onDelete} label={t(messages, 'module.contacts.delete')} messages={messages} />}
-          <button type="button" className="btn-ghost" onClick={onClose}>{t(messages, 'cancel')}</button>
+          <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
           <button type="submit" className="btn-primary">{t(messages, 'module.contacts.save')}</button>
         </div>
       </form>

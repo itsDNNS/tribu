@@ -61,6 +61,18 @@ describe('service worker runtime cache guard', () => {
   });
 });
 
+describe('service worker install', () => {
+  it('leaves API requests to the network, also where the browser cannot be told in advance', () => {
+    const { self, caches } = loadServiceWorker();
+    caches.open.mockResolvedValue({ addAll: jest.fn() });
+    const install = self.addEventListener.mock.calls.find(([name]) => name === 'install')[1];
+    const addRoutes = jest.fn();
+    install({ waitUntil: jest.fn(), addRoutes });
+    expect(addRoutes).toHaveBeenCalledWith({ condition: { urlPattern: '/api/*' }, source: 'network' });
+    expect(() => install({ waitUntil: jest.fn() })).not.toThrow();
+  });
+});
+
 describe('service worker reminder actions (Tribu 2.0, N-2)', () => {
   function handler(sandbox, type) {
     return sandbox.self.addEventListener.mock.calls.find(([name]) => name === type)[1];

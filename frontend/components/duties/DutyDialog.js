@@ -6,6 +6,7 @@ import { alternateFromFor, dayTimes, formatDutyTime, isWeekA, orderedWeekdays, w
 import { errorText } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import RewardsDialog from '../rewards/RewardsDialog';
+import { requestClose } from '../ModalDialog';
 
 const asId = (value) => (value ? Number(value) : null);
 const asOption = (value) => (value ? String(value) : '');
@@ -124,7 +125,7 @@ export default function DutyDialog({ duty, members, messages, locale, firstDay, 
       initialFocusRef={titleRef}
       actions={(
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{t(messages, 'module.tasks.cancel')}</button>
+          <button type="button" className="btn btn-secondary" onClick={requestClose}>{t(messages, 'module.tasks.cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>{t(messages, 'module.tasks.save')}</button>
         </>
       )}

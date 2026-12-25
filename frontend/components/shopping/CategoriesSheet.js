@@ -90,7 +90,7 @@ export default function CategoriesSheet({ order, busy, onSaveOrder, onChanged })
             if (name.trim()) change(() => api.apiRenameShoppingCategory(familyId, entry.name, name.trim()), entry.name, name.trim());
           }}>
             <input autoFocus required maxLength={100} value={name} aria-label={tr('module.shopping.categories.new_name')} onChange={(event) => setName(event.target.value)} />
-            <button type="button" className="btn small" onClick={() => setEditing(null)}>{tr('module.shopping.visual.abbrechen')}</button>
+            <button type="button" data-instant className="btn small" onClick={() => setEditing(null)}>{tr('module.shopping.visual.abbrechen')}</button>
             <button className="btn small primary" disabled={working}>{tr('module.shopping.visual.speichern')}</button>
           </form> : deleting === entry.name ? <div className="shop-categories-confirm">
             <span className="grow">{tr('module.shopping.categories.delete_confirm', [entry.name])}</span>
@@ -105,9 +105,9 @@ export default function CategoriesSheet({ order, busy, onSaveOrder, onChanged })
 
         <h4>{tr('module.shopping.visual.so_geht_ihr_durch_den_laden')}</h4>
         <p>{tr('module.shopping.visual.ordnet_die_abteilungen_passend_zu_eurem_supermarkt_leer')}</p>
-        <div className="shop-sort-list">{draft.map((category, index) => {
+        <div className="shop-sort-list" data-draft="">{draft.map((category, index) => {
           const label = categoryLabel(category, tr);
-          return <div className="shop-sort-row" key={category}><span className="grow">{label}</span>{[-1, 1].map((direction) => <button key={direction} className="btn small" disabled={index + direction < 0 || index + direction >= draft.length} aria-label={tr('module.shopping.visual.0_nach_1', [label, direction < 0 ? tr('module.shopping.visual.oben') : tr('module.shopping.visual.unten')])} onClick={() => {
+          return <div className="shop-sort-row" key={category}><span className="grow">{label}</span>{[-1, 1].map((direction) => <button type="button" key={direction} className="btn small" disabled={index + direction < 0 || index + direction >= draft.length} aria-label={tr('module.shopping.visual.0_nach_1', [label, direction < 0 ? tr('module.shopping.visual.oben') : tr('module.shopping.visual.unten')])} onClick={() => {
             const next = [...draft];
             [next[index], next[index + direction]] = [next[index + direction], next[index]];
             setDraft(next);

@@ -86,3 +86,12 @@ export function createMockToast(overrides = {}) {
     ...overrides,
   };
 }
+
+// The providers around the views in pages/_app.js, for tests with real toasts and undo.
+export function ActionProviders({ children }) {
+  const { ModalStackProvider } = require('../../contexts/ModalStackContext');
+  const { ToastProvider } = require('../../contexts/ToastContext');
+  const { UndoProvider } = require('../../contexts/UndoContext');
+  const { ToastContainer } = require('../../components/Toast');
+  return <ModalStackProvider><ToastProvider><UndoProvider>{children}</UndoProvider><ToastContainer /></ToastProvider></ModalStackProvider>;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CalendarDays, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import ModalDialog from '../ModalDialog';
+import ModalDialog, { requestClose } from '../ModalDialog';
 
 export default function CalendarDialog({
   title,
@@ -13,6 +13,7 @@ export default function CalendarDialog({
   subtitle,
   icon: Icon = CalendarDays,
   className = '',
+  guardInput,
 }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -28,6 +29,7 @@ export default function CalendarDialog({
       aria-busy={busy || undefined}
       busy={busy}
       onClose={onClose}
+      guardInput={guardInput}
       onKeyDown={(e) => {
         if (e.key !== 'Tab' || !e.currentTarget.contains(e.target)) return;
         const focusable = [
@@ -59,18 +61,14 @@ export default function CalendarDialog({
         </span>
         <div>
           <h2 id="calendar-dialog-title">{title}</h2>
-          {subtitle !== null && (
-            <p>
-              {subtitle ?? t(messages, 'module.calendar.mockup.modal_subtitle')}
-            </p>
-          )}
+          {subtitle && <p>{subtitle}</p>}
         </div>
         <button
           type="button"
           className="tc-icon bare"
           aria-label={t(messages, 'close')}
           disabled={busy}
-          onClick={onClose}
+          onClick={requestClose}
         >
           <X size={16} />
         </button>

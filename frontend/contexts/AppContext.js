@@ -7,13 +7,12 @@ import { useLocaleMessages } from '../hooks/useLocaleMessages';
 import { resolveInitialView } from '../lib/navigationState';
 import { eventReminderTarget } from '../lib/reminderMute';
 import { notificationLinkView } from '../lib/notificationLinks';
-import { cancelPendingClear, setPendingClearUser, withoutPendingClear } from '../lib/notificationClear';
 import { useNotificationExpiry } from '../hooks/useNotificationExpiry';
 import { getTheme, isKnownTheme, lastThemeFor, listThemes, rememberTheme, themeScheme } from '../lib/themes';
 
 export const DEFAULT_NAV_ORDER = ['dashboard', 'calendar', 'weekly_plan', 'shopping', 'tasks', 'duties', 'activity', 'templates', 'meal_plans', 'school_timetables', 'recipes', 'family', 'rewards', 'gifts', 'contacts', 'notifications', 'settings', 'admin'];
 
-const LISTS_LOADING = { tasks: 'loading', shoppingLists: 'loading', quickCaptureInbox: 'loading' };
+const LISTS_LOADING = { members: 'loading', birthdays: 'loading', tasks: 'loading', shoppingLists: 'loading', quickCaptureInbox: 'loading' };
 
 const AppContext = createContext(null);
 
@@ -35,8 +34,6 @@ export function AppProvider({ children }) {
   // Auth state
   const [loggedIn, setLoggedIn] = useState(false);
   const [me, setMe] = useState(null);
-  const meIdRef = useRef(null);
-  meIdRef.current = me?.id ?? null;
   const [profileImage, setProfileImage] = useState('');
   const [needsSetup, setNeedsSetup] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
@@ -71,9 +68,6 @@ export function AppProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   useNotificationExpiry(notifications, setNotifications, setUnreadCount);
-  useEffect(() => {
-    setPendingClearUser(loggedIn ? me?.id ?? null : null);
-  }, [loggedIn, me?.id]);
   const lastEventIdRef = useRef(0);
 
   // UI state
@@ -161,19 +155,9 @@ export function AppProvider({ children }) {
     ) setEvents(data);
   }, []);
 
-  const loadMembers = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetMembers(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setMembers(data);
-  }, []);
-
   const loadContacts = useCallback(async (fid) => {
     const { ok, data } = await api.apiGetContacts(fid);
     if (ok && String(activeFamilyRef.current) === String(fid)) setContacts(data);
-  }, []);
-
-  const loadBirthdays = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetBirthdays(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setBirthdays(data);
   }, []);
 
   // A failed first load is remembered, so its view offers a retry instead of
@@ -191,6 +175,14 @@ export function AppProvider({ children }) {
     if (ok) apply(data);
     setLoadState((current) => ({ ...current, [key]: ok || current[key] === 'ready' ? 'ready' : 'failed' }));
   }, []);
+
+  const loadMembers = useCallback((fid) => (
+    loadList('members', fid, api.apiGetMembers(fid), setMembers)
+  ), [loadList]);
+
+  const loadBirthdays = useCallback((fid) => (
+    loadList('birthdays', fid, api.apiGetBirthdays(fid), setBirthdays)
+  ), [loadList]);
 
   const loadTasks = useCallback((fid) => (
     loadList('tasks', fid, api.apiGetTasks(fid), setTasks)
@@ -216,14 +208,12 @@ export function AppProvider({ children }) {
   ), [loadList]);
 
   const loadNotifications = useCallback(async () => {
-    const { ok, data: loaded } = await api.apiGetNotifications(50, 0);
+    const { ok, data } = await api.apiGetNotifications(50, 0);
     if (ok) {
-      // What "Delete all" is about to remove stays hidden until it is sent or undone.
-      const data = withoutPendingClear(loaded, meIdRef.current);
       setNotifications(data);
       setUnreadCount(data.filter((n) => !n.read).length);
-      if (loaded.length) {
-        lastEventIdRef.current = Math.max(lastEventIdRef.current, loaded[0].id);
+      if (data.length) {
+        lastEventIdRef.current = Math.max(lastEventIdRef.current, data[0].id);
       }
     }
   }, []);
@@ -371,10 +361,11 @@ export function AppProvider({ children }) {
     setLoading(false);
   }, [lang]);
 
+  // Set by UndoProvider: sends what still waits for its undo window.
+  const beforeLogoutRef = useRef(null);
   const logout = useCallback(async (options) => {
     const sessionEnded = options?.sessionEnded === true;
-    // A "delete all" still waiting belongs to this account; never send it later.
-    cancelPendingClear();
+    if (!sessionEnded) await beforeLogoutRef.current?.();
     if (!demoMode) {
       if (sessionEnded) {
         // The server already ended the session; drop the browser subscription without blocking login.
@@ -651,7 +642,7 @@ export function AppProvider({ children }) {
     profileImage, setProfileImage,
     needsSetup, setNeedsSetup,
     demoMode, setDemoMode,
-    logout,
+    logout, beforeLogoutRef,
     // Family
     familyId, setFamilyId,
     families, setFamilies, hiddenAreas, setHiddenAreas,

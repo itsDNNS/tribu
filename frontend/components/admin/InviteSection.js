@@ -11,6 +11,7 @@ import { t } from "../../lib/i18n";
 import * as api from "../../lib/api";
 import ConfirmDialog from "../ConfirmDialog";
 import AdminDialog from "./AdminDialog";
+import { requestClose } from "../ModalDialog";
 import { adminText, invitationState } from "./adminHelpers";
 
 export default function InviteSection({
@@ -329,7 +330,7 @@ export default function InviteSection({
               <button
                 className="fam-button"
                 disabled={busy}
-                onClick={() => setShowCreate(false)}
+                onClick={requestClose}
               >
                 {t(messages, "cancel")}
               </button>

@@ -102,15 +102,18 @@ export default function GiftsView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
 
-  const askDelete = (gift) => setConfirm({
-    title: t(messages, gift.kind === 'wish' ? 'module.gifts.delete_wish_title' : 'module.gifts.delete_title'),
-    message: t(messages, 'module.gifts.delete_confirm').replace('{title}', gift.title),
-    action: async () => {
-      const ok = await gifts.remove(gift);
-      setConfirm(null);
-      if (ok) setDialog(null);
-    },
-  });
+  // The question takes the place of the dialog it came from.
+  const askDelete = (gift) => {
+    setDialog(null);
+    setConfirm({
+      title: t(messages, gift.kind === 'wish' ? 'module.gifts.delete_wish_title' : 'module.gifts.delete_title'),
+      message: t(messages, 'module.gifts.delete_confirm').replace('{title}', gift.title),
+      action: async () => {
+        await gifts.remove(gift);
+        setConfirm(null);
+      },
+    });
+  };
 
   const ctx = {
     messages, locale, meId, isAdult, memberById, indexOf, gifts, giftsById: gifts.giftsById,

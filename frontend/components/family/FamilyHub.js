@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cake, ChevronRight, Gift, Plus } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
+import { useDayPlan } from '../../hooks/useDayPlan';
 import { useRewards } from '../../hooks/useRewards';
-import { apiGetEvents, apiGetGifts } from '../../lib/api';
+import { useCurrentTasks } from '../../hooks/useTasks';
+import { apiGetGifts } from '../../lib/api';
 import { CurrencyIcon } from '../../lib/currency-icons';
 import { currencyName } from '../../lib/rewards';
 import { buildFamily } from '../../lib/family/buildFamily';
@@ -11,24 +13,22 @@ import { handOff } from '../../lib/handoff';
 import { t, tc } from '../../lib/i18n';
 import { NO_HIDDEN_AREAS } from '../../lib/navigation';
 import { getMemberColor } from '../../lib/member-colors';
+import { clock, isoDate } from '../../lib/today/todayFormat';
 import HouseholdActivityFeed from '../HouseholdActivityFeed';
+import ListPlaceholder from '../ListPlaceholder';
 import MemberAvatar from '../MemberAvatar';
 
-function clock(time, locale, timeFormat) {
-  if (!time) return '';
-  const [hour, minute] = time.split(':').map(Number);
-  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(locale, {
-    hour: timeFormat === '12h' ? 'numeric' : '2-digit',
-    minute: '2-digit',
-    hour12: timeFormat === '12h',
-  });
-}
-
-function Person({ member, index, person, members, ctx }) {
+function Person({ member, index, person, dayKnown, ctx }) {
   const { messages, locale, timeFormat, currency, setActiveView } = ctx;
   const name = member.display_name?.split(' ')[0] || member.display_name;
-  const color = getMemberColor(member, index);
-  const next = person.next;
+  const detailsId = `family-day-${member.user_id}`;
+  const { next, overdue, dueToday, goal } = person;
+  // What still matters today; tasks for later wait on the task page.
+  const lines = [
+    next && { key: 'event', lead: clock(next.time, locale, timeFormat), title: next.title, more: person.later },
+    { key: 'overdue', lead: t(messages, 'module.tasks.overdue'), title: overdue[0], more: overdue.length - 1 },
+    { key: 'due', lead: t(messages, 'module.tasks.due_today'), title: dueToday[0], more: dueToday.length - 1 },
+  ].filter((line) => line?.title);
   const open = () => {
     handOff('today_member', member.user_id);
     setActiveView('dashboard');
@@ -37,44 +37,41 @@ function Person({ member, index, person, members, ctx }) {
     <li>
       <button
         type="button"
-        className="family-person"
-        style={{ '--person-color': color }}
+        className="today-row family-row family-person"
+        style={{ '--person-color': getMemberColor(member, index) }}
         onClick={open}
         aria-label={t(messages, 'family.open_day').replace('{name}', name)}
+        aria-describedby={detailsId}
       >
-        <MemberAvatar member={member} index={members.indexOf(member)} size={44} />
-        <span className="family-person-text">
-          <strong>{name}</strong>
-          <span className="family-person-next">
-            {next ? (
-              <>
-                {next.time && <em>{clock(next.time, locale, timeFormat)}</em>}
-                {next.title}
-              </>
-            ) : t(messages, 'family.nothing_left')}
-            {person.later > 0 && <small>{t(messages, 'family.later').replace('{count}', person.later)}</small>}
+        <MemberAvatar member={member} index={index} size={40} />
+        <strong>{name}</strong>
+        <span id={detailsId} className="family-person-details">
+          <span className="family-person-day">
+            {lines.map((line) => (
+              <span key={line.key} className={`family-person-line ${line.key}`}>
+                {line.lead && <em>{line.lead}</em>}
+                <span>{line.title}</span>
+                {line.more > 0 && <small>{t(messages, 'family.later').replace('{count}', line.more)}</small>}
+              </span>
+            ))}
+            {!lines.length && dayKnown && t(messages, 'family.nothing_left')}
           </span>
-          {(person.openTasks > 0 || (person.points !== null && member.is_adult === false)) && (
-            <span className="family-person-meta">
-              {person.openTasks > 0 && <span>{tc(messages, 'family.open_tasks', person.openTasks)}</span>}
-              {person.points !== null && currency && (member.is_adult === false || person.points > 0) && (
-                <span className="family-person-points">
-                  <CurrencyIcon icon={currency.icon} size={13} />
-                  {person.points} {currencyName(currency, messages)}
-                </span>
-              )}
+          {person.points !== null && currency && (member.is_adult === false || person.points > 0) && (
+            <span className="family-person-points">
+              <CurrencyIcon icon={currency.icon} size={13} />
+              {person.points} {currencyName(currency, messages)}
             </span>
           )}
-          {person.goal && (
+          {goal && (
             <span className="family-person-goal">
               <span className="family-progress" aria-hidden="true">
-                <span style={{ width: `${Math.round(person.goal.progress * 100)}%` }} />
+                <span style={{ width: `${Math.round(goal.progress * 100)}%` }} />
               </span>
-              <small>
-                {person.goal.reached
-                  ? t(messages, 'family.goal_reached').replace('{reward}', person.goal.name)
-                  : t(messages, 'family.goal').replace('{count}', person.goal.cost - person.points).replace('{reward}', person.goal.name)}
-              </small>
+              <span>
+                {goal.reached
+                  ? t(messages, 'family.goal_reached').replace('{reward}', goal.name)
+                  : t(messages, 'family.goal').replace('{count}', goal.cost - person.points).replace('{reward}', goal.name)}
+              </span>
             </span>
           )}
         </span>
@@ -84,32 +81,33 @@ function Person({ member, index, person, members, ctx }) {
   );
 }
 
-function BirthdayRow({ birthday, ctx }) {
+function BirthdayRow({ birthday, giftsKnown, ctx }) {
   const { messages, locale, canGift, setActiveView } = ctx;
   const when = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(birthday.daysUntil, 'day');
   const [year, month, day] = birthday.date.split('-').map(Number);
-  const date = new Date(year, month - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  const date = new Date(year, month - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const add = giftsKnown && birthday.giftIdeas === 0;
+  const GiftIcon = add ? Plus : Gift;
   const openGifts = () => {
-    handOff('gifts_focus', {
-      name: birthday.name, memberId: birthday.memberId, date: birthday.date, add: birthday.giftIdeas === 0,
-    });
+    handOff('gifts_focus', { name: birthday.name, memberId: birthday.memberId, date: birthday.date, add });
     setActiveView('gifts');
   };
+  const Row = canGift ? 'button' : 'div';
   return (
-    <li className="family-birthday">
-      <span className="family-birthday-icon" aria-hidden="true"><Cake size={17} /></span>
-      <span className="family-birthday-text">
+    <li>
+      <Row className="today-row family-row family-birthday" {...(canGift && { type: 'button', onClick: openGifts })}>
+        <span className="family-birthday-icon" aria-hidden="true"><Cake size={17} /></span>
         <strong>{birthday.name}</strong>
-        <small>{when} · {date}</small>
-      </span>
-      {canGift && (
-        <button type="button" className={`family-birthday-gifts${birthday.giftIdeas ? '' : ' add'}`} onClick={openGifts}>
-          {birthday.giftIdeas ? <Gift size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-          {birthday.giftIdeas
-            ? tc(messages, 'family.gift_ideas', birthday.giftIdeas)
-            : t(messages, 'family.gift_add')}
-        </button>
-      )}
+        <span className="family-birthday-date">{date}</span>
+        <span className="family-birthday-when">{when}</span>
+        {canGift && (
+          <span className="family-birthday-gifts">
+            <GiftIcon size={15} aria-hidden="true" />
+            {!giftsKnown && t(messages, 'module.gifts.name')}
+            {giftsKnown && (add ? t(messages, 'family.gift_add') : tc(messages, 'family.gift_ideas', birthday.giftIdeas))}
+          </span>
+        )}
+      </Row>
     </li>
   );
 }
@@ -118,52 +116,58 @@ function BirthdayRow({ birthday, ctx }) {
 // birthdays ahead with their gift ideas and what happened lately.
 export default function FamilyHub() {
   const {
-    members = [], tasks = [], birthdays = [], activity = [], familyId, messages, lang, timeFormat,
-    demoMode, setActiveView, events = [], hiddenAreas = NO_HIDDEN_AREAS,
+    members = [], birthdays = [], activity = [], familyId, messages, lang, timeFormat, isChild, loadState = {},
+    demoMode, setActiveView, loadMembers, loadBirthdays, hiddenAreas = NO_HIDDEN_AREAS,
   } = useApp();
+  const tasks = useCurrentTasks();
   const rewards = useRewards();
   const now = useCurrentMinute();
   const locale = lang || 'en';
-  const today = now.toLocaleDateString('en-CA');
-  const [dayEvents, setDayEvents] = useState({ key: null, items: [] });
-  const [gifts, setGifts] = useState([]);
+  const plan = useDayPlan(isoDate(now), 1);
+  const [gifts, setGifts] = useState({ items: null, failed: false });
+  const [giftAttempt, setGiftAttempt] = useState(0);
+  // Rewards load again with the members; only their first answer is waited for.
+  const [rewardsSeen, setRewardsSeen] = useState(false);
+  if (!rewards.loading && !rewardsSeen) setRewardsSeen(true);
   const canGift = !hiddenAreas.includes('gifts');
   const withRewards = !hiddenAreas.includes('rewards');
-  const key = `${familyId}:${today}`;
 
   useEffect(() => {
-    if (!familyId || demoMode) return undefined;
-    let cancelled = false;
-    const [year, month, day] = today.split('-').map(Number);
-    apiGetEvents(familyId, new Date(year, month - 1, day).toISOString(), new Date(year, month - 1, day + 1).toISOString())
-      .then((res) => {
-        if (!cancelled && res?.ok && Array.isArray(res.data)) setDayEvents({ key, items: res.data });
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [familyId, demoMode, today, key, events]);
-
-  useEffect(() => {
+    setGifts({ items: null, failed: false });
     if (!familyId || !canGift || demoMode) return undefined;
     let cancelled = false;
-    apiGetGifts(familyId, { includeGifted: false })
-      .then((res) => { if (!cancelled && res?.ok) setGifts(res.data?.items || []); })
-      .catch(() => {});
+    apiGetGifts(familyId, { includeGifted: false }).catch(() => null).then((res) => {
+      if (!cancelled) setGifts(res?.ok ? { items: res.data?.items || [], failed: false } : { items: null, failed: true });
+    });
     return () => { cancelled = true; };
-  }, [familyId, canGift, demoMode]);
+  }, [familyId, canGift, demoMode, giftAttempt]);
 
   const hub = useMemo(() => buildFamily({
     now,
-    events: demoMode ? events : dayEvents.key === key ? dayEvents.items : [],
+    events: plan.events,
     tasks,
     members,
     balances: withRewards && rewards.currency ? rewards.balances : null,
     rewards: rewards.catalog || [],
     birthdays,
-    gifts,
-  }), [now, demoMode, events, dayEvents, key, tasks, members, withRewards, rewards.currency, rewards.balances, rewards.catalog, birthdays, gifts]);
+    gifts: gifts.items || [],
+    isChild,
+  }), [now, plan.events, tasks, members, withRewards, rewards.currency, rewards.balances, rewards.catalog, birthdays, gifts, isChild]);
 
   const ctx = { messages, locale, timeFormat, currency: rewards.currency, setActiveView, canGift };
+
+  // One placeholder until the whole page can stay where it is.
+  const loading = plan.loading || (withRewards && !rewardsSeen) || [loadState.members, loadState.birthdays].includes('loading');
+  const dayFailed = plan.failed || loadState.members === 'failed';
+  const retryDay = () => {
+    if (plan.failed) plan.retry();
+    if (loadState.members === 'failed') loadMembers();
+  };
+  const birthdaysFailed = loadState.birthdays === 'failed';
+  const retryBirthdays = () => {
+    if (birthdaysFailed) loadBirthdays();
+    if (gifts.failed) setGiftAttempt((value) => value + 1);
+  };
 
   return (
     <div className="family-hub">
@@ -171,49 +175,55 @@ export default function FamilyHub() {
         <h1>{t(messages, 'module.responsive.group_family')}</h1>
       </header>
 
-      <section className="family-section" aria-labelledby="family-today-title">
-        <h2 id="family-today-title" className="today-section-title">{t(messages, 'module.today.title')}</h2>
-        <ul className="family-people">
-          {members.map((member, index) => (
-            <Person
-              key={member.user_id}
-              member={member}
-              index={index}
-              person={hub.people[index]}
-              members={members}
-              ctx={ctx}
-            />
-          ))}
-        </ul>
-      </section>
-
-      <div className="family-columns">
-        <section className="family-section" aria-labelledby="family-birthdays-title">
-          <h2 id="family-birthdays-title" className="today-section-title">{t(messages, 'contacts_tab_birthdays')}</h2>
-          {hub.birthdays.length > 0 ? (
-            <ul className="family-birthdays">
-              {hub.birthdays.map((birthday) => (
-                <BirthdayRow key={`${birthday.name}-${birthday.date}`} birthday={birthday} ctx={ctx} />
-              ))}
-            </ul>
-          ) : (
-            <p className="family-empty">{t(messages, 'family.birthdays_empty')}</p>
-          )}
-        </section>
-
-        <section className="family-section family-activity" aria-labelledby="family-activity-title">
-          <div className="family-section-head">
-            <h2 id="family-activity-title" className="today-section-title">{t(messages, 'module.dashboard.activity_title')}</h2>
-            {activity.length > 0 && (
-              <button type="button" className="family-link" onClick={() => setActiveView('activity')}>
-                {t(messages, 'family.activity_all')}
+      {loading ? <ListPlaceholder messages={messages} /> : (
+        <>
+          <section className="family-section" aria-labelledby="family-today-title">
+            <div className="family-section-head">
+              <h2 id="family-today-title" className="today-section-title">{t(messages, 'module.today.title')}</h2>
+              <button type="button" className="family-link" onClick={() => setActiveView('tasks')}>
+                {t(messages, 'family.tasks_all')}
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
+            </div>
+            {members.length > 0 && (
+              <ul className="today-list">
+                {members.map((member, index) => (
+                  <Person key={member.user_id} member={member} index={index} person={hub.people[index]} dayKnown={!plan.failed} ctx={ctx} />
+                ))}
+              </ul>
             )}
+            {dayFailed && <ListPlaceholder failed error="family.load_error" onRetry={retryDay} messages={messages} />}
+          </section>
+
+          <div className="family-columns">
+            <section className="family-section" aria-labelledby="family-birthdays-title">
+              <h2 id="family-birthdays-title" className="today-section-title">{t(messages, 'contacts_tab_birthdays')}</h2>
+              {hub.birthdays.length > 0 && (
+                <ul className="today-list">
+                  {hub.birthdays.map((birthday) => (
+                    <BirthdayRow key={`${birthday.name}-${birthday.date}`} birthday={birthday} giftsKnown={demoMode || gifts.items !== null} ctx={ctx} />
+                  ))}
+                </ul>
+              )}
+              {!hub.birthdays.length && !birthdaysFailed && <p className="family-empty">{t(messages, 'family.birthdays_empty')}</p>}
+              {(birthdaysFailed || gifts.failed) && <ListPlaceholder failed error="family.load_error" onRetry={retryBirthdays} messages={messages} />}
+            </section>
+
+            <section className="family-section family-activity" aria-labelledby="family-activity-title">
+              <div className="family-section-head">
+                <h2 id="family-activity-title" className="today-section-title">{t(messages, 'module.dashboard.activity_title')}</h2>
+                {activity.length > 0 && (
+                  <button type="button" className="family-link" onClick={() => setActiveView('activity')}>
+                    {t(messages, 'family.activity_all')}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={5} dashboard bare />
+            </section>
           </div>
-          <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={5} dashboard bare />
-        </section>
-      </div>
+        </>
+      )}
     </div>
   );
 }

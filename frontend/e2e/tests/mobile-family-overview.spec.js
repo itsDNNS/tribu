@@ -197,7 +197,8 @@ test('the notes close while they load again and only open when asked', async ({ 
   await button.tap();
   await panel.getByRole('button', { name: 'Verwerfen' }).tap();
   await expect(button).toBeDisabled();
-  notes = [note];
+  // The dismissed note is still on the server while it can be undone.
+  notes = [note, { ...note, id: 2 }];
   await page.locator('.ui-bottom-nav').getByRole('button', { name: 'Neu', exact: true }).tap();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('textbox').first().fill('Klempner anrufen');

@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within, act } from '@testing-librar
 import '@testing-library/jest-dom';
 import ShoppingView from '../../components/ShoppingView';
 import { buildMessages } from '../../lib/i18n';
-import { UNDO_WINDOW_MS } from '../../lib/undo';
 let mockApp, mockShopping;
 jest.mock('../../contexts/AppContext', () => ({
   useApp: () => mockApp
@@ -393,6 +392,27 @@ test('store search remains reachable from item details without checking', () => 
   })).toHaveAttribute('href', 'https://example.com/?q=%C3%84pfel');
   expect(mockShopping.toggleItem).not.toHaveBeenCalled();
 });
+test('a closed basket says when something in it still waits for the network', () => {
+  const view = setup({ checkedItems: [milk], uncheckedItems: [apple], waitingItemIds: new Set([milk.id]) });
+  const summary = view.container.querySelector('.shop-done > summary');
+  expect(summary).toHaveTextContent('Wartet auf Netz');
+  const details = summary.parentElement;
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
+  expect(summary).not.toHaveTextContent('Wartet auf Netz');
+});
+test('store search asks before it drops what was changed', () => {
+  setup({ storeLinks: [{ id: 1, name: 'Shop', url_template: 'https://example.com/?q={query}' }] });
+  fireEvent.click(screen.getByRole('button', { name: 'Details zu Äpfel' }));
+  fireEvent.input(dialog().getByDisplayValue('Äpfel'), { target: { value: 'Birnen' } });
+  const search = () => dialog().getByText('Online suchen');
+  fireEvent.click(search());
+  fireEvent.click(dialog().getByRole('button', { name: 'Weiter bearbeiten' }));
+  expect(dialog().getByDisplayValue('Birnen')).toBeVisible();
+  fireEvent.click(search());
+  fireEvent.click(dialog().getByRole('button', { name: 'Verwerfen' }));
+  expect(screen.getByRole('link', { name: /Shop/ })).toHaveAttribute('href', 'https://example.com/?q=%C3%84pfel');
+});
 test('list menu preserves template creation and application', async () => {
   setup({
     templates: [{
@@ -406,6 +426,22 @@ test('list menu preserves template creation and application', async () => {
   openTemplates();
   fireEvent.click(dialog().getByText('Frühstück').closest('article').querySelector('.shopping-template-apply'));
   await waitFor(() => expect(mockShopping.applyTemplate).toHaveBeenCalledWith(1));
+});
+test('a template is deleted after a question in the same dialog, which starts on the safe choice', async () => {
+  setup({ templates: [{ id: 1, name: 'Frühstück', items: [] }] });
+  openTemplates();
+  const ask = () => fireEvent.click(dialog().getByRole('button', { name: 'Vorlage löschen: Frühstück' }));
+  ask();
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(dialog().getByText('"Frühstück" wirklich löschen?')).toBeVisible();
+  const cancel = dialog().getByRole('button', { name: 'Abbrechen' });
+  expect(cancel).toHaveFocus();
+  fireEvent.click(cancel);
+  expect(mockShopping.deleteTemplate).not.toHaveBeenCalled();
+  ask();
+  fireEvent.click(dialog().getByRole('button', { name: 'Löschen' }));
+  await waitFor(() => expect(mockShopping.deleteTemplate).toHaveBeenCalledWith(1));
+  expect(await screen.findByRole('dialog', { name: 'Eure Einkaufsvorlagen' })).toBeVisible();
 });
 test('English UI uses the translation bundle', () => {
   setup({}, {
@@ -678,7 +714,7 @@ test('list rename and icon are saved together and only after confirmation', asyn
     }
   });
   fireEvent.click(dialog().getByRole('button', {
-    name: 'heart'
+    name: 'Herz'
   }));
   expect(mockShopping.updateListDetails).not.toHaveBeenCalled();
   fireEvent.click(dialog().getByRole('button', {
@@ -969,57 +1005,11 @@ test.each([
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-test('deleting a product can be undone and only then reaches the server', async () => {
-  jest.useFakeTimers();
-  try {
-    setup();
-    deleteViaDetails();
-    expect(screen.queryByRole('checkbox', { name: /^Äpfel,/ })).toBeNull();
-    expect(mockShopping.deleteItem).not.toHaveBeenCalled();
-
-    const undo = mockToastSuccess.mock.calls.at(-1)[1];
-    act(() => undo.onClick());
-    expect(screen.getByRole('checkbox', { name: /^Äpfel,/ })).toBeVisible();
-    act(() => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
-    expect(mockShopping.deleteItem).not.toHaveBeenCalled();
-
-    deleteViaDetails();
-    await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
-    expect(mockShopping.deleteItem).toHaveBeenCalledWith(apple.id);
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('a waiting deletion is sent when the page is hidden', () => {
-  jest.useFakeTimers();
-  try {
-    setup();
-    deleteViaDetails();
-    expect(mockShopping.deleteItem).not.toHaveBeenCalled();
-
-    const undo = mockToastSuccess.mock.calls.at(-1)[1];
-    act(() => { window.dispatchEvent(new Event('pagehide')); });
-    expect(mockShopping.deleteItem).toHaveBeenCalledWith(apple.id);
-    // Its Undo could no longer take the deletion back, so the toast goes too.
-    expect(mockToastDismiss).toHaveBeenCalledWith(41);
-    act(() => undo.onClick());
-    expect(screen.queryByRole('checkbox', { name: /^Äpfel,/ })).toBeNull();
-    act(() => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
-    expect(mockShopping.deleteItem).toHaveBeenCalledTimes(1);
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('a deletion that fails after the page was hidden shows the item again', async () => {
-  mockShopping.deleteItem.mockResolvedValueOnce(false);
+test('deleting a product closes its editor and hands the deletion over once', () => {
   setup();
   deleteViaDetails();
-  expect(screen.queryByRole('checkbox', { name: /^Äpfel,/ })).toBeNull();
-
-  act(() => { window.dispatchEvent(new Event('pagehide')); });
-  expect(await screen.findByRole('checkbox', { name: /^Äpfel,/ })).toBeVisible();
+  expect(mockShopping.deleteItem.mock.calls).toEqual([[apple.id]]);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('a trip started elsewhere stays on after the first render', () => {
@@ -1061,10 +1051,7 @@ test('rows swipe into the basket or away, with a tick at the threshold', () => {
     expect(vibrate).toHaveBeenCalledTimes(1);
 
     swipe(/^Milch,/, -100);
-    expect(screen.queryByRole('checkbox', { name: /^Milch,/ })).toBeNull();
-    const undo = mockToastSuccess.mock.calls.at(-1)[1];
-    act(() => undo.onClick());
-    expect(screen.getByRole('checkbox', { name: /^Milch,/ })).toBeVisible();
+    expect(mockShopping.deleteItem.mock.calls).toEqual([[2]]);
 
     // Short moves do nothing.
     swipe(/^Milch,/, 40);

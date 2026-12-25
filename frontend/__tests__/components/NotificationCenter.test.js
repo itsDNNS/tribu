@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom';
 import NotificationCenter, { isNotificationExpired } from '../../components/NotificationCenter';
 import * as api from '../../lib/api';
-import { resetPendingClearForTests, setPendingClearUser, withoutPendingClear } from '../../lib/notificationClear';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { UNDO_WINDOW_MS } from '../../lib/undo';
 import { buildMockAppState, buildTestMessages, renderWithMockApp, setMockAppState } from '../test-utils';
 
@@ -22,7 +22,7 @@ jest.mock('../../contexts/ToastContext', () => ({
 }));
 
 function renderCenter(overrides = {}) {
-  return renderWithMockApp(<NotificationCenter />, {
+  return renderWithMockApp(<UndoProvider><NotificationCenter /></UndoProvider>, {
     messages: buildTestMessages(),
     lang: 'en',
     isAdmin: true,
@@ -153,14 +153,13 @@ function notif(id, overrides = {}) {
   };
 }
 
-// The panel on top of real list state, with a fake server behind
-// loadNotifications that, like AppContext, hides a delete still waiting.
+// The panel on top of real list state, with a fake server behind loadNotifications.
 function renderPanel(initial, { page = false, overrides = {} } = {}) {
   const server = { rows: initial.map((n) => ({ ...n })) };
   const app = {};
   const loadNotifications = jest.fn(async () => {
     if (server.offline) return;
-    const data = withoutPendingClear(server.rows.map((n) => ({ ...n })), 1);
+    const data = server.rows.map((n) => ({ ...n }));
     app.setNotifications(data);
     app.setUnreadCount(data.filter((n) => !n.read).length);
   });
@@ -169,11 +168,13 @@ function renderPanel(initial, { page = false, overrides = {} } = {}) {
   function Harness() {
     const [notifications, setNotifications] = useState(initial);
     const [unreadCount, setUnreadCount] = useState(initial.filter((n) => !n.read).length);
-    Object.assign(app, { notifications, unreadCount, setNotifications, setUnreadCount });
+    const [open, setOpen] = useState(true);
+    const [me, setMe] = useState({ id: 1, display_name: 'Demo A' });
+    Object.assign(app, { notifications, unreadCount, setNotifications, setUnreadCount, setOpen, setMe });
     setMockAppState(buildMockAppState({
       messages: buildTestMessages({}, page ? 'en' : 'de'),
       lang: page ? 'en' : 'de',
-      me: { id: 1, display_name: 'Dennis' },
+      me,
       notifications,
       setNotifications,
       unreadCount,
@@ -181,7 +182,7 @@ function renderPanel(initial, { page = false, overrides = {} } = {}) {
       loadNotifications,
       ...overrides,
     }));
-    return page ? <NotificationCenter /> : <NotificationCenter onClose={onClose} />;
+    return <UndoProvider>{open && <NotificationCenter onClose={page ? undefined : onClose} />}</UndoProvider>;
   }
 
   const result = render(<Harness />);
@@ -204,8 +205,6 @@ describe('NotificationCenter panel actions', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
-    resetPendingClearForTests();
-    setPendingClearUser(1);
     toastIds = 0;
     mockToastSuccess.mockImplementation(() => { toastIds += 1; return toastIds; });
     api.apiMarkAllNotificationsRead.mockResolvedValue({ ok: true });
@@ -213,7 +212,6 @@ describe('NotificationCenter panel actions', () => {
   });
 
   afterEach(() => {
-    resetPendingClearForTests();
     jest.useRealTimers();
   });
 
@@ -259,7 +257,7 @@ describe('NotificationCenter panel actions', () => {
   });
 
   it('deletes all only after the undo window, up to the newest shown notification', async () => {
-    const { app, loadNotifications } = renderPanel([notif(9, { title: 'Chloe Geburtstag' }), notif(4, { read: true }), notif(2)]);
+    const { loadNotifications } = renderPanel([notif(9, { title: 'Chloe Geburtstag' }), notif(4, { read: true }), notif(2)]);
     await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
@@ -269,8 +267,7 @@ describe('NotificationCenter panel actions', () => {
     expect(screen.getByText('Keine Benachrichtigungen')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Alle löschen' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Schließen' })).toHaveFocus();
-    expect(mockToastSuccess).toHaveBeenCalledWith('Benachrichtigungen gelöscht', expect.objectContaining({ label: 'Rückgängig' }));
-    expect(app.unreadCount).toBe(0);
+    expect(mockToastSuccess).toHaveBeenCalledWith('Benachrichtigungen gelöscht', expect.objectContaining({ label: 'Rückgängig' }), 'notifications');
     expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
 
     loadNotifications.mockClear();
@@ -300,11 +297,11 @@ describe('NotificationCenter panel actions', () => {
   });
 
   it('keeps the Undo working after the panel closes and sends only when the window is over', async () => {
-    const { unmount } = renderPanel([notif(5), notif(3)]);
+    const { app } = renderPanel([notif(5), notif(3)]);
     await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
-    await act(async () => { unmount(); });
+    await act(async () => { app.setOpen(false); });
     expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
     expect(mockToastDismiss).not.toHaveBeenCalled();
 
@@ -315,11 +312,11 @@ describe('NotificationCenter panel actions', () => {
   });
 
   it('can be undone after the panel closed', async () => {
-    const { unmount } = renderPanel([notif(5)]);
+    const { app } = renderPanel([notif(5)]);
     await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
-    await act(async () => { unmount(); });
+    await act(async () => { app.setOpen(false); });
     await act(async () => { undoOf(0)(); });
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
 
@@ -364,7 +361,7 @@ describe('NotificationCenter panel actions', () => {
   });
 
   it('counts unread again from the server after Undo, so "mark all read" in between holds', async () => {
-    const { app, server } = renderPanel([notif(2), notif(1)]);
+    const { app, server, loadNotifications } = renderPanel([notif(2), notif(1)]);
     await act(async () => {});
     api.apiMarkAllNotificationsRead.mockImplementation(async () => {
       server.rows = server.rows.map((n) => ({ ...n, read: true }));
@@ -372,14 +369,34 @@ describe('NotificationCenter panel actions', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
-    expect(app.unreadCount).toBe(0);
     // Another tab or device marks everything read meanwhile.
     await api.apiMarkAllNotificationsRead();
+    await act(async () => { await loadNotifications(); });
+    expect(screen.getByText('Keine Benachrichtigungen')).toBeVisible();
     await act(async () => { undoOf(0)(); });
 
     expect(app.notifications.map((n) => n.id)).toEqual([2, 1]);
     expect(app.notifications.every((n) => n.read)).toBe(true);
     expect(app.unreadCount).toBe(0);
+  });
+
+  it.each([['Alle löschen', 0], ['Benachrichtigung löschen', 1]])('"%s" lowers the badge for good, also when the reload fails', async (name, left) => {
+    const { app, server } = renderPanel([notif(9, { title: 'Zahnarzt' }), notif(4, { read: true }), notif(2)]);
+    await act(async () => {});
+
+    fireEvent.click(screen.getAllByRole('button', { name })[0]);
+    server.offline = true;
+    await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
+    expect(app.unreadCount).toBe(left);
+  });
+
+  it('counts every notification when "Delete all" follows a single deletion', async () => {
+    renderPanel([notif(9, { title: 'Zahnarzt' }), notif(4), notif(2)]);
+    await act(async () => {});
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Benachrichtigung löschen' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
+    expect(mockToastSuccess.mock.calls.at(-1)[0]).toMatch(/^3 /);
   });
 
   it('shows everything again when the delete fails, also without reaching the server', async () => {
@@ -388,7 +405,6 @@ describe('NotificationCenter panel actions', () => {
     await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
-    expect(app.unreadCount).toBe(0);
     server.offline = true;
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
 
@@ -408,12 +424,13 @@ describe('NotificationCenter panel actions', () => {
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
     expect(api.apiDeleteAllNotifications).toHaveBeenCalled();
     // Ben signs in while Anna's request is still on its way, then it fails.
-    setPendingClearUser(2);
+    await act(async () => { app.setMe({ id: 2 }); app.setNotifications([]); app.setUnreadCount(0); });
     server.offline = true;
     await act(async () => { answer({ ok: false, data: {} }); });
 
-    expect(mockToastError).not.toHaveBeenCalled();
-    expect(app.notifications.map((n) => n.id)).toEqual([]);
+    // Told neutrally: nothing of Anna's reaches Ben.
+    expect(mockToastError.mock.calls).toEqual([['Eine Änderung von vor dem Wechsel wurde nicht gespeichert.', null, 'change_lost']]);
+    expect(app.notifications).toEqual([]);
     expect(app.unreadCount).toBe(0);
   });
 
@@ -458,25 +475,39 @@ describe('NotificationCenter panel actions', () => {
   });
 
   it('drops a waiting delete without sending it when another account takes over', async () => {
-    renderPanel([notif(4, { title: 'Annas' })]);
+    const { app } = renderPanel([notif(4, { title: 'Annas' })]);
     await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle löschen' }));
-    // Signed out, and Ben signs in within the undo window.
-    setPendingClearUser(null);
-    setPendingClearUser(2);
+    // The session ended, and Ben signs in within the undo window.
+    await act(async () => { app.setMe(null); });
+    await act(async () => { app.setMe({ id: 2 }); });
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
 
     expect(api.apiDeleteAllNotifications).not.toHaveBeenCalled();
     expect(mockToastDismiss).toHaveBeenCalledWith(1);
     // Ben's list is never filtered by Anna's cutoff.
-    expect(withoutPendingClear([notif(4)], 2).map((n) => n.id)).toEqual([4]);
+    expect(screen.getByText('Annas')).toBeVisible();
+  });
+
+  it('deletes a single notification after its undo window', async () => {
+    renderPanel([notif(1, { title: 'Zahnarzt' }), notif(2, { title: 'Einkauf' })]);
+    await act(async () => {});
+    const remove = () => fireEvent.click(screen.getAllByRole('button', { name: buildTestMessages({}, 'de')['aria.delete_notification'] })[0]);
+    remove();
+    expect(screen.queryByText('Zahnarzt')).not.toBeInTheDocument();
+    expect(screen.getByText('Einkauf')).toBeVisible();
+    await act(async () => { undoOf(0)(); });
+    expect(screen.getByText('Zahnarzt')).toBeVisible();
+    remove();
+    await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
+    expect(api.apiDeleteNotification.mock.calls).toEqual([[1]]);
   });
 
   it('leaves out reminders whose moment has passed', async () => {
     const past = new Date(Date.now() - 60000).toISOString().replace('Z', '');
     const future = new Date(Date.now() + 3600000).toISOString().replace('Z', '');
-    renderWithMockApp(<NotificationCenter onClose={jest.fn()} />, {
+    renderWithMockApp(<UndoProvider><NotificationCenter onClose={jest.fn()} /></UndoProvider>, {
       messages: buildTestMessages({}, 'de'),
       notifications: [
         notif(1, { title: 'Startet bald', expires_at: future }),

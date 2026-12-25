@@ -98,6 +98,7 @@ button.ui-date-label:hover {
   display: none;
 }
 .ui-count-badge {
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1052,8 +1053,6 @@ button.ui-date-label:hover {
     max-width: none;
   }
   .tribu-calendar-dialog[open] {
-    display: flex;
-    flex-direction: column;
     position: fixed;
     inset: auto 0
       max(
@@ -1070,23 +1069,15 @@ button.ui-date-label:hover {
     height: min(90dvh, calc(var(--ui-viewport-height, 100dvh) - 12px));
     max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
     border-radius: 20px 20px 0 0;
-    overflow: hidden;
   }
   .tribu-calendar-dialog.tc-edit-scope[open] {
     height: auto;
   }
-  .tribu-calendar-dialog .tc-modal-header {
-    flex: none;
-  }
   .tribu-calendar-dialog .tc-modal-body {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    min-height: 0;
     padding: 18px 16px;
     flex: 1;
   }
   .tribu-calendar-dialog .tc-modal-actions {
-    flex: none;
     margin: 0;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: var(--surface);

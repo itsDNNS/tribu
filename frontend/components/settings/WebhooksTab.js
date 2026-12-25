@@ -4,6 +4,7 @@ import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
+import { ConfirmDelete } from '../ConfirmDialog';
 
 const WEBHOOK_EVENTS = [
   ['calendar.event.created', 'webhooks_event_calendar_event_created'],
@@ -33,6 +34,7 @@ export default function WebhooksTab() {
   const [webhooks, setWebhooks] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(null);
 
   const loadWebhooks = useCallback(async () => {
     if (!familyId) return;
@@ -85,12 +87,12 @@ export default function WebhooksTab() {
     if (res.ok) await loadWebhooks();
   }
 
-  async function handleDelete(endpoint) {
-    const res = await api.apiDeleteWebhook(endpoint.id);
-    if (res.ok) {
-      toastSuccess(msg('toast.webhook_deleted', 'Webhook deleted'));
-      await loadWebhooks();
-    }
+  async function handleDelete() {
+    const res = await api.apiDeleteWebhook(deleting.id).catch(() => ({ ok: false }));
+    setDeleting(null);
+    if (!res.ok) return toastError(t(messages, 'toast.delete_failed').replace('{name}', () => deleting.name));
+    toastSuccess(msg('toast.webhook_deleted', 'Webhook deleted'));
+    await loadWebhooks();
   }
 
   async function handleTest(endpoint) {
@@ -107,6 +109,7 @@ export default function WebhooksTab() {
 
   return (
     <div className="settings-grid">
+      {deleting && <ConfirmDelete name={deleting.name} onConfirm={handleDelete} onCancel={() => setDeleting(null)} messages={messages} />}
       <div className="settings-section">
         <div className="settings-section-title"><PlugZap size={16} /> {msg('automation_webhooks', 'Automation Webhooks')}</div>
         <p className="settings-help">{msg('webhooks_help', 'Send Tribu events to Home Assistant, Node-RED, ntfy, Gotify or other automation platforms. URLs and secret values are not shown in full in the interface.')}</p>
@@ -206,7 +209,7 @@ export default function WebhooksTab() {
                     {endpoint.active ? msg('webhooks_disable', 'Disable') : msg('webhooks_enable', 'Enable')}
                   </button>
                   <button className="btn-sm" onClick={() => handleTest(endpoint)}>{msg('webhooks_send_test', 'Send test')}</button>
-                  <button className="btn-ghost" aria-label={msg('webhooks_delete_aria', 'Delete {name}').replace('{name}', endpoint.name)} onClick={() => handleDelete(endpoint)}>
+                  <button className="btn-ghost" aria-label={msg('webhooks_delete_aria', 'Delete {name}').replace('{name}', endpoint.name)} onClick={() => setDeleting(endpoint)}>
                     <Trash2 size={16} />
                   </button>
                 </div>

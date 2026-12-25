@@ -125,7 +125,7 @@ test('check, Undo, complete, recent reuse and long press', async ({
   await page.waitForTimeout(900);
   await page.mouse.up();
   await expect(page.getByRole('dialog', {
-    name: 'Das richtige Lieblingsding.'
+    name: 'Artikel bearbeiten'
   })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(apple).not.toBeChecked();

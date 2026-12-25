@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, BellOff, CalendarClock, CalendarDays, CheckSquare, Cake, Trash2, CheckCheck, Utensils, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useUndo, useWithoutDeleted } from '../contexts/UndoContext';
 import { t, tc } from '../lib/i18n';
 import * as api from '../lib/api';
 import { parseServerInstant, serverTimeAgo } from '../lib/helpers';
 import { notificationLinkView } from '../lib/notificationLinks';
-import { setPendingClearToast, startPendingClear, undoPendingClear } from '../lib/notificationClear';
 import { isNotificationExpired } from '../lib/notificationExpiry';
 import { eventReminderTarget, reminderMuteToastKey, setReminderMute } from '../lib/reminderMute';
 
@@ -60,20 +60,12 @@ export function renderNotificationBody(notif, messages) {
 
 export { isNotificationExpired };
 
-// Newest first, as the server lists them; ids only ever grow.
-function mergeById(current, restored) {
-  const known = new Set(current.map((n) => n.id));
-  return [...current, ...restored.filter((n) => !known.has(n.id))].sort((a, b) => b.id - a.id);
-}
-
 export default function NotificationCenter({ onClose } = {}) {
   const { messages, lang, me, notifications, setNotifications, setUnreadCount, loadNotifications, setActiveView, setPendingEventLink, isAdmin, isChild, demoMode } = useApp();
-  const { success: toastSuccess, error: toastError, dismiss: dismissToast } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const { defer } = useUndo();
   const closeBtnRef = useRef(null);
   const headingRef = useRef(null);
-  // The list as it is now, for callbacks that run after the delete request.
-  const notificationsRef = useRef(notifications);
-  notificationsRef.current = notifications;
 
   // "Don't remind me" on event reminders: the notification whose choice
   // (this occurrence or all) is open, those muted here, and the elements
@@ -91,7 +83,7 @@ export default function NotificationCenter({ onClose } = {}) {
   }, [muted]);
 
   const now = Date.now();
-  const shown = notifications.filter((n) => !isNotificationExpired(n, now));
+  const shown = useWithoutDeleted('notification', notifications).filter((n) => !isNotificationExpired(n, now));
   const hasUnreadShown = shown.some((n) => !n.read);
 
   useEffect(() => {
@@ -120,57 +112,50 @@ export default function NotificationCenter({ onClose } = {}) {
     }
   }
 
-  // The delete waits for the undo window in lib/notificationClear, outside
-  // this panel, so closing the panel keeps the Undo in its toast working.
+  // Deletions wait for the undo window in contexts/UndoContext.js, so closing
+  // the panel or switching apps keeps the Undo in their toast working.
+  function removeLater(entry) {
+    const gone = shown.filter(entry.covers);
+    defer({
+      type: 'notification',
+      group: 'notifications',
+      value: 'deleted',
+      hold: true,
+      countKey: 'toast.deleted_count',
+      count: gone.length,
+      apply: () => {
+        setNotifications((prev) => prev.filter((n) => !entry.covers(n)));
+        setUnreadCount((c) => Math.max(0, c - gone.filter((n) => !n.read).length));
+      },
+      // Server truth afterwards: what is left and how much of it is unread.
+      reload: loadNotifications,
+      ...entry,
+    });
+  }
+
   function handleDeleteAll() {
     if (shown.length === 0) return;
     const upToId = Math.max(...shown.map((n) => n.id));
-    const removed = notifications.filter((n) => n.id <= upToId);
-    const unread = removed.filter((n) => !n.read).length;
-    const token = startPendingClear({
-      userId: me?.id ?? null,
-      upToId,
-      removed,
-      dismissToast,
-      // Server truth afterwards: what is left and how much of it is unread.
-      onCommitted: () => loadNotifications(),
-      onFailed: (failed) => {
-        toastError(t(messages, 'toast.error'));
-        // Nothing was deleted: put the rows back here, then compare with the
-        // server if it can be reached. Rows a reload already brought back are
-        // in the count already, so only the missing ones add to it.
-        const present = new Set(notificationsRef.current.map((n) => n.id));
-        const missingUnread = failed.removed.filter((n) => !n.read && !present.has(n.id)).length;
-        setNotifications((prev) => mergeById(prev, failed.removed));
-        if (missingUnread) setUnreadCount((c) => c + missingUnread);
-        loadNotifications();
-      },
+    removeLater({
+      id: `up-to-${upToId}`,
+      covers: (n) => n.id <= upToId,
+      name: t(messages, 'notifications'),
+      message: t(messages, 'notifications_deleted_all'),
+      send: ({ keepalive = false } = {}) => api.apiDeleteAllNotifications(upToId, { keepalive, userId: me?.id ?? null }),
     });
-    setNotifications((prev) => prev.filter((n) => n.id > upToId));
-    setUnreadCount((c) => Math.max(0, c - unread));
-    const toastId = toastSuccess(t(messages, 'notifications_deleted_all'), {
-      label: t(messages, 'module.shopping.undo'),
-      onClick: () => {
-        const cancelled = undoPendingClear(token);
-        if (!cancelled) return;
-        setNotifications((prev) => mergeById(prev, cancelled.removed));
-        // Reloaded rather than restored from a snapshot, so the badge stays
-        // right when "Mark all read" ran in the meantime.
-        loadNotifications();
-      },
-    });
-    setPendingClearToast(token, toastId);
     // The pressed button goes away with the list; keep focus in the panel.
     (closeBtnRef.current || headingRef.current)?.focus();
   }
 
-  async function handleDelete(id) {
-    const notif = notifications.find((n) => n.id === id);
-    const { ok } = await api.apiDeleteNotification(id);
-    if (ok) {
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-      if (notif && !notif.read) setUnreadCount((c) => Math.max(0, c - 1));
-    }
+  function handleDelete(notif) {
+    const name = renderNotificationTitle(notif, messages);
+    removeLater({
+      id: notif.id,
+      covers: (n) => n.id === notif.id,
+      name,
+      message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => name),
+      send: (...options) => api.apiDeleteNotification(notif.id, ...options),
+    });
   }
 
   function markMuted(id, value) {
@@ -362,7 +347,7 @@ export default function NotificationCenter({ onClose } = {}) {
         </div>
       )}
 
-      <div className="stagger notif-list">
+      <div className="notif-list">
         {shown.length === 0 && (
           <div className="notif-empty">
             <Bell size={32} className="notif-empty-icon" />
@@ -379,7 +364,7 @@ export default function NotificationCenter({ onClose } = {}) {
               return (
                 <div
                   key={notif.id}
-                  className={`notif-item${notif.read ? ' notif-item-read' : ' notif-item-unread'}`}
+                  className={`notif-item${notif.read ? ' notif-item-read' : ''}`}
                   onClick={() => handleClick(notif)}
                   role="button"
                   tabIndex={0}
@@ -407,7 +392,7 @@ export default function NotificationCenter({ onClose } = {}) {
                   <button
                     type="button"
                     className="btn-ghost notif-delete"
-                    onClick={(e) => { e.stopPropagation(); handleDelete(notif.id); }}
+                    onClick={(e) => { e.stopPropagation(); handleDelete(notif); }}
                     aria-label={t(messages, 'aria.delete_notification')}
                   >
                     <Trash2 size={14} />

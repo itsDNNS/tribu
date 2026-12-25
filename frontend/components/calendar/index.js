@@ -36,6 +36,7 @@ import PersonFilter from '../PersonFilter';
 import BottomSheet from '../responsive/BottomSheet';
 import { weekStartIndex } from '../../lib/dates';
 import CalendarDialog from './CalendarDialog';
+import { requestClose } from '../ModalDialog';
 import EventEditor from './EventEditor';
 import { calendarEventStyle } from '../../lib/calendar-colors';
 import EventDetails, { calendarDateKey as dateKey, isReadonlyEvent as readonly } from './EventDetails';
@@ -321,6 +322,7 @@ export default function CalendarView(props) {
   };
   const eventButton = (event) => {
     const category = getCalendarEventIcon(event.icon, messages);
+    const when = event.all_day ? t(messages, 'all_day') : time(event.starts_at);
     return (
       <button
         type="button"
@@ -328,14 +330,12 @@ export default function CalendarView(props) {
         className="tc-calendar-event"
         style={calendarEventStyle(event, members)}
         onClick={() => setModal({ kind: 'event', event })}
-        title={`${event.title} · ${time(event.starts_at)}`}
+        title={`${event.title} · ${when}`}
       >
         {event._isBirthday ? (
           <Cake size={11} aria-label={t(messages, 'upcoming_birthdays_4w')} />
         ) : (
-          <b>
-            {event.all_day ? t(messages, 'all_day') : time(event.starts_at)}
-          </b>
+          <><b>{when}</b>{' '}</>
         )}
         {category && <span aria-label={category.label}>{category.emoji} </span>}
         {event.title}
@@ -739,6 +739,7 @@ export default function CalendarView(props) {
       {modal?.kind === 'date' && (
         <CalendarDialog
           title={plannerText(messages, 'choose_date')}
+          guardInput={false}
           messages={messages}
           onClose={close}
           actions={
@@ -831,7 +832,7 @@ export default function CalendarView(props) {
         </CalendarDialog>
       )}
       {modal?.kind === 'options' && (
-        <BottomSheet title={selectedEvent.title} messages={messages} onClose={close} className="task-actions-sheet">
+        <BottomSheet title={selectedEvent.title} messages={messages} onClose={close} className="task-actions-sheet" anchored>
           <div className="task-actions-list">
             {!readonly(selectedEvent) && (
               <button type="button" className="task-action" onClick={() => edit(selectedEvent)}>
@@ -852,7 +853,8 @@ export default function CalendarView(props) {
       )}
       {modal?.kind === 'event' && (
         <CalendarDialog
-          title={copy('moment')}
+          title={t(messages, 'module.dashboard.quick_event')}
+          guardInput={false}
           messages={messages}
           onClose={close}
           actions={
@@ -875,7 +877,7 @@ export default function CalendarView(props) {
                   {copy('edit')}
                 </button>
               ) : (
-                <button className="tc-btn" onClick={close}>
+                <button type="button" className="tc-btn" onClick={requestClose}>
                   {t(messages, 'close')}
                 </button>
               )}

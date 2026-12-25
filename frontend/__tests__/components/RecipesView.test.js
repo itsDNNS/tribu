@@ -1,6 +1,7 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as renderBare, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import RecipesView from '../../components/RecipesView';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { buildMessages } from '../../lib/i18n';
 
 jest.mock('../../contexts/ToastContext', () => ({
@@ -60,6 +61,8 @@ const recipe = {
   created_at: '2099-01-01T00:00:00',
   updated_at: '2099-01-01T00:00:00',
 };
+
+const render = (ui) => renderBare(ui, { wrapper: UndoProvider });
 
 describe('RecipesView', () => {
   beforeEach(() => {

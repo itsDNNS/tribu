@@ -50,7 +50,7 @@ function FeedAssignEditor({ event, members, messages, onAssigned }) {
     }
   };
   return (
-    <div className="tc-assign-editor">
+    <div className="tc-assign-editor" data-unsaved={dirty || undefined}>
       <div role="group" aria-label={t(messages, "module.calendar.assign_to")}>
         <AssignChips members={members} assignedTo={draft} setAssignedTo={setDraft} messages={messages} disabled={busy} />
       </div>

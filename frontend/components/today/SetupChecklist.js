@@ -28,19 +28,18 @@ const MANUAL = new Set(['phone_sync', 'backup_guidance']);
 // The first-week setup steps: from the backend, or worked out from what the
 // family already has when the backend has none.
 export function useSetupChecklist({ familyId, demoMode, isChild, isAdmin, members, events, tasks, shoppingLists, messages, setActiveView }) {
-  const [checklist, setChecklist] = useState(null);
+  // undefined until the backend has answered: a guess from lists still loading would come and go.
+  const [checklist, setChecklist] = useState();
 
   useEffect(() => {
     let cancelled = false;
-    if (!familyId || demoMode || isChild) {
-      setChecklist(null);
-      return () => { cancelled = true; };
+    const local = !familyId || demoMode || isChild;
+    setChecklist(local ? null : undefined);
+    if (!local) {
+      apiGetSetupChecklist(familyId).catch(() => null).then((res) => {
+        if (!cancelled) setChecklist(res?.ok ? res.data : null);
+      });
     }
-    apiGetSetupChecklist(familyId).then((res) => {
-      if (!cancelled && res?.ok) setChecklist(res.data);
-    }).catch(() => {
-      if (!cancelled) setChecklist(null);
-    });
     return () => { cancelled = true; };
   }, [familyId, demoMode, isChild]);
 
@@ -89,7 +88,7 @@ export function useSetupChecklist({ familyId, demoMode, isChild, isAdmin, member
   const steps = remote.length > 0 ? remote : fallback;
   const completed = checklist?.completed_count ?? steps.filter((item) => item.done).length;
   const total = checklist?.total_count ?? steps.length;
-  const show = !isChild && steps.length > 0
+  const show = !isChild && checklist !== undefined && steps.length > 0
     && (checklist?.show_on_dashboard ?? (!checklist?.dismissed && completed < total));
   return { steps, completed, total, show, dismiss };
 }

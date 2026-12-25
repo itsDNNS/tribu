@@ -188,7 +188,6 @@
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-calendar-event b {
   font-weight: 500;
-  margin-right: 4px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-calendar-more {
   font-size: 10px;
@@ -254,6 +253,7 @@
   padding: 20px 5px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-header {
+  flex: none;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -267,12 +267,15 @@
   line-height: 1.35;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-header > .tc-icon {
-  margin-left: auto;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px auto;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-body {
   padding: 23px 25px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-actions {
   display: flex;
@@ -282,9 +285,7 @@
   padding: 16px 25px;
   border-top: 1px solid var(--tc-line);
   background: var(--tc-soft);
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+  flex: none;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-actions .left {
   margin-right: auto;
@@ -563,7 +564,12 @@
   width: 510px;
   max-width: calc(100vw - 30px);
   max-height: 90dvh;
-  overflow: auto;
+  overflow: hidden;
+}
+/* The form scrolls between title and actions, so no field ends up behind them. */
+.tribu-calendar-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 .tribu-calendar-dialog::backdrop {
   background: rgba(43, 31, 49, 0.28);

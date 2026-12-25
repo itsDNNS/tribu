@@ -12,6 +12,7 @@ import {
   apiUpdateSchoolTimetable,
 } from '../lib/api';
 import { t } from '../lib/i18n';
+import { ConfirmDelete } from './ConfirmDialog';
 
 const WEEKDAYS = [
   { value: 1, shortKey: 'module.school_timetables.weekday.monday.short', fullKey: 'module.school_timetables.weekday.monday.full' },
@@ -246,6 +247,7 @@ export default function SchoolTimetablesView() {
   const [selectedId, setSelectedId] = useState(null);
   const [form, setForm] = useState(() => emptyForm(familyId));
   const [status, setStatus] = useState('');
+  const [deleting, setDeleting] = useState(null);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -431,9 +433,10 @@ export default function SchoolTimetablesView() {
 
   async function remove() {
     if (!selectedId) return;
-    const result = await apiDeleteSchoolTimetable(selectedId);
+    const result = await apiDeleteSchoolTimetable(selectedId).catch(() => ({ ok: false }));
+    setDeleting(null);
     if (!result.ok) {
-      setStatus(result.data?.detail || msg('module.school_timetables.delete_failed'));
+      setStatus(msg('module.school_timetables.delete_failed'));
       return;
     }
     setCreating(false);
@@ -787,13 +790,14 @@ export default function SchoolTimetablesView() {
                 <Save size={16} aria-hidden="true" /> {t(messages, 'module.school_timetables.save')}
               </button>
               {selectedId && (
-                <button type="button" className="btn-danger" onClick={remove}>
+                <button type="button" className="btn-danger" onClick={() => setDeleting(form)}>
                   <Trash2 size={16} aria-hidden="true" /> {t(messages, 'module.school_timetables.delete')}
                 </button>
               )}
             </div>
           </div>
       )}
+      {deleting && <ConfirmDelete name={deleting.name} onConfirm={remove} onCancel={() => setDeleting(null)} messages={messages} />}
     </div>
   );
 }
