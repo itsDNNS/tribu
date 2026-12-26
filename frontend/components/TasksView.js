@@ -125,14 +125,16 @@ export default function TasksView({ createRequest, onCreateHandled }) {
       )}
 
       <div className="tasks-filters">
-        <PersonFilter
-          members={members}
-          value={tk.assigneeFilter}
-          onChange={tk.setAssigneeFilter}
-          label={t(messages, 'module.tasks.filter_assignee')}
-          messages={messages}
-          compact={isMobile}
-        />
+        {!isChild && (
+          <PersonFilter
+            members={members}
+            value={tk.assigneeFilter}
+            onChange={tk.setAssigneeFilter}
+            label={t(messages, 'module.tasks.filter_assignee')}
+            messages={messages}
+            compact={isMobile}
+          />
+        )}
         <button
           type="button"
           className={`person-filter-chip tasks-priority-chip${tk.highPriorityOnly ? ' active' : ''}`}

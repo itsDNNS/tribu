@@ -3765,9 +3765,13 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 }
 .school-period-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) 110px 110px 110px 40px;
+  grid-template-columns: minmax(0, 1.4fr) 110px 136px 136px 40px;
   gap: 8px;
   align-items: center;
+}
+.school-period-time {
+  padding-inline: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .school-period-row--break .school-period-label {
   color: var(--warning);
@@ -3986,20 +3990,35 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
     flex-direction: column;
     gap: 8px;
   }
+  .school-periods { padding: 10px; gap: 10px; }
   .school-period-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
-  .school-period-row .form-input { width: 100%; min-width: 0; padding-inline: 10px; }
-  .school-period-label { grid-column: 1 / -1; }
-  .school-period-remove {
-    grid-column: 1 / -1;
-    width: 100%;
+  .school-period-row + .school-period-row {
+    padding-top: 10px;
+    border-top: 1px solid var(--glass-border);
   }
+  .school-period-row .form-input { width: auto; min-width: 0; padding-inline: 8px; }
+  .school-period-label { flex: 1 1 56px; }
+  .school-period-kind { flex: 1.4 1 100px; }
+  .school-period-remove { flex: 0 0 44px; height: 44px; }
+  .school-period-time {
+    order: 1;
+    flex: 1 1 calc(50% - 3px);
+    font-size: 0.875rem;
+  }
+  .school-period-time::-webkit-calendar-picker-indicator { margin-left: 0; padding: 0; }
   .school-action-bar > * {
     flex: 1 1 100%;
     justify-content: center;
   }
+}
+@media (max-width: 360px) {
+  .school-editor-card { padding: 10px; }
+  .school-periods { padding: 8px; }
+  .school-period-time { font-size: 0.8125rem; }
 }
 
 
