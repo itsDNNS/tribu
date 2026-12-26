@@ -4,6 +4,7 @@ import {
   Settings2, Star, Target, Trash2, Users, X,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useRewards } from '../hooks/useRewards';
 import { CurrencyIcon } from '../lib/currency-icons';
 import { localeForLang } from '../lib/dates';
@@ -516,6 +517,12 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
     .map((txn) => txn.source_reward_id));
   const [presetName, setPresetName] = useState('');
   const [presetAmount, setPresetAmount] = useState(0);
+  const [saving, savePreset] = useSubmitLock(async () => {
+    if (presetName.trim() && await rw.createRule(presetName.trim(), presetAmount)) {
+      setPresetName('');
+      setPresetAmount(0);
+    }
+  });
 
   return (
     <div className="rewards-wishes">
@@ -620,17 +627,10 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
               </li>
             ))}
           </ul>
-          <form
-            className="rewards-preset-form"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!presetName.trim()) return;
-              if (await rw.createRule(presetName.trim(), presetAmount)) { setPresetName(''); setPresetAmount(0); }
-            }}
-          >
+          <form className="rewards-preset-form" onSubmit={(e) => { e.preventDefault(); savePreset(); }}>
             <input
               className="form-input"
-              value={presetName}
+              value={presetName} readOnly={saving}
               onChange={(e) => setPresetName(e.target.value)}
               placeholder={t(messages, 'module.rewards.preset_placeholder')}
               aria-label={t(messages, 'module.rewards.preset_name')}
@@ -642,12 +642,12 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
                 type="number"
                 min={0}
                 max={20}
-                value={presetAmount}
+                value={presetAmount} readOnly={saving}
                 onChange={(e) => setPresetAmount(Math.max(0, Math.min(20, parseInt(e.target.value, 10) || 0)))}
                 aria-label={starsName}
               />
             </label>
-            <button type="submit" className="btn-secondary" disabled={!presetName.trim()}>
+            <button type="submit" className="btn-secondary" disabled={saving || !presetName.trim()}>
               <Plus size={15} aria-hidden="true" /> {t(messages, 'module.rewards.preset_add')}
             </button>
           </form>

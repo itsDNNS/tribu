@@ -853,11 +853,11 @@ export function apiSetMemberBirthdate(familyId, userId, dateOfBirth) {
 
 export function apiGetRewardCurrency(familyId) { return request(`/rewards/currency?family_id=${familyId}`); }
 export function apiGetEarningRules(familyId) { return request(`/rewards/rules?family_id=${familyId}`); }
-export function apiCreateEarningRule(payload) { return post('/rewards/rules', payload); }
+export function apiCreateEarningRule(payload) { return post('/rewards/rules', payload).catch(formFailure); }
 export function apiDeleteEarningRule(id, options) { return del(`/rewards/rules/${id}`, null, options); }
 export function apiGetRewardCatalog(familyId) { return request(`/rewards/catalog?family_id=${familyId}`); }
 export function apiCreateReward(payload) { return post('/rewards/catalog', payload).catch(formFailure); }
-export function apiDeleteReward(id) { return del(`/rewards/catalog/${id}`); }
+export function apiDeleteReward(id) { return del(`/rewards/catalog/${id}`).catch(formFailure); }
 export function apiGetRewardTransactions(familyId, userId, limit = 50, offset = 0) {
   let url = `/rewards/transactions?family_id=${familyId}&limit=${limit}&offset=${offset}`;
   if (userId) url += `&user_id=${userId}`;
@@ -868,7 +868,7 @@ export function apiRedeemReward(payload) { return post('/rewards/transactions/re
 export function apiConfirmTransaction(id) { return patch(`/rewards/transactions/${id}/confirm`, {}); }
 export function apiRejectTransaction(id, options) { return patch(`/rewards/transactions/${id}/reject`, {}, options); }
 export function apiGetRewardBalances(familyId) { return request(`/rewards/balances?family_id=${familyId}`); }
-export function apiUpdateRewardCurrency(id, payload) { return patch(`/rewards/currency/${id}`, payload); }
+export function apiUpdateRewardCurrency(id, payload) { return patch(`/rewards/currency/${id}`, payload).catch(formFailure); }
 export function apiUpdateReward(id, payload) { return patch(`/rewards/catalog/${id}`, payload).catch(formFailure); }
 export function apiSetRewardGoal(familyId, rewardId) {
   return request('/rewards/goal', {
@@ -877,7 +877,7 @@ export function apiSetRewardGoal(familyId, rewardId) {
     body: JSON.stringify({ family_id: familyId, reward_id: rewardId }),
   });
 }
-export function apiGiveToFamilyGoal(rewardId, familyId, amount) { return post(`/rewards/goals/${rewardId}/give`, { family_id: familyId, amount }); }
+export function apiGiveToFamilyGoal(rewardId, familyId, amount) { return post(`/rewards/goals/${rewardId}/give`, { family_id: familyId, amount }).catch(formFailure); }
 export function apiAchieveFamilyGoal(rewardId, familyId) { return post(`/rewards/goals/${rewardId}/achieve?family_id=${familyId}`, {}); }
 export function apiFulfillTransaction(id) { return patch(`/rewards/transactions/${id}/fulfill`, {}); }
 export function apiGetPraise(familyId, limit = 30) { return request(`/rewards/praise?family_id=${familyId}&limit=${limit}`); }
@@ -912,7 +912,7 @@ export function apiSetGiftBudget(payload) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  });
+  }).catch(formFailure);
 }
 
 export function apiPreviewGiftLink(familyId, url) {
@@ -928,7 +928,7 @@ export function apiUpdateGift(giftId, payload) {
 }
 
 export function apiDeleteGift(giftId) {
-  return del(`/gifts/${giftId}`);
+  return del(`/gifts/${giftId}`).catch(formFailure);
 }
 
 // Meal Plans

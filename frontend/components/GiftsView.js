@@ -25,7 +25,6 @@ export default function GiftsView() {
   const [tab, setTab] = useViewParam(viewParam, setViewParam, 'occasions');
   const [personKey, setPersonKey] = useState(null);
   const [dialog, setDialog] = useState(null);
-  const [confirm, setConfirm] = useState(null);
   const today = startOfToday();
   const meId = me?.user_id;
   const { isAdult } = gifts;
@@ -104,17 +103,7 @@ export default function GiftsView() {
   }, [focus]);
 
   // The question takes the place of the dialog it came from.
-  const askDelete = (gift) => {
-    setDialog(null);
-    setConfirm({
-      title: t(messages, gift.kind === 'wish' ? 'module.gifts.delete_wish_title' : 'module.gifts.delete_title'),
-      message: t(messages, 'module.gifts.delete_confirm').replace('{title}', gift.title),
-      action: async () => {
-        await gifts.remove(gift);
-        setConfirm(null);
-      },
-    });
-  };
+  const askDelete = (gift, draft) => setDialog({ type: 'delete', gift, draft });
 
   const ctx = {
     messages, locale, meId, isAdult, memberById, indexOf, gifts, giftsById: gifts.giftsById,
@@ -216,13 +205,13 @@ export default function GiftsView() {
           onClose={() => setDialog(null)}
         />
       )}
-      {confirm && (
+      {dialog?.type === 'delete' && (
         <ConfirmDialog
-          title={confirm.title}
-          message={confirm.message}
+          title={t(messages, dialog.gift.kind === 'wish' ? 'module.gifts.delete_wish_title' : 'module.gifts.delete_title')}
+          message={t(messages, 'module.gifts.delete_confirm').replace('{title}', () => dialog.gift.title)}
           confirmDanger
-          onConfirm={confirm.action}
-          onCancel={() => setConfirm(null)}
+          onConfirm={async () => { if (await gifts.remove(dialog.gift)) setDialog(null); }}
+          onCancel={() => setDialog(dialog.draft ? { type: 'gift', gift: dialog.gift, initial: dialog.draft } : null)}
           messages={messages}
         />
       )}
