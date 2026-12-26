@@ -22,10 +22,13 @@ test('a shopping check-off waits for the network', async ({ authedPage: page, ap
     const tile = page.getByRole('checkbox', { name: /^Offline apples,/ });
     await expect(tile).toHaveAttribute('aria-checked', 'false');
 
+    await page.setViewportSize({ width: 320, height: 568 });
     await page.context().setOffline(true);
     await tile.click();
     const basket = page.locator('.shop-done > summary');
     await expect(basket).toContainText('Waiting for network');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expect(page.locator('.shop-mobile-dock .shop-dock-more')).toBeInViewport({ ratio: 1 });
     await basket.click();
     await expect(tile).toHaveAttribute('aria-checked', 'true');
     await expect(tile).toContainText('Waiting for network');
