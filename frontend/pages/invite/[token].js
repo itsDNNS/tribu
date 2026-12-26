@@ -10,7 +10,7 @@ import { apiGetInviteInfo, apiRegisterWithInvite, apiGetOidcPublicConfig } from 
 export default function InvitePage() {
   const router = useRouter();
   const { token } = router.query;
-  const { messages, localeReady, setLoggedIn } = useApp();
+  const { messages, localeReady, setLoggedIn, lang, setLang } = useApp();
 
   const [loading, setLoading] = useState(true);
   const [info, setInfo] = useState(null);
@@ -60,6 +60,7 @@ export default function InvitePage() {
       password,
       display_name: displayName,
     });
+    if (ok) await setLang(lang, { save: true });
     setSubmitting(false);
     if (!ok) {
       const field = { email: 'invite-email', password: 'invite-password' }[errorField(data?.detail)];

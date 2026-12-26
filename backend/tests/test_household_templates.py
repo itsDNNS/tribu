@@ -144,23 +144,31 @@ def test_apply_custom_template_adds_tasks_and_shopping_without_overwriting_exist
     ]
 
 
-def test_apply_builtin_template_can_create_a_new_shopping_list():
+@pytest.mark.parametrize(("list_name", "expected_name"), [
+    ("School week supplies", "School week supplies"),
+    ("   ", "Vorlagen-Einkauf"),
+])
+def test_apply_builtin_template_can_create_a_new_shopping_list(list_name, expected_name):
     token, family_id = _seed_member(suffix="builtin")
 
+    assert client.put("/nav/ui-preferences", json={"language": "de"}, headers=auth(token)).status_code == 200
+    gallery = client.get(f"/household-templates?family_id={family_id}", headers=auth(token)).json()
+    school = next(t for t in gallery if t["id"] == "school-morning")
     applied = client.post(
         "/household-templates/builtin/school-morning/apply",
-        json={"family_id": family_id, "target_date": "2026-05-04", "shopping_list_name": "School week supplies"},
+        json={"family_id": family_id, "target_date": "2026-05-04", "shopping_list_name": list_name},
         headers=auth(token),
     )
     assert applied.status_code == 200, applied.json()
     body = applied.json()
     assert body["template_id"] == "school-morning"
+    assert body["tasks"][0]["title"] == school["task_items"][0]["title"] == "Schultasche packen"
     assert body["created_task_count"] >= 2
     assert body["shopping_list_id"] is not None
 
     lists = client.get(f"/shopping/lists?family_id={family_id}", headers=auth(token))
     assert lists.status_code == 200
-    assert [item["name"] for item in lists.json()] == ["School week supplies"]
+    assert [item["name"] for item in lists.json()] == [expected_name]
 
 
 def test_household_templates_are_family_scoped_adult_only_and_scope_checked():

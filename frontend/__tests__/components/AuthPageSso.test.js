@@ -19,11 +19,6 @@ jest.mock('../../contexts/AppContext', () => ({
   }),
 }));
 
-const mockToastError = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ error: mockToastError }),
-}));
-
 jest.mock('../../lib/i18n', () => ({
   t: (_m, key) => key,
 }));
@@ -39,21 +34,20 @@ jest.mock('../../lib/api', () => ({
   apiRegister: jest.fn(),
 }));
 
+import * as api from '../../lib/api';
 import AuthPage from '../../components/AuthPage';
 
 describe('AuthPage OIDC integration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    window.history.replaceState({}, '', '/');
-  });
-
-
-  it('shows the sign-in card beside a preview of a day, with one demo button', async () => {
-    const api = require('../../lib/api');
     api.apiGetOidcPublicConfig.mockResolvedValue({
       ok: true,
       data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
     });
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('shows the sign-in card beside a preview of a day, with one demo button', async () => {
 
     const { container } = render(<AuthPage />);
     await waitFor(() => expect(api.apiGetOidcPublicConfig).toHaveBeenCalled());
@@ -68,11 +62,6 @@ describe('AuthPage OIDC integration', () => {
   });
 
   it('shows and hides the password', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
-    });
     render(<AuthPage />);
     await waitFor(() => expect(api.apiGetOidcPublicConfig).toHaveBeenCalled());
 
@@ -85,11 +74,6 @@ describe('AuthPage OIDC integration', () => {
   });
 
   it('does not render the SSO button when public-config says not ready', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
-    });
     render(<AuthPage />);
     await waitFor(() => expect(api.apiGetOidcPublicConfig).toHaveBeenCalled());
     expect(screen.queryByTestId('sso-login-button')).not.toBeInTheDocument();
@@ -98,7 +82,6 @@ describe('AuthPage OIDC integration', () => {
   });
 
   it('renders the SSO button with the configured label when ready', async () => {
-    const api = require('../../lib/api');
     api.apiGetOidcPublicConfig.mockResolvedValue({
       ok: true,
       data: { enabled: true, ready: true, button_label: 'Sign in with Home', password_login_disabled: false },
@@ -110,7 +93,6 @@ describe('AuthPage OIDC integration', () => {
   });
 
   it('hides the tabs and password form when password_login_disabled', async () => {
-    const api = require('../../lib/api');
     api.apiGetOidcPublicConfig.mockResolvedValue({
       ok: true,
       data: { enabled: true, ready: true, button_label: 'Sign in', password_login_disabled: true },
@@ -123,27 +105,7 @@ describe('AuthPage OIDC integration', () => {
     expect(document.querySelector('input[type="password"]')).not.toBeInTheDocument();
   });
 
-  it('surfaces ?sso_error= as a toast and scrubs the query string', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
-    });
-    window.history.replaceState({}, '', '/?sso_error=state_mismatch');
-
-    render(<AuthPage />);
-
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('sso.error.state_mismatch'));
-    // URL should have the query string scrubbed
-    expect(window.location.search).toBe('');
-  });
-
-  it('preserves history.state when scrubbing ?sso_error', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
-    });
+  it('shows the error inline and preserves history.state when scrubbing ?sso_error', async () => {
     // Seed a non-empty history.state the way Next.js would on a client
     // navigation, then mount with the error tag present.
     const sentinel = { __N: true, idx: 7, tribuProbe: 'keep-me' };
@@ -151,14 +113,13 @@ describe('AuthPage OIDC integration', () => {
 
     render(<AuthPage />);
 
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('sso.error.state_mismatch'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('sso.error.state_mismatch');
     // scrubbed URL + preserved state
     expect(window.location.search).toBe('');
     expect(window.history.state).toEqual(sentinel);
   });
 
   it('leaves the password form visible when ready=false even if the server mistakenly sets password_login_disabled=true', async () => {
-    const api = require('../../lib/api');
     api.apiGetOidcPublicConfig.mockResolvedValue({
       ok: true,
       data: { enabled: true, ready: false, button_label: '', password_login_disabled: true },
@@ -175,15 +136,10 @@ describe('AuthPage OIDC integration', () => {
   });
 
   it('falls back to generic error message for unknown ?sso_error tags', async () => {
-    const api = require('../../lib/api');
-    api.apiGetOidcPublicConfig.mockResolvedValue({
-      ok: true,
-      data: { enabled: false, ready: false, button_label: '', password_login_disabled: false },
-    });
     window.history.replaceState({}, '', '/?sso_error=<script>alert(1)</script>');
 
     render(<AuthPage />);
 
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('sso.error.generic'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('sso.error.generic');
   });
 });

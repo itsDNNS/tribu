@@ -19,6 +19,7 @@ from app.core.errors import (
     error_detail,
 )
 from app.core.oidc_presets import PRESETS, list_presets
+from app.core.reminder_text import user_language
 from app.core.scopes import require_scope
 from app.core.utils import ensure_instance_admin, resolve_base_url
 from app.database import get_db
@@ -85,7 +86,7 @@ def get_presets(
     _scope=require_scope("admin:read"),
 ) -> list[OIDCPresetEntry]:
     ensure_instance_admin(db, user.id)
-    return [OIDCPresetEntry(**p) for p in list_presets()]
+    return [OIDCPresetEntry(**p) for p in list_presets(user_language(db, user.id))]
 
 
 @router.get(

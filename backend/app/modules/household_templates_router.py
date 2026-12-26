@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.activity import record_activity
 from app.core.deps import current_user, ensure_adult
 from app.core.errors import error_detail, SHOPPING_LIST_NOT_FOUND
+from app.core.reminder_text import user_language
 from app.core.scopes import require_scope
 from app.core.shopping_notifications import dispatch_shopping_destination_event
 from app.core.shopping_domain import ShoppingItemTransition, add_or_merge_shopping_item
@@ -27,49 +28,54 @@ from app.schemas import (
 
 router = APIRouter(prefix="/household-templates", tags=["household-templates"], responses={**AUTH_RESPONSES})
 
-BUILT_IN_TEMPLATES: dict[str, dict[str, Any]] = {
-    "school-morning": {
-        "id": "school-morning",
-        "name": "School morning routine",
-        "description": "A calm checklist for getting bags, lunch, and papers ready.",
-        "task_items": [
-            {"title": "Pack school bag", "description": "Homework, water bottle, and signed papers", "priority": "normal", "days_offset": 0},
-            {"title": "Prepare lunch boxes", "description": "Snacks and drinks ready before bedtime", "priority": "normal", "days_offset": 0},
-            {"title": "Check sports or music gear", "description": None, "priority": "low", "days_offset": 0},
-        ],
-        "shopping_items": [
-            {"name": "Lunch snacks", "spec": None, "category": "School"},
-            {"name": "Juice boxes", "spec": "1 pack", "category": "School"},
-        ],
-    },
-    "weekly-cleaning": {
-        "id": "weekly-cleaning",
-        "name": "Weekly cleaning plan",
-        "description": "Split the regular household reset into manageable tasks.",
-        "task_items": [
-            {"title": "Vacuum common areas", "description": None, "priority": "normal", "days_offset": 0},
-            {"title": "Clean bathrooms", "description": None, "priority": "high", "days_offset": 1},
-            {"title": "Change towels", "description": None, "priority": "low", "days_offset": 1},
-        ],
-        "shopping_items": [
-            {"name": "Cleaning cloths", "spec": None, "category": "Household"},
-            {"name": "Trash bags", "spec": None, "category": "Household"},
-        ],
-    },
-    "vacation-packing": {
-        "id": "vacation-packing",
-        "name": "Vacation packing list",
-        "description": "Reusable prep for clothes, documents, and last-minute errands.",
-        "task_items": [
-            {"title": "Check travel documents", "description": None, "priority": "high", "days_offset": 0},
-            {"title": "Pack chargers and medication", "description": None, "priority": "high", "days_offset": 1},
-        ],
-        "shopping_items": [
-            {"name": "Sunscreen", "spec": None, "category": "Travel"},
-            {"name": "Travel snacks", "spec": None, "category": "Travel"},
-        ],
-    },
-}
+
+def _builtin_templates(language: str) -> dict[str, dict[str, Any]]:
+    def text(en: str, de: str) -> str:
+        return de if language == "de" else en
+
+    return {
+        "school-morning": {
+            "id": "school-morning",
+            "name": text("School morning routine", "Schulmorgen-Routine"),
+            "description": text("A calm checklist for getting bags, lunch, and papers ready.", "Eine ruhige Checkliste für Tasche, Pausenbrot und Zettel."),
+            "task_items": [
+                {"title": text("Pack school bag", "Schultasche packen"), "description": text("Homework, water bottle, and signed papers", "Hausaufgaben, Trinkflasche und unterschriebene Zettel"), "priority": "normal", "days_offset": 0},
+                {"title": text("Prepare lunch boxes", "Brotdosen vorbereiten"), "description": text("Snacks and drinks ready before bedtime", "Snacks und Getränke vor dem Schlafengehen bereitstellen"), "priority": "normal", "days_offset": 0},
+                {"title": text("Check sports or music gear", "Sport- oder Musiksachen prüfen"), "description": None, "priority": "low", "days_offset": 0},
+            ],
+            "shopping_items": [
+                {"name": text("Lunch snacks", "Pausensnacks"), "spec": None, "category": text("School", "Schule")},
+                {"name": text("Juice boxes", "Trinkpäckchen"), "spec": text("1 pack", "1 Packung"), "category": text("School", "Schule")},
+            ],
+        },
+        "weekly-cleaning": {
+            "id": "weekly-cleaning",
+            "name": text("Weekly cleaning plan", "Wöchentlicher Putzplan"),
+            "description": text("Split the regular household reset into manageable tasks.", "Teilt den regelmäßigen Hausputz in überschaubare Aufgaben auf."),
+            "task_items": [
+                {"title": text("Vacuum common areas", "Gemeinschaftsräume staubsaugen"), "description": None, "priority": "normal", "days_offset": 0},
+                {"title": text("Clean bathrooms", "Bäder putzen"), "description": None, "priority": "high", "days_offset": 1},
+                {"title": text("Change towels", "Handtücher wechseln"), "description": None, "priority": "low", "days_offset": 1},
+            ],
+            "shopping_items": [
+                {"name": text("Cleaning cloths", "Putztücher"), "spec": None, "category": text("Household", "Haushalt")},
+                {"name": text("Trash bags", "Müllbeutel"), "spec": None, "category": text("Household", "Haushalt")},
+            ],
+        },
+        "vacation-packing": {
+            "id": "vacation-packing",
+            "name": text("Vacation packing list", "Urlaubs-Packliste"),
+            "description": text("Reusable prep for clothes, documents, and last-minute errands.", "Wiederverwendbare Vorbereitung für Kleidung, Dokumente und letzte Besorgungen."),
+            "task_items": [
+                {"title": text("Check travel documents", "Reisedokumente prüfen"), "description": None, "priority": "high", "days_offset": 0},
+                {"title": text("Pack chargers and medication", "Ladegeräte und Medikamente einpacken"), "description": None, "priority": "high", "days_offset": 1},
+            ],
+            "shopping_items": [
+                {"name": text("Sunscreen", "Sonnencreme"), "spec": None, "category": text("Travel", "Reise")},
+                {"name": text("Travel snacks", "Reisesnacks"), "spec": None, "category": text("Travel", "Reise")},
+            ],
+        },
+    }
 
 
 def _clean_task_items(items: list[Any]) -> list[dict[str, Any]]:
@@ -157,7 +163,9 @@ def _resolve_shopping_list(
         return (shopping_list, False) if shopping_items else (None, False)
     if not shopping_items:
         return None, False
-    name = (payload.shopping_list_name or "Template groceries").strip()
+    name = (payload.shopping_list_name or "").strip()
+    if not name:
+        name = "Vorlagen-Einkauf" if user_language(db, user_id) == "de" else "Template groceries"
     shopping_list = ShoppingList(family_id=family_id, name=name, created_by_user_id=user_id)
     db.add(shopping_list)
     db.flush()
@@ -282,7 +290,8 @@ def list_household_templates(
         .order_by(HouseholdTemplate.created_at, HouseholdTemplate.id)
         .all()
     )
-    return [_builtin_response(template) for template in BUILT_IN_TEMPLATES.values()] + [_custom_response(template) for template in custom]
+    builtins = _builtin_templates(user_language(db, user.id))
+    return [_builtin_response(template) for template in builtins.values()] + [_custom_response(template) for template in custom]
 
 
 @router.post("", response_model=HouseholdTemplateResponse, summary="Create a household template")
@@ -352,7 +361,7 @@ def apply_builtin_household_template(
     db: Session = Depends(get_db),
     _scope=require_scope("household_templates:write"),
 ):
-    template = BUILT_IN_TEMPLATES.get(template_key)
+    template = _builtin_templates(user_language(db, user.id)).get(template_key)
     if not template:
         raise HTTPException(status_code=404, detail="Household template not found")
     if payload.family_id is None:

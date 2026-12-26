@@ -40,6 +40,7 @@ export default function SetupWizard() {
   const [restoreToken, setRestoreToken] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
+  const savedLangRef = useRef('');
 
   const steps = path === 'restore' ? STEPS_RESTORE : STEPS_FRESH;
   const currentStep = steps[step];
@@ -106,6 +107,7 @@ export default function SetupWizard() {
     setMsg('');
     setSubmitting(true);
     const { ok, data } = await api.apiRegister(email, password, displayName, familyName);
+    if (ok && (await setLang(lang, { save: true }))?.ok) savedLangRef.current = lang;
     setSubmitting(false);
     if (!ok) {
       const text = errorText(data?.detail, t(messages, 'setup_admin_failed'), messages);
@@ -131,7 +133,11 @@ export default function SetupWizard() {
   };
 
   // --- Done ---
-  const finish = () => {
+  const finish = async () => {
+    if (savedLangRef.current !== lang) {
+      setSubmitting(true);
+      await setLang(lang, { save: true });
+    }
     setNeedsSetup(false);
     setLoggedIn(true);
   };
@@ -368,7 +374,7 @@ export default function SetupWizard() {
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
                 {t(messages, 'setup_done_desc')}
               </p>
-              <button className="btn-primary" style={{ width: '100%' }} onClick={finish}>
+              <button className="btn-primary" style={{ width: '100%' }} onClick={finish} disabled={submitting}>
                 {t(messages, 'setup_done_go')}
               </button>
             </div>

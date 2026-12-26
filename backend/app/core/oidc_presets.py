@@ -77,6 +77,30 @@ PRESETS: dict[str, Preset] = {
 }
 
 
+_DE_HINTS = {
+    "generic": (
+        "Gib die Issuer-URL deines OpenID-Connect-Providers ein. "
+        "Tribu erkennt die Endpunkte über "
+        "<issuer>/.well-known/openid-configuration."
+    ),
+    "authentik": (
+        "Lege in Authentik einen OAuth2/OpenID Provider für Tribu an. "
+        "Der Issuer ist der Wert von „OpenID Configuration Issuer“ "
+        "auf der Provider-Seite und endet normalerweise mit einem Schrägstrich (/)."
+    ),
+    "zitadel": (
+        "Lege in Zitadel eine Web-Anwendung mit PKCE an. Der Issuer ist "
+        "die Basis-URL deiner Instanz (ohne Pfad am Ende). Tribu nutzt den "
+        "Web-Flow mit Client-Secret und PKCE."
+    ),
+    "keycloak": (
+        "Lege im Keycloak-Realm deiner Benutzer einen vertraulichen "
+        "OIDC-Client an. Der Issuer lautet "
+        "<keycloak>/realms/<realm> (ohne abschließenden Schrägstrich)."
+    ),
+}
+
+
 def get_preset(preset_id: str) -> Preset:
     """Return a preset, falling back to ``generic`` on unknown id.
 
@@ -87,5 +111,7 @@ def get_preset(preset_id: str) -> Preset:
     return PRESETS.get(preset_id, PRESETS["generic"])
 
 
-def list_presets() -> list[Preset]:
-    return list(PRESETS.values())
+def list_presets(language: str = "en") -> list[Preset]:
+    if language != "de":
+        return list(PRESETS.values())
+    return [{**preset, "hint": _DE_HINTS.get(preset["id"], preset["hint"])} for preset in PRESETS.values()]
