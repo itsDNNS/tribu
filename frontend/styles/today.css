@@ -257,7 +257,6 @@
 .today-hint-action:hover { background: var(--color-accent-soft); }
 .today-hint-action svg { transition: transform var(--motion-standard) ease-out; }
 .today-hint-action svg.open { transform: rotate(180deg); }
-.today-hint .activation-panel { margin: 0; }
 
 .today-inbox { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .today-inbox li {

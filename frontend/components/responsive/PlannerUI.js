@@ -199,7 +199,6 @@ export function EmptyDay({ messages, onAdd }) {
       <CalendarDays size={24} />
       <div>
         <strong>{plannerText(messages, 'empty_day')}</strong>
-        <p>{plannerText(messages, 'empty_hint')}</p>
         {onAdd && (
           <button type="button" className="tc-btn" onClick={onAdd}>
             <Plus size={15} />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Coffee, GraduationCap, Pencil, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Coffee, GraduationCap, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import MemberAvatar from './MemberAvatar';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
@@ -499,7 +499,7 @@ export default function SchoolTimetablesView() {
                 {msg('module.school_timetables.empty_body')}
               </p>
               <button type="button" className="btn-primary school-empty-cta" onClick={startNew}>
-                <Sparkles size={16} aria-hidden="true" /> {msg('module.school_timetables.empty_cta')}
+                <Plus size={16} aria-hidden="true" /> {msg('module.school_timetables.empty_cta')}
               </button>
             </>
           )}

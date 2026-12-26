@@ -230,7 +230,6 @@ export default function AuthPage() {
             <span className="welcome-wordmark">{t(messages, 'landing.hero_title')}</span>
           </div>
           <h1 className="welcome-title">{t(messages, 'landing.hero_subtitle')}</h1>
-          <p className="welcome-lead">{t(messages, 'landing.footer_tagline')}</p>
         </header>
 
         <section className="welcome-auth" id="auth" aria-label={t(messages, 'aria.auth_mode')}>

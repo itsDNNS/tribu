@@ -227,8 +227,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
 // Each view with the request it cannot do without and the bar above its list.
 const SOURCES = [
   ['dashboard', '**/api/tasks?*', '.today-bar', 'Für heute ist nichts geplant.', { items: [] }],
-  ['calendar', '**/api/calendar/events?*', '.tc-date-nav', 'Ein Tag mit Platz für euch.', { items: [] }],
-  ['shopping', '**/api/shopping/lists?*', '.shop-listbar', 'Platz für eure Einkaufslisten.', []],
+  ['calendar', '**/api/calendar/events?*', '.tc-date-nav', 'Noch keine Termine', { items: [] }],
+  ['shopping', '**/api/shopping/lists?*', '.shop-listbar', 'Noch keine Einkaufsliste', []],
   ['shopping', '**/api/shopping/lists/1/items*', '.shop-listbar', 'Platz für eure Lieblingsdinge.', []],
   ['tasks', '**/api/tasks?*', '.tasks-filters', 'Keine Aufgaben vorhanden', { items: [] }],
 ];

@@ -26,7 +26,7 @@ for (const width of [320, 390, 768, 1024, 1448])
     page.on("pageerror", (err) => errors.push(err.message));
     await page.setViewportSize({ width, height: 1053 });
     await open(page);
-    await expect(page.locator(".fam-metric").nth(2)).toContainText("1");
+    await expect(page.locator(".fam-tab em")).toHaveText("1");
     await expect(page.locator(".fam-member")).toHaveCount(4);
     await noOverflow(page);
     if (width === 1448) {

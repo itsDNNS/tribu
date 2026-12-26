@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSubmitLock } from '../hooks/useSubmitLock';
-import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useLoadStatus } from '../hooks/useLoadStatus';
 import { t } from '../lib/i18n';
@@ -173,7 +173,7 @@ export default function TemplatesView() {
     return (
       <article key={template.id} className="template-card">
         <div className={`template-card-visual ${template.is_builtin ? 'template-card-visual-builtin' : 'template-card-visual-custom'}`} aria-hidden="true">
-          {template.is_builtin ? <Sparkles size={24} /> : <ClipboardList size={24} />}
+          <ClipboardList size={24} />
         </div>
         <div className="template-card-header">
           <div>
@@ -201,7 +201,7 @@ export default function TemplatesView() {
         </div>
         <div className="template-actions">
           <button className="btn-ghost small" disabled={applying} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
-            <Sparkles size={15} aria-hidden="true" /> {t(messages, 'module.templates.apply')}
+            <Plus size={15} aria-hidden="true" /> {t(messages, 'module.templates.apply')}
           </button>
           {!template.is_builtin && (
             <>

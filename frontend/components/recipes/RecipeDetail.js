@@ -6,6 +6,21 @@ import { formatIngredientAmount, safeHttpUrl, recipeSteps, scaleRecipeIngredient
 import { SuggestIngredients } from '../responsive/SuggestSheet';
 import ServingsStepper from './ServingsStepper';
 
+export function FavoriteButton({ recipe, messages, onToggle, size }) {
+  return (
+    <button
+      type="button"
+      className={`recipe-card-action ${recipe.is_favorite ? 'recipe-card-action-active' : ''}`}
+      onClick={() => onToggle(recipe)}
+      aria-label={(recipe.is_favorite
+        ? t(messages, 'module.recipes.favorite_remove_aria')
+        : t(messages, 'module.recipes.favorite_add_aria')).replace('{title}', () => recipe.title)}
+    >
+      <Star size={size} aria-hidden="true" fill={recipe.is_favorite ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
 // One recipe to cook from (discussion #511): ingredients and the steps side
 // by side, or as tabs on a phone. Ingredients and steps can be ticked off
 // while cooking; editing sits behind "Edit".
@@ -55,16 +70,7 @@ export default function RecipeDetail({ recipe, messages, shoppingLists = [], onB
           <ArrowLeft size={16} aria-hidden="true" /> {t(messages, 'module.recipes.back')}
         </button>
         <div className="recipe-detail-actions">
-          <button
-            type="button"
-            className={`recipe-card-action ${recipe.is_favorite ? 'recipe-card-action-active' : ''}`}
-            onClick={() => onToggleFavorite(recipe)}
-            aria-label={(recipe.is_favorite
-              ? t(messages, 'module.recipes.favorite_remove_aria')
-              : t(messages, 'module.recipes.favorite_add_aria')).replace('{title}', recipe.title)}
-          >
-            <Star size={15} aria-hidden="true" fill={recipe.is_favorite ? 'currentColor' : 'none'} />
-          </button>
+          <FavoriteButton recipe={recipe} messages={messages} onToggle={onToggleFavorite} size={15} />
           <button type="button" className="school-edit-button" onClick={() => onEdit(recipe)}>
             <Pencil size={15} aria-hidden="true" /> {t(messages, 'module.recipes.edit')}
           </button>

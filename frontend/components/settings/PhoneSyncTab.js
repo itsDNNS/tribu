@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Smartphone, Copy, Check, ExternalLink, Activity, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
+import { Copy, Check, ExternalLink, Activity, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { copyTextToClipboard } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
@@ -196,10 +196,6 @@ export default function PhoneSyncTab() {
     return (
       <div className="settings-grid">
         <div className="settings-section">
-          <div className="settings-section-title">
-            <Smartphone size={16} />
-            {t(messages, 'phone_sync_title')}
-          </div>
           <p className="set-data-section-desc">{t(messages, 'phone_sync_empty')}</p>
         </div>
       </div>
@@ -220,10 +216,6 @@ export default function PhoneSyncTab() {
         />
       )}
       <div className="settings-section">
-        <div className="settings-section-title">
-          <Smartphone size={16} />
-          {t(messages, 'phone_sync_title')}
-        </div>
         <p className="set-data-section-desc">{t(messages, 'phone_sync_intro')}</p>
 
         <div className="sync-section-heading">{t(messages, 'phone_sync_auth_heading')}</div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useId, useRef } from 'react';
-import { Key, Plus, Trash2, Copy, Check, X } from 'lucide-react';
+import { Plus, Trash2, Copy, Check, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, parseServerInstant } from '../../lib/helpers';
@@ -120,7 +120,6 @@ export default function ApiTokensTab() {
         />
       )}
       <div className="settings-section">
-        <div className="settings-section-title"><Key size={16} /> {t(messages, 'api_tokens')}</div>
         <p className="set-token-section-desc">
           {t(messages, 'api_tokens_desc')}
         </p>

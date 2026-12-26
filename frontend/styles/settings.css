@@ -19,7 +19,6 @@
 .mockup-settings-page .ms-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:30px;padding:4px 11px;border:1px solid var(--ms-line);background:var(--surface-paper);border-radius:10px;color:var(--text-secondary);font:550 11px/1.45 var(--font-ui);cursor:pointer;transition:background .16s}
 .mockup-settings-page .ms-button:hover{background:var(--surface-soft)}
 .mockup-settings-page :is(.ms-row,.ms-detail-navigation) select{width:auto;max-width:156px;min-width:0;flex:none;min-height:32px;border:1px solid var(--ms-line);border-radius:9px;background:var(--surface-paper);color:var(--text-secondary);padding:5px 4px 5px 10px;font:11px var(--font-ui)}
-.ms-heart{font-size:26px;color:#bc8caa;transform:rotate(12deg);padding:0 10px}
 .ms-detail-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
 .mockup-settings-page .settings-mobile-back{margin:0}
 .mockup-settings-page .ms-detail-navigation select{max-width:240px}

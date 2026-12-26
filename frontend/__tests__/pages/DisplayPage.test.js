@@ -67,7 +67,7 @@ describe('DisplayPage', () => {
 
     const missing = screen.getByTestId('display-state-missing');
     expect(missing).toBeInTheDocument();
-    expect(missing).toHaveTextContent('Pair this device by opening the link an admin generated under Admin → Displays.');
+    expect(missing).toHaveTextContent('Pair this device by opening the link an admin generated under Settings, Family, Displays.');
     expect(screen.getByTestId('display-root')).toHaveClass('display-root--stage');
     expect(api.apiDisplayMe).not.toHaveBeenCalled();
     expect(api.apiDisplayDashboard).not.toHaveBeenCalled();

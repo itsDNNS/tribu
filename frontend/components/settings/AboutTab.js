@@ -89,7 +89,6 @@ export default function AboutTab() {
 
       {/* About & Support */}
       <div className="settings-section">
-        <div className="settings-section-title"><Heart size={16} /> {t(messages, 'about_support')}</div>
         <p className="set-about-desc-mb">
           {t(messages, 'about_support_desc')}
         </p>

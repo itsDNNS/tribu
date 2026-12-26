@@ -689,11 +689,9 @@ export default function CalendarView(props) {
                           </span>
                         </button>
                       ))
-                    ) : (
-                      <div className="tc-week-free">
-                        {copy(cal.rangeLoading ? 'loading' : 'free')}
-                      </div>
-                    )}
+                    ) : cal.rangeLoading ? (
+                      <div className="tc-week-free">{copy('loading')}</div>
+                    ) : null}
                   </div>
                 </section>
               ))}
@@ -806,8 +804,7 @@ export default function CalendarView(props) {
             ) : (
               <div className="tc-empty">
                 <CalendarDays size={30} />
-                <h3>{copy(cal.rangeLoading ? 'loading' : 'empty_day')}</h3>
-                {!cal.rangeLoading && <p>{copy('empty_hint')}</p>}
+                <h3>{cal.rangeLoading ? copy('loading') : plannerText(messages, 'empty_day')}</h3>
               </div>
             )}
           </div>

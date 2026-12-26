@@ -50,7 +50,7 @@ test.describe('Admin', () => {
     await adminSections.getByRole('button', { name: 'Backups' }).click();
 
     await expect(page.getByRole('heading', { name: 'Backups' })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Backup confidence')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Latest backup')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Database backend')).toBeVisible();
     await expect(page.getByText('Latest export')).toBeVisible();
     await expect(page.getByText('Included data')).toBeVisible();

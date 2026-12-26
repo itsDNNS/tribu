@@ -51,7 +51,6 @@ const messages = {
   'module.templates.deleted': 'Template deleted',
   'toast.delete_failed': 'Not deleted: {name}',
   'module.templates.empty': 'No custom templates yet.',
-  'module.templates.loading': 'Loading templates…',
   'module.templates.error': 'Templates are unavailable right now.',
   'module.templates.adult_only': 'Only adults can manage templates.',
 };

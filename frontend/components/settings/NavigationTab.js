@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Navigation, ChevronUp, ChevronDown, Check } from 'lucide-react';
+import { ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { useApp, DEFAULT_NAV_ORDER } from '../../contexts/AppContext';
 import { t } from '../../lib/i18n';
 import { isNavItemVisible, NAV_GROUPS, NAV_ITEM_META, NO_HIDDEN_AREAS } from '../../lib/navigation';
@@ -61,7 +61,6 @@ export default function NavigationTab() {
   return (
     <div className="settings-grid">
       <div className="settings-section">
-        <div className="settings-section-title"><Navigation size={16} /> {t(messages, 'nav_order_title')}</div>
         <p className="set-nav-desc">
           {t(messages, 'settings.navigation_desc')}
         </p>

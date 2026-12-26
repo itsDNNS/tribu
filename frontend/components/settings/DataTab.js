@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Database, Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Check, RefreshCw, Trash2, Pencil } from 'lucide-react';
+import { Rss, Download, Upload, ChevronUp, ChevronDown, Plus, Copy, Check, RefreshCw, Trash2, Pencil } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, downloadBlob, errorText } from '../../lib/helpers';
@@ -309,7 +309,6 @@ export default function DataTab() {
     <div className="settings-grid">
       {/* Data Management */}
       <div className="settings-section">
-        <div className="settings-section-title"><Database size={16} /> {t(messages, 'data_management')}</div>
         <p className="set-data-section-desc">
           {t(messages, 'data_management_desc')}
         </p>

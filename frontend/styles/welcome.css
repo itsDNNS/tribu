@@ -36,10 +36,8 @@
 .welcome-logo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--color-accent-fill); color: var(--text-on-primary); box-shadow: var(--shadow-sm); }
 .welcome-wordmark { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.02em; color: var(--text-primary); }
 .welcome-title { margin: 16px 0 0; max-width: 18ch; font-size: 1.4rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
-.welcome-lead { display: none; margin: 14px 0 0; max-width: 36ch; font-size: 1.08rem; line-height: 1.5; color: var(--text-secondary); }
 @media (min-width: 960px) {
   .welcome-title { margin-top: 28px; font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.035em; }
-  .welcome-lead { display: block; }
 }
 
 /* Sign in */

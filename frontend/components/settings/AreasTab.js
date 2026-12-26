@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { LayoutGrid } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../lib/helpers';
@@ -30,7 +29,6 @@ export default function AreasTab() {
   return (
     <div className="settings-grid">
       <div className="settings-section">
-        <div className="settings-section-title"><LayoutGrid size={16} /> {t(messages, 'settings.areas')}</div>
         <p className="set-nav-desc">{t(messages, 'settings.areas_intro')}</p>
         <AreaSwitches hidden={hiddenAreas} onChange={change} disabled={busy} />
       </div>

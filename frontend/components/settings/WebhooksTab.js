@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PlugZap, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { t } from '../../lib/i18n';
@@ -111,7 +111,6 @@ export default function WebhooksTab() {
     <div className="settings-grid">
       {deleting && <ConfirmDelete name={deleting.name} onConfirm={handleDelete} onCancel={() => setDeleting(null)} messages={messages} />}
       <div className="settings-section">
-        <div className="settings-section-title"><PlugZap size={16} /> {msg('automation_webhooks', 'Automation Webhooks')}</div>
         <p className="settings-help">{msg('webhooks_help', 'Send Tribu events to Home Assistant, Node-RED, ntfy, Gotify or other automation platforms. URLs and secret values are not shown in full in the interface.')}</p>
 
         <form className="settings-form" onSubmit={handleCreate}>

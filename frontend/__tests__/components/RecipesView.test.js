@@ -100,9 +100,11 @@ describe('RecipesView', () => {
 
     render(<RecipesView />);
 
-    await waitFor(() => expect(screen.getByText('Favorite')).toBeInTheDocument());
+    const favButton = await screen.findByRole('button', { name: 'Remove Pancakes from favorites' });
+    expect(favButton).not.toHaveAttribute('aria-pressed');
+    expect(screen.queryByText('Favorite')).not.toBeInTheDocument();
     expect(screen.getByText('Used recently')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Pancakes from favorites' }));
+    fireEvent.click(favButton);
 
     await waitFor(() => expect(apiUpdateRecipe).toHaveBeenCalledWith(5, { is_favorite: false }));
   });
@@ -174,7 +176,6 @@ describe('RecipesView', () => {
 
     await waitFor(() => expect(screen.getByText('Pancakes')).toBeInTheDocument());
     expect(screen.queryByRole('link', { name: 'Open source' })).not.toBeInTheDocument();
-    expect(screen.getByText('No source link')).toBeInTheDocument();
   });
 
   test('opens add dialog and creates a recipe with structured ingredients', async () => {

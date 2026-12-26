@@ -67,7 +67,6 @@ const messages = {
   'module.meal_plans.today': 'Diese Woche',
   'module.meal_plans.prev_week': 'Vorherige Woche',
   'module.meal_plans.next_week': 'Nächste Woche',
-  'module.meal_plans.loading': 'Lade',
   'module.meal_plans.slot.morning': 'Morgens',
   'module.meal_plans.slot.noon': 'Mittags',
   'module.meal_plans.slot.evening': 'Abends',
