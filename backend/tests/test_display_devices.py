@@ -1071,11 +1071,13 @@ def _seed_stage_family(suffix: str):
 
 class TestStageDashboardData:
     def test_dashboard_contains_the_stage_cards_without_identifiers(self):
-        _, family_id, child_id = _seed_stage_family("Data")
-        token = _mint_display_token(family_id, "Stage Data")
+        admin_token, family_id, child_id = _seed_stage_family("Data")
+        assert client.put("/nav/ui-preferences", json={"language": "de"}, headers=auth(admin_token)).status_code == 200
+        token = _create_display(admin_token, family_id, "Stage Data").json()["token"]
         resp = client.get("/display/dashboard", headers=auth(token))
         assert resp.status_code == 200, resp.text
         body = resp.json()
+        assert body["default_language"] == "de"
         names = [member["display_name"] for member in body["members"]]
         child_ref = names.index("Child StageData")
 
@@ -1114,6 +1116,7 @@ class TestStageDashboardData:
         rendered = resp.text
         assert "@example.com" not in rendered
         assert f'"user_id"' not in rendered
+        assert "created_by_user_id" not in rendered
         assert "Private note" not in rendered
         assert str(child_id) not in json_module.dumps(body["routines"])
 
