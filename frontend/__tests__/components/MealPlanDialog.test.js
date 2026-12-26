@@ -71,6 +71,9 @@ test('a favourite recipe brings its ingredients', () => {
 
 test('editing a meal shows no suggestions', () => {
   render(<Harness isEditing />);
+  for (const name of ['Date', 'Time of day']) {
+    expect(screen.getByLabelText(name).labels[0]).toHaveTextContent(name);
+  }
   expect(screen.queryByRole('group', { name: 'Suggestions' })).not.toBeInTheDocument();
 });
 

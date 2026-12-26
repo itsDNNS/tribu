@@ -273,8 +273,8 @@ test.describe('Shopping with the backend', () => {
     await page.getByPlaceholder('Template item', {
       exact: true
     }).fill('Milk');
-    await page.getByPlaceholder('Amount/details').fill('2 L');
-    await page.getByPlaceholder('Category', {
+    await page.getByLabel('Amount/details').fill('2 L');
+    await page.getByLabel('Category', {
       exact: true
     }).fill('Dairy');
     await page.getByRole('button', {

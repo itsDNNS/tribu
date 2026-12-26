@@ -80,20 +80,16 @@ function FilledMealCell({
   moveTargets,
   moveMenuOpen,
   isDragging,
-  isDropOver,
   onToggleMoveMenu,
   onMoveMeal,
   onDragStart,
   onDragEnd,
-  onDragOver,
-  onDrop,
 }) {
   const classes = [
     'meal-grid-cell',
     'meal-grid-cell-filled',
     `meal-grid-slot-${meal.slot}`,
     isDragging ? 'meal-grid-cell-dragging' : '',
-    isDropOver ? 'meal-grid-cell-drop-over' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -104,7 +100,7 @@ function FilledMealCell({
   const moveControlId = `meal-move-${meal.id}`;
 
   return (
-    <div className={classes} onDragOver={onDragOver} onDrop={onDrop}>
+    <div className={classes}>
       <button
         type="button"
         className="meal-cell-edit-btn"
@@ -543,6 +539,12 @@ export default function MealPlansView(props) {
         <section
           className="meal-grid"
           aria-label={t(messages, 'module.meal_plans.name')}
+          onDragOver={(event) => {
+            if (!event.isDefaultPrevented() && dragOverCell) setDragOverCell(null);
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setDragOverCell(null);
+          }}
         >
           <div className="meal-grid-corner" aria-hidden="true" />
           {days.map((d, idx) => (
@@ -567,11 +569,6 @@ export default function MealPlansView(props) {
               {days.map((d) => {
                 const iso = formatIsoDate(d);
                 const meal = hook.getCell(iso, slot);
-                const isDropOver = dragOverCell === `${iso}:${slot}`;
-                const dragTargetProps = {
-                  onDragOver: (event) => handleNativeDragOver(event, iso, slot),
-                  onDrop: (event) => handleNativeDrop(event, iso, slot),
-                };
                 if (meal) {
                   return (
                     <FilledMealCell
@@ -582,12 +579,10 @@ export default function MealPlansView(props) {
                       moveTargets={moveTargets}
                       moveMenuOpen={moveMenuMealId === meal.id}
                       isDragging={draggingMealId === meal.id}
-                      isDropOver={isDropOver}
                       onToggleMoveMenu={toggleMoveMenu}
                       onMoveMeal={handleMoveSelection}
                       onDragStart={handleNativeDragStart}
                       onDragEnd={handleNativeDragEnd}
-                      {...dragTargetProps}
                     />
                   );
                 }
@@ -599,8 +594,9 @@ export default function MealPlansView(props) {
                     messages={messages}
                     locale={locale}
                     onClick={openAdd}
-                    isDropOver={isDropOver}
-                    {...dragTargetProps}
+                    isDropOver={dragOverCell === `${iso}:${slot}`}
+                    onDragOver={(event) => handleNativeDragOver(event, iso, slot)}
+                    onDrop={(event) => handleNativeDrop(event, iso, slot)}
                   />
                 );
               })}

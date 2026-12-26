@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { t } from '../lib/i18n';
 import { TASK_RECURRENCE_OPTIONS } from '../lib/taskRecurrenceOptions';
@@ -17,6 +17,7 @@ export default function TaskEditDialog({
   submitLabel,
 }) {
   const firstFieldRef = useRef(null);
+  const fieldId = useId();
 
   const [saving, submit] = useSubmitLock(onSubmit);
   if (!open) return null;
@@ -42,53 +43,71 @@ export default function TaskEditDialog({
       )}
     >
       <div className="rewards-field">
+        <label htmlFor={`${fieldId}-title`}>{t(messages, 'module.tasks.title')}</label>
         <input
           ref={firstFieldRef}
+          id={`${fieldId}-title`}
           className="form-input"
-          placeholder={t(messages, 'module.tasks.title')}
-          aria-label={t(messages, 'module.tasks.title')}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           required
           maxLength={240}
         />
+      </div>
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-description`}>{t(messages, 'module.tasks.description')}</label>
         <textarea
+          id={`${fieldId}-description`}
           className="form-input"
-          placeholder={t(messages, 'module.tasks.description')}
-          aria-label={t(messages, 'module.tasks.description')}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
+      </div>
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-due`}>{t(messages, 'module.tasks.due_date')}</label>
         <input
+          id={`${fieldId}-due`}
           className="form-input"
           type="datetime-local"
           value={form.due_date}
           onChange={(e) => setForm({ ...form, due_date: e.target.value, due_is_date: false })}
-          aria-label={t(messages, 'module.tasks.due_date')}
         />
+      </div>
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-priority`}>{t(messages, 'module.tasks.priority')}</label>
         <select
+          id={`${fieldId}-priority`}
           className="form-input"
           value={form.priority}
           onChange={(e) => setForm({ ...form, priority: e.target.value })}
-          aria-label={t(messages, 'module.tasks.priority')}
         >
           <option value="low">{t(messages, 'module.tasks.priority.low')}</option>
           <option value="normal">{t(messages, 'module.tasks.priority.normal')}</option>
           <option value="high">{t(messages, 'module.tasks.priority.high')}</option>
         </select>
-        <select className="form-input" value={form.recurrence} onChange={(e) => setForm({ ...form, recurrence: e.target.value })}
-          aria-label={t(messages, 'module.tasks.recurrence')}>
+      </div>
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-recurrence`}>{t(messages, 'module.tasks.recurrence')}</label>
+        <select
+          id={`${fieldId}-recurrence`}
+          className="form-input"
+          value={form.recurrence}
+          onChange={(e) => setForm({ ...form, recurrence: e.target.value })}
+        >
           {TASK_RECURRENCE_OPTIONS.map((value) => (
             <option key={value || 'none'} value={value}>
               {t(messages, value ? `module.tasks.recurrence.${value}` : 'module.tasks.recurrence.none')}
             </option>
           ))}
         </select>
+      </div>
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-assignee`}>{t(messages, 'module.tasks.assignee')}</label>
         <select
+          id={`${fieldId}-assignee`}
           className="form-input"
           value={form.assigned_to_user_id}
           onChange={(e) => setForm({ ...form, assigned_to_user_id: e.target.value })}
-          aria-label={t(messages, 'module.tasks.assignee')}
         >
           <option value="">{t(messages, 'module.tasks.unassigned')}</option>
           {members.map((m) => (

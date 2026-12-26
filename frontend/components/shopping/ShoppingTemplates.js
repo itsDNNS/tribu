@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useId, useState} from 'react';
 import {Plus, X, Pencil, Trash2} from 'lucide-react';
 import {t} from '../../lib/i18n';
 import {categoryLabel} from './catalog';
@@ -15,6 +15,7 @@ function normaliseTemplateItems(items) {
 }
 
 export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, onCancel, showCategory = true }) {
+  const fieldId = useId();
   const [name, setName] = useState(initialTemplate?.name || '');
   const [items, setItems] = useState(
     initialTemplate?.items?.length
@@ -48,38 +49,50 @@ export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, onCa
 
   return (
     <form className="shopping-template-form" onSubmit={handleSubmit}>
-      <input
-        className="form-input shopping-template-name-input"
-        placeholder={t(messages, 'module.shopping.template_name_placeholder')}
-        aria-label={t(messages, 'name')}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoFocus
-      />
+      <div className="rewards-field">
+        <label htmlFor={`${fieldId}-name`}>{t(messages, 'name')}</label>
+        <input
+          id={`${fieldId}-name`}
+          className="form-input shopping-template-name-input"
+          placeholder={t(messages, 'module.shopping.template_name_placeholder')}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+        />
+      </div>
       <div className="shopping-template-items-editor">
         {items.map((item, index) => (
           <div className="shopping-template-item-row" key={index}>
-            <input
-              className="form-input"
-              placeholder={t(messages, 'module.shopping.template_item_name_placeholder')}
-              aria-label={t(messages, 'module.shopping.template_item_name_placeholder')}
-              value={item.name}
-              onChange={(e) => updateDraftItem(index, 'name', e.target.value)}
-            />
-            <input
-              className="form-input"
-              placeholder={t(messages, 'module.shopping.template_item_spec_placeholder')}
-              aria-label={t(messages, 'module.shopping.template_item_spec_placeholder')}
-              value={item.spec}
-              onChange={(e) => updateDraftItem(index, 'spec', e.target.value)}
-            />
-            {showCategory && <input
-              className="form-input"
-              placeholder={t(messages, 'module.shopping.template_item_category_placeholder')}
-              aria-label={t(messages, 'module.shopping.template_item_category_placeholder')}
-              value={item.category}
-              onChange={(e) => updateDraftItem(index, 'category', e.target.value)}
-            />}
+            <div className="rewards-field">
+              <label htmlFor={`${fieldId}-item-${index}-name`}>{t(messages, 'module.shopping.item_name')}</label>
+              <input
+                id={`${fieldId}-item-${index}-name`}
+                className="form-input"
+                placeholder={t(messages, 'module.shopping.template_item_name_placeholder')}
+                value={item.name}
+                onChange={(e) => updateDraftItem(index, 'name', e.target.value)}
+              />
+            </div>
+            <div className="rewards-field">
+              <label htmlFor={`${fieldId}-item-${index}-spec`}>{t(messages, 'module.shopping.template_item_spec_placeholder')}</label>
+              <input
+                id={`${fieldId}-item-${index}-spec`}
+                className="form-input"
+                value={item.spec}
+                onChange={(e) => updateDraftItem(index, 'spec', e.target.value)}
+              />
+            </div>
+            {showCategory && (
+              <div className="rewards-field">
+                <label htmlFor={`${fieldId}-item-${index}-category`}>{t(messages, 'module.shopping.item_category')}</label>
+                <input
+                  id={`${fieldId}-item-${index}-category`}
+                  className="form-input"
+                  value={item.category}
+                  onChange={(e) => updateDraftItem(index, 'category', e.target.value)}
+                />
+              </div>
+            )}
             <button
               className="btn-ghost shopping-template-remove-item"
               type="button"
