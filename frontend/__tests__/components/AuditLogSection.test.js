@@ -25,7 +25,8 @@ it('shows sign-ins and filters them', async () => {
   render(<AuditLogSection />);
   expect(await screen.findByText(en.audit_action_sign_in)).toBeInTheDocument();
 
+  expect(screen.getByText(`${en.member} → ${en.admin}`)).toBeInTheDocument();
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sign_ins' } });
   expect(screen.getByText(en.audit_action_sign_in_failed)).toBeInTheDocument();
-  expect(screen.queryByText('member → admin')).not.toBeInTheDocument();
+  expect(screen.queryByText(`${en.member} → ${en.admin}`)).not.toBeInTheDocument();
 });

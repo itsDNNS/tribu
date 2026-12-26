@@ -48,13 +48,18 @@ export default function AuditLogSection() {
     return t(messages, key);
   }
 
-  function formatDetails(entry) {
-    if (!entry.details) return null;
-    if (entry.action === 'role_changed') return `${entry.details.old} → ${entry.details.new}`;
-    if (entry.action === 'adult_changed') return entry.details.is_adult ? '→ adult' : '→ child';
-    if (entry.action === 'member_created' && entry.details.email) return entry.details.email;
-    if (entry.action === 'invite_created' && entry.details.role_preset) return `${entry.details.role_preset} (${entry.details.expires_in_days}d)`;
-    if (entry.action === 'invite_used' && entry.details.email) return entry.details.email;
+  const role = value => value === 'admin' || value === 'member' ? t(messages, value) : value;
+
+  function formatDetails({ action, details }) {
+    if (!details) return null;
+    if (action === 'role_changed' && details.old && details.new) return `${role(details.old)} → ${role(details.new)}`;
+    if (action === 'adult_changed' && typeof details.is_adult === 'boolean') return `→ ${t(messages, details.is_adult ? 'adult' : 'child')}`;
+    if (action === 'member_created' || action === 'invite_used') return details.email || null;
+    if (action === 'invite_created' && details.role_preset) {
+      const days = details.expires_in_days;
+      const label = role(details.role_preset);
+      return days == null ? label : `${label} (${days} ${t(messages, days === 1 ? 'display.stage.day' : 'display.stage.days')})`;
+    }
     return null;
   }
 
