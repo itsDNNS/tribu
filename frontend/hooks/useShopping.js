@@ -262,7 +262,7 @@ export function useShopping() {
     if (!familyId || demoMode) { setCategories([]); return; }
     api.apiGetShoppingCategories(familyId).then(({ ok, data }) => {
       if (!cancelled && ok) setCategories(data);
-    });
+    }).catch(() => {});
     return () => { cancelled = true; };
   }, [familyId, demoMode, shoppingLists, templates]);
 

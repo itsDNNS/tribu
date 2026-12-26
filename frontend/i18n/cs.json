@@ -564,6 +564,7 @@
   "toast.login_failed": "Přihlášení se nezdařilo",
   "toast.registration_failed": "Registrace se nezdařila",
   "toast.password_change_failed": "Změna hesla se nezdařila",
+  "error.NO_CONNECTION": "Neuloženo, žádné připojení.",
   "error.INVALID_TOKEN": "Neplatný token",
   "error.TOKEN_EXPIRED": "Platnost tokenu vypršela",
   "error.UNAUTHENTICATED": "Neověřeno",

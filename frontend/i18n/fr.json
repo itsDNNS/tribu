@@ -564,6 +564,7 @@
   "toast.login_failed": "Échec de la connexion",
   "toast.registration_failed": "Échec de l’inscription",
   "toast.password_change_failed": "Échec du changement de mot de passe",
+  "error.NO_CONNECTION": "Non enregistré, aucune connexion.",
   "error.INVALID_TOKEN": "Jeton invalide",
   "error.TOKEN_EXPIRED": "Jeton expiré",
   "error.UNAUTHENTICATED": "Non authentifié",

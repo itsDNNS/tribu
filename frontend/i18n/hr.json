@@ -565,6 +565,7 @@
   "toast.login_failed": "Prijava nije uspjela",
   "toast.registration_failed": "Registracija nije uspjela",
   "toast.password_change_failed": "Promjena lozinke nije uspjela",
+  "error.NO_CONNECTION": "Nije spremljeno, nema mrežne veze.",
   "error.INVALID_TOKEN": "Nevažeći token",
   "error.TOKEN_EXPIRED": "Token je istekao",
   "error.UNAUTHENTICATED": "Nije ovjereno",

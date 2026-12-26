@@ -22,14 +22,17 @@ export default function SuggestSheet({ onClose, initialText = '' }) {
     setBusy(true);
     setError('');
     const failed = [];
+    let offline = true;
     for (const line of lines) {
       const result = await apiCreateQuickCapture({ family_id: Number(familyId), text: line, destination: 'inbox' });
-      if (!result?.ok) failed.push(line);
+      if (result?.ok) continue;
+      failed.push(line);
+      if (result?.status !== 0) offline = false;
     }
     setBusy(false);
     if (failed.length) {
       setText(failed.join('\n'));
-      setError(t(messages, 'module.capture.partial').replace('{count}', failed.length));
+      setError(offline && failed.length === lines.length ? t(messages, 'error.NO_CONNECTION') : t(messages, 'module.capture.partial').replace('{count}', failed.length));
       return;
     }
     toast.success(t(messages, 'module.capture.suggest_sent'));

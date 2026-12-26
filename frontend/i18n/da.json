@@ -565,6 +565,7 @@
   "toast.login_failed": "Login mislykkedes",
   "toast.registration_failed": "Registreringen mislykkedes",
   "toast.password_change_failed": "Adgangskodeændring mislykkedes",
+  "error.NO_CONNECTION": "Ikke gemt, ingen forbindelse.",
   "error.INVALID_TOKEN": "Ugyldigt token",
   "error.TOKEN_EXPIRED": "Token er udløbet",
   "error.UNAUTHENTICATED": "Ikke godkendt",

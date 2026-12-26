@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { isNetworkFailure } from '../lib/offline';
 import * as api from '../lib/api';
 import { catalogProduct } from '../components/shopping/catalog';
 import { useFinishDeletions } from './useShopping';
@@ -59,8 +60,10 @@ export function useCaptureCreate({
   const create = useCallback(async (entries) => {
     setBusy(true);
     try {
-      const results = await Promise.all(entries.map((entry) => createOne(entry).then((r) => Boolean(r?.ok)).catch(() => false)));
-      const kinds = new Set(entries.filter((_, index) => results[index]).map((entry) => entry.kind));
+      const results = await Promise.all(entries.map((entry) =>
+        createOne(entry).catch((error) => isNetworkFailure(error) ? { status: 0 } : null)
+      ));
+      const kinds = new Set(entries.filter((_, index) => results[index]?.ok).map((entry) => entry.kind));
       await Promise.allSettled([
         kinds.has('task') ? loadTasks?.(familyId) : null,
         kinds.has('event') ? loadEvents?.(familyId) : null,
@@ -70,8 +73,9 @@ export function useCaptureCreate({
         kinds.size ? loadActivity?.(familyId) : null,
       ]);
       return {
-        created: results.filter(Boolean).length,
-        failed: entries.filter((_, index) => !results[index]),
+        created: results.filter((result) => result?.ok).length,
+        offline: results.every((result) => result?.status === 0),
+        failed: entries.filter((_, index) => !results[index]?.ok),
       };
     } finally {
       setBusy(false);

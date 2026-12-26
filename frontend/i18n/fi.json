@@ -565,6 +565,7 @@
   "toast.login_failed": "Kirjautuminen epäonnistui",
   "toast.registration_failed": "Rekisteröinti epäonnistui",
   "toast.password_change_failed": "Salasanan vaihto epäonnistui",
+  "error.NO_CONNECTION": "Ei tallennettu, ei yhteyttä.",
   "error.INVALID_TOKEN": "Virheellinen tunnus",
   "error.TOKEN_EXPIRED": "Tunnus on vanhentunut",
   "error.UNAUTHENTICATED": "Ei todennettu",

@@ -565,6 +565,7 @@
   "toast.login_failed": "Неуспешно влизане",
   "toast.registration_failed": "Регистрацията е неуспешна",
   "toast.password_change_failed": "Неуспешна промяна на паролата",
+  "error.NO_CONNECTION": "Не е запазено, няма връзка.",
   "error.INVALID_TOKEN": "Невалиден токен",
   "error.TOKEN_EXPIRED": "Токенът е изтекъл",
   "error.UNAUTHENTICATED": "Не е удостоверено",

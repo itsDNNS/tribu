@@ -67,7 +67,7 @@ describe('ErrorBoundary visibility (issue #225)', () => {
       );
 
       const alert = screen.getByRole('alert');
-      expect(alert).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeVisible();
       expect(alert.textContent).not.toContain(SECRET_MESSAGE);
       expect(alert.textContent).not.toContain('/secret/path');
       // No stack frame markers like "at Boom" should be visible either.

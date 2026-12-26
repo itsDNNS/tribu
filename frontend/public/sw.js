@@ -1,7 +1,7 @@
-const CACHE_NAME = 'tribu-v9';
+const CACHE_NAME = 'tribu-v10';
 // Remembers which build the cached _next/static files belong to; never fetched.
 const BUILD_KEY = '/__tribu-build';
-const STATIC_ASSETS = ['/manifest.json', '/offline.html', '/icons/icon-192.png', '/icons/notification-badge-96.png'];
+const STATIC_ASSETS = ['/manifest.json', '/offline.html', '/recovery.js', '/icons/icon-192.png', '/icons/notification-badge-96.png'];
 
 self.addEventListener('install', (event) => {
   // Without this, Chromium drops what a page sends while it is being reloaded.
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   // Cache-first for hashed static assets (_next/static has content hashes in filenames)
-  if (url.pathname.startsWith('/_next/static/')) {
+  if (url.pathname.startsWith('/_next/static/') && !url.search) {
     if (isLocalDevHost(url)) {
       event.respondWith(fetch(request, { cache: 'no-store' }));
       return;
@@ -116,17 +116,15 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => {
+      .catch(async () => {
         if (isSensitiveRuntimeRoute(url)) {
-          return Response.error();
-        }
-        return caches.match(request).then((cached) => {
+          if (url.pathname !== '/' || request.mode !== 'navigate') return Response.error();
+        } else {
+          const cached = await caches.match(request);
           if (cached) return cached;
-          if (request.headers.get('accept')?.includes('text/html')) {
-            return caches.match('/offline.html');
-          }
-          return cached;
-        });
+        }
+        if (request.mode === 'navigate') return (await caches.match('/offline.html')) || Response.error();
+        return Response.error();
       })
   );
 });

@@ -7,6 +7,7 @@ import { useShoppingListRefresh } from '../hooks/useShoppingListRefresh';
 import { useCurrentMinute } from '../hooks/useCurrentMinute';
 import { useToast } from '../contexts/ToastContext';
 import { t, tc } from '../lib/i18n';
+import { isNetworkFailure } from '../lib/offline';
 import * as api from '../lib/api';
 import MemberAvatar from './MemberAvatar';
 import StoreSearchMenu from './StoreSearchMenu';
@@ -257,9 +258,9 @@ export default function ShoppingView(props) {
       const ok = await action();
       if (scope.current !== currentScope) return;
       if (ok !== false) after();else setError(tr("module.shopping.visual.das_hat_nicht_geklappt_bitte_erneut_versuchen"));
-    } catch {
+    } catch (error) {
       if (scope.current !== currentScope) return;
-      setError(tr("module.shopping.visual.das_hat_nicht_geklappt_bitte_erneut_versuchen"));
+      setError(isNetworkFailure(error) ? t(messages, 'error.NO_CONNECTION') : tr("module.shopping.visual.das_hat_nicht_geklappt_bitte_erneut_versuchen"));
     } finally {
       if (scope.current === currentScope) setBusy(false);
     }

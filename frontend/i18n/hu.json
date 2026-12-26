@@ -564,6 +564,7 @@
   "toast.login_failed": "Sikertelen bejelentkezés",
   "toast.registration_failed": "A regisztráció sikertelen",
   "toast.password_change_failed": "A jelszómódosítás sikertelen",
+  "error.NO_CONNECTION": "Nem sikerült menteni, nincs kapcsolat.",
   "error.INVALID_TOKEN": "Érvénytelen token",
   "error.TOKEN_EXPIRED": "A token lejárt",
   "error.UNAUTHENTICATED": "Nincs hitelesítve",

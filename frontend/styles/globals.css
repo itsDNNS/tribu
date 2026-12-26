@@ -5356,3 +5356,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
   cursor: pointer;
 }
 .once-hint button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+
+.recovery-page { display: grid; place-content: center; justify-items: center; min-height: 100dvh; padding: 24px; gap: 20px; background: var(--color-bg); color: var(--color-text); }
+.recovery-page h1 { max-width: 32ch; text-align: center; font-size: 1.25rem; }
+.recovery-page pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }

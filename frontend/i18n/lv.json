@@ -565,6 +565,7 @@
   "toast.login_failed": "Pieteikšanās neizdevās",
   "toast.registration_failed": "Reģistrācija neizdevās",
   "toast.password_change_failed": "Paroles maiņa neizdevās",
+  "error.NO_CONNECTION": "Nav saglabāts, nav savienojuma.",
   "error.INVALID_TOKEN": "Nederīgs marķieris",
   "error.TOKEN_EXPIRED": "Token ir beidzies",
   "error.UNAUTHENTICATED": "Nav autentificēts",

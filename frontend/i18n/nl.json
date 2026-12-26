@@ -564,6 +564,7 @@
   "toast.login_failed": "Inloggen mislukt",
   "toast.registration_failed": "Registratie mislukt",
   "toast.password_change_failed": "Wachtwoordwijziging mislukt",
+  "error.NO_CONNECTION": "Niet opgeslagen, geen verbinding.",
   "error.INVALID_TOKEN": "Ongeldig token",
   "error.TOKEN_EXPIRED": "Token verlopen",
   "error.UNAUTHENTICATED": "Niet geauthenticeerd",

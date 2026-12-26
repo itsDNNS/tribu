@@ -564,6 +564,7 @@
   "toast.login_failed": "Prihlásenie zlyhalo",
   "toast.registration_failed": "Registrácia zlyhala",
   "toast.password_change_failed": "Zmena hesla zlyhala",
+  "error.NO_CONNECTION": "Neuložené, žiadne pripojenie.",
   "error.INVALID_TOKEN": "Neplatný token",
   "error.TOKEN_EXPIRED": "Platnosť tokenu vypršala",
   "error.UNAUTHENTICATED": "Neoverené",

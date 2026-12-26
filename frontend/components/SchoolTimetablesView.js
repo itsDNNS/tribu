@@ -12,6 +12,7 @@ import {
   apiUpdateSchoolTimetable,
 } from '../lib/api';
 import { t } from '../lib/i18n';
+import { errorText, showFormError } from '../lib/helpers';
 import { ConfirmDelete } from './ConfirmDialog';
 
 const WEEKDAYS = [
@@ -421,7 +422,7 @@ export default function SchoolTimetablesView() {
       : await apiCreateSchoolTimetable(payload);
     setSaving(false);
     if (!result.ok) {
-      setStatus(result.data?.detail || msg('module.school_timetables.save_failed'));
+      setStatus(errorText(result.data?.detail, msg('module.school_timetables.save_failed'), messages));
       return;
     }
     setStatus('');
@@ -778,7 +779,7 @@ export default function SchoolTimetablesView() {
               </div>
             </details>
 
-            {status && <p className="form-status school-form-status" role="status">{status}</p>}
+            {status && <p ref={showFormError} className="form-status school-form-status" role="alert">{status}</p>}
 
             <div className="school-action-bar">
               <button

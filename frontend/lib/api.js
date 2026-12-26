@@ -1,3 +1,5 @@
+import { isNetworkFailure } from './offline';
+
 const API = '/api';
 
 // A 401 from these is the answer itself, not an expired session.
@@ -51,6 +53,12 @@ function post(path, body, options) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+}
+
+// Form submissions can be retried by the user. Queued actions need the rejection.
+export function formFailure(error) {
+  if (!isNetworkFailure(error)) throw error;
+  return { ok: false, status: 0, data: { detail: { code: 'NO_CONNECTION' } } };
 }
 
 function patch(path, body, options) {
@@ -165,7 +173,7 @@ export function apiSetRole(familyId, userId, role) {
 }
 
 export function apiCreateMember(familyId, payload) {
-  return post(`/families/${familyId}/members`, payload);
+  return post(`/families/${familyId}/members`, payload).catch(formFailure);
 }
 
 export function apiResetMemberPassword(familyId, userId) {
@@ -199,7 +207,7 @@ export function apiGetActivity(familyId, limit = 10, offset = 0) {
 }
 
 export function apiCreateQuickCapture(payload) {
-  return post('/quick-capture', payload);
+  return post('/quick-capture', payload).catch(formFailure);
 }
 
 export function apiGetQuickCaptureInbox(familyId, limit = 10, offset = 0) {
@@ -305,11 +313,11 @@ export function apiGetContacts(familyId) {
 }
 
 export function apiCreateContact(payload) {
-  return post('/contacts', payload);
+  return post('/contacts', payload).catch(formFailure);
 }
 
 export function apiUpdateContact(contactId, payload) {
-  return patch(`/contacts/${contactId}`, payload);
+  return patch(`/contacts/${contactId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteContact(contactId) {
@@ -390,7 +398,7 @@ export async function apiGetTasks(familyId) {
 }
 
 export function apiCreateTask(payload) {
-  return post('/tasks', payload);
+  return post('/tasks', payload).catch(formFailure);
 }
 
 export function apiUpdateTask(taskId, payload, options) {
@@ -501,11 +509,11 @@ export function apiGetHouseholdTemplates(familyId) {
 }
 
 export function apiCreateHouseholdTemplate(payload) {
-  return post('/household-templates', payload);
+  return post('/household-templates', payload).catch(formFailure);
 }
 
 export function apiUpdateHouseholdTemplate(templateId, payload) {
-  return patch(`/household-templates/${templateId}`, payload);
+  return patch(`/household-templates/${templateId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteHouseholdTemplate(templateId) {
@@ -519,7 +527,7 @@ export function apiApplyHouseholdTemplate(template, payload) {
   const path = builtin
     ? `/household-templates/builtin/${encodeURIComponent(templateId)}/apply`
     : `/household-templates/${templateId}/apply`;
-  return post(path, payload);
+  return post(path, payload).catch(formFailure);
 }
 
 // Tokens
@@ -687,7 +695,7 @@ export function apiGetInvitations(familyId) {
 }
 
 export function apiCreateInvitation(familyId, payload) {
-  return post(`/families/${familyId}/invitations`, payload);
+  return post(`/families/${familyId}/invitations`, payload).catch(formFailure);
 }
 
 export function apiRevokeInvitation(familyId, inviteId) {
@@ -848,7 +856,7 @@ export function apiGetEarningRules(familyId) { return request(`/rewards/rules?fa
 export function apiCreateEarningRule(payload) { return post('/rewards/rules', payload); }
 export function apiDeleteEarningRule(id, options) { return del(`/rewards/rules/${id}`, null, options); }
 export function apiGetRewardCatalog(familyId) { return request(`/rewards/catalog?family_id=${familyId}`); }
-export function apiCreateReward(payload) { return post('/rewards/catalog', payload); }
+export function apiCreateReward(payload) { return post('/rewards/catalog', payload).catch(formFailure); }
 export function apiDeleteReward(id) { return del(`/rewards/catalog/${id}`); }
 export function apiGetRewardTransactions(familyId, userId, limit = 50, offset = 0) {
   let url = `/rewards/transactions?family_id=${familyId}&limit=${limit}&offset=${offset}`;
@@ -861,7 +869,7 @@ export function apiConfirmTransaction(id) { return patch(`/rewards/transactions/
 export function apiRejectTransaction(id) { return patch(`/rewards/transactions/${id}/reject`, {}); }
 export function apiGetRewardBalances(familyId) { return request(`/rewards/balances?family_id=${familyId}`); }
 export function apiUpdateRewardCurrency(id, payload) { return patch(`/rewards/currency/${id}`, payload); }
-export function apiUpdateReward(id, payload) { return patch(`/rewards/catalog/${id}`, payload); }
+export function apiUpdateReward(id, payload) { return patch(`/rewards/catalog/${id}`, payload).catch(formFailure); }
 export function apiSetRewardGoal(familyId, rewardId) {
   return request('/rewards/goal', {
     method: 'PUT',
@@ -873,7 +881,7 @@ export function apiGiveToFamilyGoal(rewardId, familyId, amount) { return post(`/
 export function apiAchieveFamilyGoal(rewardId, familyId) { return post(`/rewards/goals/${rewardId}/achieve?family_id=${familyId}`, {}); }
 export function apiFulfillTransaction(id) { return patch(`/rewards/transactions/${id}/fulfill`, {}); }
 export function apiGetPraise(familyId, limit = 30) { return request(`/rewards/praise?family_id=${familyId}&limit=${limit}`); }
-export function apiCreatePraise(payload) { return post('/rewards/praise', payload); }
+export function apiCreatePraise(payload) { return post('/rewards/praise', payload).catch(formFailure); }
 export function apiDeletePraise(id, options) { return del(`/rewards/praise/${id}`, null, options); }
 
 // Gifts
@@ -912,11 +920,11 @@ export function apiPreviewGiftLink(familyId, url) {
 }
 
 export function apiCreateGift(payload) {
-  return post('/gifts', payload);
+  return post('/gifts', payload).catch(formFailure);
 }
 
 export function apiUpdateGift(giftId, payload) {
-  return patch(`/gifts/${giftId}`, payload);
+  return patch(`/gifts/${giftId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteGift(giftId) {
@@ -935,11 +943,11 @@ export function apiListMealPlanIngredients(familyId) {
 }
 
 export function apiCreateMealPlan(payload) {
-  return post('/meal-plans', payload);
+  return post('/meal-plans', payload).catch(formFailure);
 }
 
 export function apiUpdateMealPlan(planId, payload) {
-  return patch(`/meal-plans/${planId}`, payload);
+  return patch(`/meal-plans/${planId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteMealPlan(planId) {
@@ -973,7 +981,7 @@ export function apiGetRecipe(recipeId) {
 }
 
 export function apiCreateRecipe(payload) {
-  return post('/recipes', payload);
+  return post('/recipes', payload).catch(formFailure);
 }
 
 // Reads a recipe page on the server into a draft; nothing is saved (#511).
@@ -982,7 +990,7 @@ export function apiImportRecipe(familyId, url) {
 }
 
 export function apiUpdateRecipe(recipeId, payload) {
-  return patch(`/recipes/${recipeId}`, payload);
+  return patch(`/recipes/${recipeId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteRecipe(recipeId) {
@@ -1007,11 +1015,11 @@ export function apiGetDutyWeek(familyId, startIso) {
 }
 
 export function apiCreateDuty(payload) {
-  return post('/duties', payload);
+  return post('/duties', payload).catch(formFailure);
 }
 
 export function apiUpdateDuty(dutyId, payload) {
-  return patch(`/duties/${dutyId}`, payload);
+  return patch(`/duties/${dutyId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteDuty(dutyId) {
@@ -1045,11 +1053,11 @@ export function apiListSchoolTimetables(familyId) {
 }
 
 export function apiCreateSchoolTimetable(payload) {
-  return post('/school-timetables', payload);
+  return post('/school-timetables', payload).catch(formFailure);
 }
 
 export function apiUpdateSchoolTimetable(timetableId, payload) {
-  return patch(`/school-timetables/${timetableId}`, payload);
+  return patch(`/school-timetables/${timetableId}`, payload).catch(formFailure);
 }
 
 export function apiDeleteSchoolTimetable(timetableId) {

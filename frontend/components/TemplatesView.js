@@ -3,6 +3,7 @@ import { useSubmitLock } from '../hooks/useSubmitLock';
 import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
+import { errorText, showFormError } from '../lib/helpers';
 import { ConfirmDelete } from './ConfirmDialog';
 import {
   apiApplyHouseholdTemplate,
@@ -127,6 +128,8 @@ export default function TemplatesView() {
       description: form.description.trim() || null,
     };
     if (!payload.name) return;
+    setError('');
+    setStatus('');
     const res = editingTemplate
       ? await apiUpdateHouseholdTemplate(editingTemplate.id, payload)
       : await apiCreateHouseholdTemplate(payload);
@@ -136,7 +139,7 @@ export default function TemplatesView() {
       setEditingTemplate(null);
       await loadTemplates();
     } else {
-      setError(t(messages, 'module.templates.error'));
+      setError(errorText(res.data?.detail, t(messages, 'module.templates.error'), messages));
     }
   }
 
@@ -152,7 +155,7 @@ export default function TemplatesView() {
     if (res.ok) {
       setStatus(t(messages, 'module.templates.applied'));
     } else {
-      setError(t(messages, 'module.templates.error'));
+      setError(errorText(res.data?.detail, t(messages, 'module.templates.error'), messages));
     }
   }
 
@@ -236,7 +239,7 @@ export default function TemplatesView() {
       </header>
 
       {(status || error) && (
-        <div className={error ? 'status-banner error' : 'status-banner'} role="status">
+        <div ref={error ? showFormError : null} className={error ? 'status-banner error' : 'status-banner'} role={error ? 'alert' : 'status'}>
           {error || status}
         </div>
       )}

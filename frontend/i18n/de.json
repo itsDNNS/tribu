@@ -584,6 +584,7 @@
   "toast.login_failed": "Anmeldung fehlgeschlagen",
   "toast.registration_failed": "Registrierung fehlgeschlagen",
   "toast.password_change_failed": "Passwortänderung fehlgeschlagen",
+  "error.NO_CONNECTION": "Nicht gespeichert, keine Verbindung.",
   "error.INVALID_TOKEN": "Ungültiges Token",
   "error.TOKEN_EXPIRED": "Token abgelaufen",
   "error.UNAUTHENTICATED": "Nicht authentifiziert",

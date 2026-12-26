@@ -565,6 +565,7 @@
   "toast.login_failed": "Η σύνδεση απέτυχε",
   "toast.registration_failed": "Η εγγραφή απέτυχε",
   "toast.password_change_failed": "Η αλλαγή κωδικού πρόσβασης απέτυχε",
+  "error.NO_CONNECTION": "Δεν αποθηκεύτηκε, δεν υπάρχει σύνδεση.",
   "error.INVALID_TOKEN": "Μη έγκυρο διακριτικό",
   "error.TOKEN_EXPIRED": "Το διακριτικό έληξε",
   "error.UNAUTHENTICATED": "Δεν έχει επικυρωθεί",

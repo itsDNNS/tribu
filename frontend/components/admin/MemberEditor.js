@@ -3,6 +3,7 @@ import { ImagePlus, KeyRound, ShieldOff, Trash2 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 import { useToast } from "../../contexts/ToastContext";
 import * as api from "../../lib/api";
+import { isNetworkFailure } from "../../lib/offline";
 import { errorText } from "../../lib/helpers";
 import { t } from "../../lib/i18n";
 import MemberAvatar from "../MemberAvatar";
@@ -84,8 +85,9 @@ export default function MemberEditor({
       await onChanged();
       onClose();
     } catch (err) {
+      if (isNetworkFailure(err)) return setError(t(messages, "error.NO_CONNECTION"));
       setError(err.message || t(messages, "toast.error"));
-      await onChanged();
+      if (!creating) await onChanged();
     } finally {
       setBusy(false);
     }

@@ -566,6 +566,7 @@
   "toast.login_failed": "Conectarea a eșuat",
   "toast.registration_failed": "Înregistrarea a eșuat",
   "toast.password_change_failed": "Schimbarea parolei a eșuat",
+  "error.NO_CONNECTION": "Nu s-a salvat, fără conexiune.",
   "error.INVALID_TOKEN": "Token nevalid",
   "error.TOKEN_EXPIRED": "Tokenul a expirat",
   "error.UNAUTHENTICATED": "Neautentificat",
