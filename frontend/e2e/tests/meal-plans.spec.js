@@ -72,16 +72,18 @@ test.describe('Meal plan', () => {
     await expect(moveSelect).toBeVisible();
 
     const targetValue = await moveSelect.evaluate((select) => (
-      Array.from(select.options).find((option) => option.value !== select.value)?.value
+      Array.from(select.options).find((option) => !option.disabled && option.value !== select.value)?.value
     ));
     expect(targetValue).toBeTruthy();
     const targetSlot = targetValue.split(':')[1];
     await moveSelect.selectOption(targetValue);
+    await mealCell.locator('.meal-cell-move-panel button').click();
 
     const movedMealCell = page
       .locator(`.meal-grid-cell-filled.meal-grid-slot-${targetSlot}`)
       .filter({ hasText: mealName });
     await expect(movedMealCell).toBeVisible({ timeout: 30000 });
+    await expect(movedMealCell.locator('.meal-cell-grip-btn')).toBeFocused();
   });
 
   test('an empty slot suggests what the family cooked lately', async ({ page, baseURL, browserName }) => {

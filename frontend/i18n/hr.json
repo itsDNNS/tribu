@@ -1349,7 +1349,6 @@
   "module.recipes.servings_more": "Više porcija",
   "module.recipes.instructions_empty": "Još nema koraka. Dodajte ih putem „Uredi”.",
   "module.recipes.cooking_hint": "Označite što već imate ili ste napravili. Na popis za kupnju ide samo ono što nedostaje.",
-  "module.recipes.add_first": "Dodajte prvi recept",
   "module.recipes.add_title": "Dodajte recept",
   "module.recipes.edit_title": "Uredi recept",
   "module.recipes.save": "spremiti",

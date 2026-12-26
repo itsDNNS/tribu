@@ -1348,7 +1348,6 @@
   "module.recipes.servings_more": "Több adag",
   "module.recipes.instructions_empty": "Még nincsenek lépések. A „Szerkesztés” alatt adhatjátok hozzá.",
   "module.recipes.cooking_hint": "Pipáljátok ki, ami már megvan vagy kész. A bevásárlólistára csak a hiányzó kerül.",
-  "module.recipes.add_first": "Adja hozzá az első receptet",
   "module.recipes.add_title": "Recept hozzáadása",
   "module.recipes.edit_title": "Recept szerkesztése",
   "module.recipes.save": "Mentés",

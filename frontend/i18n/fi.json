@@ -1350,7 +1350,6 @@
   "module.recipes.servings_more": "Enemmän annoksia",
   "module.recipes.instructions_empty": "Ei vielä vaiheita. Lisää ne kohdasta ”Muokkaa”.",
   "module.recipes.cooking_hint": "Rastita se, mitä teillä jo on tai mikä on tehty. Ostoslistalle menee vain puuttuva.",
-  "module.recipes.add_first": "Lisää ensimmäinen resepti",
   "module.recipes.add_title": "Lisää resepti",
   "module.recipes.edit_title": "Muokkaa reseptiä",
   "module.recipes.save": "Tallenna",

@@ -351,7 +351,7 @@ export default function RecipesView() {
   const { success: toastSuccess, error: toastError } = useToast();
   const finishDeletions = useFinishDeletions();
   const [recipeItems, setRecipeItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(familyId && !demoMode));
   const [loadedFamily, setLoadedFamily] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -500,6 +500,7 @@ export default function RecipesView() {
       return haystack.includes(needle);
     });
   }, [query, recipes.recipes]);
+  const hasRecipes = recipes.recipes.length > 0;
 
   if (demoMode) {
     return (
@@ -598,7 +599,7 @@ export default function RecipesView() {
 
       <header className="list-header">
         <h1>{t(messages, 'module.recipes.name')}</h1>
-        {!openRecipe && (
+        {!openRecipe && hasRecipes && (
           <button type="button" className="list-header-action" onClick={openAdd}>
             <Plus size={16} aria-hidden="true" />
             {t(messages, 'module.recipes.add')}
@@ -617,19 +618,21 @@ export default function RecipesView() {
           onPushToShopping={recipes.pushToShopping}
         />
       ) : (<>
-      <label className="recipe-search">
-        <Search size={15} aria-hidden="true" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t(messages, 'module.recipes.search_placeholder')}
-          aria-label={t(messages, 'module.recipes.search')}
-        />
-      </label>
+      {hasRecipes && (
+        <label className="recipe-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t(messages, 'module.recipes.search_placeholder')}
+            aria-label={t(messages, 'module.recipes.search')}
+          />
+        </label>
+      )}
 
       {recipes.loading && <p className="recipe-loading">{t(messages, 'module.recipes.loading')}</p>}
 
-      {recipes.recipes.length === 0 && !recipes.loading ? (
+      {!hasRecipes ? !recipes.loading && (
         <div className="recipe-empty-rich">
           <div className="recipe-empty-icon-wrap">
             <BookOpen size={34} aria-hidden="true" />
@@ -638,7 +641,7 @@ export default function RecipesView() {
           <p className="recipe-empty-body">{t(messages, 'module.recipes.empty_body')}</p>
           <button type="button" className="btn btn-primary recipe-empty-cta" onClick={openAdd}>
             <Plus size={16} aria-hidden="true" />
-            {t(messages, 'module.recipes.add_first')}
+            {t(messages, 'module.recipes.add')}
           </button>
         </div>
       ) : filteredRecipes.length === 0 ? (

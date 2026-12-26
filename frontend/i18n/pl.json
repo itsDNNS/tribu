@@ -1349,7 +1349,6 @@
   "module.recipes.servings_more": "Więcej porcji",
   "module.recipes.instructions_empty": "Brak kroków. Dodajcie je przez „Edytuj”.",
   "module.recipes.cooking_hint": "Odhaczcie, co już macie lub zrobiliście. Na listę zakupów trafi tylko to, czego brakuje.",
-  "module.recipes.add_first": "Dodaj pierwszy przepis",
   "module.recipes.add_title": "Dodaj przepis",
   "module.recipes.edit_title": "Edytuj przepis",
   "module.recipes.save": "Zapisz",

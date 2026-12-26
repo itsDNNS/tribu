@@ -1348,7 +1348,6 @@
   "module.recipes.servings_more": "Daugiau porcijų",
   "module.recipes.instructions_empty": "Dar nėra žingsnių. Pridėkite juos per „Redaguoti“.",
   "module.recipes.cooking_hint": "Pažymėkite, ką jau turite ar padarėte. Į pirkinių sąrašą pateks tik tai, ko trūksta.",
-  "module.recipes.add_first": "Pridėkite pirmąjį receptą",
   "module.recipes.add_title": "Pridėti receptą",
   "module.recipes.edit_title": "Redaguoti receptą",
   "module.recipes.save": "Išsaugoti",

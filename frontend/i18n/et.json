@@ -1350,7 +1350,6 @@
   "module.recipes.servings_more": "Rohkem portsjoneid",
   "module.recipes.instructions_empty": "Samme veel pole. Lisage need valikuga „Muuda“.",
   "module.recipes.cooking_hint": "Märkige ära, mis teil juba on või tehtud. Ostunimekirja läheb ainult see, mis puudu.",
-  "module.recipes.add_first": "Lisa esimene retsept",
   "module.recipes.add_title": "Lisa retsept",
   "module.recipes.edit_title": "Redigeeri retsepti",
   "module.recipes.save": "Salvesta",

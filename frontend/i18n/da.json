@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Flere portioner",
   "module.recipes.instructions_empty": "Ingen trin endnu. Tilføj dem under “Rediger”.",
   "module.recipes.cooking_hint": "Sæt kryds ved det, I allerede har eller har gjort. Kun det, der mangler, kommer på indkøbslisten.",
-  "module.recipes.add_first": "Tilføj første opskrift",
   "module.recipes.add_title": "Tilføj opskrift",
   "module.recipes.edit_title": "Rediger opskrift",
   "module.recipes.save": "Gem",

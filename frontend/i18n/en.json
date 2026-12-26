@@ -1373,7 +1373,6 @@
   "module.recipes.servings_more": "More servings",
   "module.recipes.instructions_empty": "No steps yet. Add them under “Edit”.",
   "module.recipes.cooking_hint": "Tick off what you have or have done. Only what is missing goes on the shopping list.",
-  "module.recipes.add_first": "Add first recipe",
   "module.recipes.add_title": "Add recipe",
   "module.recipes.edit_title": "Edit recipe",
   "module.recipes.save": "Save",
