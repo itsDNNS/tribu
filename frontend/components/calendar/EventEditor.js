@@ -1,3 +1,5 @@
+import { showFormError } from '../../lib/helpers';
+import { isNetworkFailure } from '../../lib/offline';
 import { useId, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
@@ -93,8 +95,8 @@ export default function EventEditor({
       const saved = await (editing ? cal.saveEdit(e) : cal.createEvent(e));
       if (saved) onClose();
       else setError(t(messages, 'toast.error'));
-    } catch {
-      setError(t(messages, 'toast.error'));
+    } catch (error) {
+      setError(t(messages, isNetworkFailure(error) ? 'error.NO_CONNECTION' : 'toast.error'));
     } finally {
       pending.current = false;
       setBusy(false);
@@ -369,7 +371,7 @@ export default function EventEditor({
             </div>
           </details>
           {error && (
-            <p role="alert" className="tc-error full">
+            <p ref={showFormError} role="alert" className="tc-error full">
               {error}
             </p>
           )}

@@ -564,6 +564,7 @@
   "toast.login_failed": "Theip ar logáil isteach",
   "toast.registration_failed": "Theip ar chlárú",
   "toast.password_change_failed": "Theip ar athrú pasfhocail",
+  "error.NO_CONNECTION": "Níor sábháladh, gan nasc.",
   "error.INVALID_TOKEN": "Comhartha neamhbhailí",
   "error.TOKEN_EXPIRED": "Token imithe in éag",
   "error.UNAUTHENTICATED": "Gan fíordheimhnithe",

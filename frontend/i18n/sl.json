@@ -564,6 +564,7 @@
   "toast.login_failed": "Prijava ni uspela",
   "toast.registration_failed": "Registracija ni uspela",
   "toast.password_change_failed": "Sprememba gesla ni uspela",
+  "error.NO_CONNECTION": "Ni shranjeno, ni povezave.",
   "error.INVALID_TOKEN": "Neveljaven žeton",
   "error.TOKEN_EXPIRED": "Žeton je potekel",
   "error.UNAUTHENTICATED": "Ni potrjeno",

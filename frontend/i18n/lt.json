@@ -564,6 +564,7 @@
   "toast.login_failed": "Prisijungti nepavyko",
   "toast.registration_failed": "Registracija nepavyko",
   "toast.password_change_failed": "Nepavyko pakeisti slaptažodžio",
+  "error.NO_CONNECTION": "Neišsaugota, nėra ryšio.",
   "error.INVALID_TOKEN": "Neteisingas prieigos raktas",
   "error.TOKEN_EXPIRED": "Baigėsi prieigos raktas",
   "error.UNAUTHENTICATED": "Nepatvirtinta",

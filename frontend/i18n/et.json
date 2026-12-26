@@ -565,6 +565,7 @@
   "toast.login_failed": "Sisselogimine ebaõnnestus",
   "toast.registration_failed": "Registreerimine ebaõnnestus",
   "toast.password_change_failed": "Parooli muutmine ebaõnnestus",
+  "error.NO_CONNECTION": "Salvestamata, ühendus puudub.",
   "error.INVALID_TOKEN": "Kehtetu tunnus",
   "error.TOKEN_EXPIRED": "Token on aegunud",
   "error.UNAUTHENTICATED": "Pole autentitud",

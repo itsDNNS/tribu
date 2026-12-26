@@ -70,11 +70,11 @@ export default function NewSheet({ onClose, onCreate, defaultKind = 'task', init
   const submit = async () => {
     if (!canCreate) return;
     setError('');
-    const { created, failed } = await create(entries);
+    const { created, failed, offline } = await create(entries);
     if (failed.length) {
       setText(failed.map((entry) => entry.text).join('\n'));
       setKinds({});
-      setError(t(messages, 'module.capture.partial').replace('{count}', failed.length));
+      setError(offline ? t(messages, 'error.NO_CONNECTION') : t(messages, 'module.capture.partial').replace('{count}', failed.length));
       return;
     }
     toast.success(created === 1

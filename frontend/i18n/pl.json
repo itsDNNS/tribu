@@ -564,6 +564,7 @@
   "toast.login_failed": "Logowanie nie powiodło się",
   "toast.registration_failed": "Rejestracja nie powiodła się",
   "toast.password_change_failed": "Zmiana hasła nie powiodła się",
+  "error.NO_CONNECTION": "Nie zapisano, brak połączenia.",
   "error.INVALID_TOKEN": "Nieprawidłowy token",
   "error.TOKEN_EXPIRED": "Token wygasł",
   "error.UNAUTHENTICATED": "Brak uwierzytelnienia",

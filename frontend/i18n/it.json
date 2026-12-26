@@ -565,6 +565,7 @@
   "toast.login_failed": "Accesso non riuscito",
   "toast.registration_failed": "La registrazione non è riuscita",
   "toast.password_change_failed": "Modifica della password non riuscita",
+  "error.NO_CONNECTION": "Non salvato, nessuna connessione.",
   "error.INVALID_TOKEN": "Token non valido",
   "error.TOKEN_EXPIRED": "Il gettone è scaduto",
   "error.UNAUTHENTICATED": "Non autenticato",

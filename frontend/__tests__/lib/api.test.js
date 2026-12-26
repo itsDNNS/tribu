@@ -482,8 +482,11 @@ describe('Tasks API', () => {
     expect(result.data).toEqual(tasks);
   });
 
-  it('apiCreateTask sends POST', async () => {
-    await apiCreateTask({ family_id: 1, title: 'Do laundry' });
+  it('apiCreateTask reports a lost connection and allows a retry', async () => {
+    const task = { family_id: 1, title: 'Do laundry' };
+    global.fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await apiCreateTask(task)).toMatchObject({ ok: false, status: 0, data: { detail: { code: 'NO_CONNECTION' } } });
+    expect((await apiCreateTask(task)).ok).toBe(true);
     const [url, opts] = lastCall();
     expect(url).toBe('/api/tasks');
     expect(opts.method).toBe('POST');

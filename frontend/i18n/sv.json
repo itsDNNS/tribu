@@ -565,6 +565,7 @@
   "toast.login_failed": "Inloggningen misslyckades",
   "toast.registration_failed": "Registreringen misslyckades",
   "toast.password_change_failed": "Det gick inte att byta lösenord",
+  "error.NO_CONNECTION": "Inte sparat, ingen anslutning.",
   "error.INVALID_TOKEN": "Ogiltig token",
   "error.TOKEN_EXPIRED": "Token har löpt ut",
   "error.UNAUTHENTICATED": "Ej autentiserad",

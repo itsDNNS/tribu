@@ -95,6 +95,10 @@ export function serverTimeAgo(dateStr, lang) {
 
 export const timeAgo = serverTimeAgo;
 
+export function showFormError(element) {
+  element?.scrollIntoView?.({ block: 'nearest' });
+}
+
 export function errorText(detail, fallback, messages) {
   if (!detail) return fallback;
   if (typeof detail === 'string') return detail;

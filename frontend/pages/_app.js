@@ -4,6 +4,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AppProvider, useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
+import recoveryCopy from '../public/recovery';
 import { ToastProvider } from '../contexts/ToastContext';
 import { UndoProvider } from '../contexts/UndoContext';
 import { ModalStackProvider } from '../contexts/ModalStackContext';
@@ -34,7 +35,7 @@ import '../styles/gifts.css';
 // tablet that happens to have a leaked admin cookie would otherwise
 // silently authenticate against personal endpoints and leak data
 // the display surface explicitly excludes.
-const STANDALONE_ROUTES = new Set(['/display']);
+const STANDALONE_ROUTES = new Set(['/display', '/404']);
 
 function isStandaloneRoute(pathname) {
   if (!pathname) return false;
@@ -62,35 +63,12 @@ export class ErrorBoundary extends ReactComponent {
   render() {
     if (this.state.error) {
       const isDev = process.env.NODE_ENV !== 'production';
+      const copy = recoveryCopy();
       return (
-        <div
-          role="alert"
-          style={{
-            padding: 40,
-            fontFamily: 'monospace',
-            color: '#ff6b6b',
-            background: '#1a1a2e',
-            minHeight: '100vh',
-          }}
-        >
-          <h1>Something went wrong</h1>
-          <p>The page failed to load. Please reload, and contact your admin if the problem persists.</p>
-          {isDev && (
-            <>
-              <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{this.state.error.message}</pre>
-              <pre
-                style={{
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  opacity: 0.7,
-                  fontSize: 12,
-                  marginTop: 16,
-                }}
-              >
-                {this.state.error.stack}
-              </pre>
-            </>
-          )}
+        <div role="alert" lang={copy.lang} className="recovery-page">
+          <h1>{copy.error}</h1>
+          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>{copy.reload}</button>
+          {isDev && <pre>{this.state.error.message}{'\n'}{this.state.error.stack}</pre>}
         </div>
       );
     }
@@ -131,7 +109,7 @@ export default function TribuApp({ Component, pageProps }) {
   const standalone = isStandaloneRoute(router?.pathname);
 
   if (standalone) {
-    // Standalone routes (currently just /display) render with NO
+    // Standalone routes render with NO
     // global providers. Anything they need must be self-contained.
     // This is the production wrapper that proves the display route
     // never triggers /auth/me, /families/me, notifications, etc.

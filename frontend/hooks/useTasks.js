@@ -213,7 +213,7 @@ export function useTasks() {
         ? { ...item, ...payload, updated_at: new Date().toISOString() }
         : item)));
     } else {
-      const { ok, data } = await api.apiUpdateTask(taskId, payload);
+      const { ok, data } = await api.apiUpdateTask(taskId, payload).catch(api.formFailure);
       if (!ok) return toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
       await loadTasks();
     }
