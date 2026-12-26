@@ -239,6 +239,7 @@ describe('AppProvider bootstrap', () => {
     }
     render(<AppProvider><LanguageProbe /></AppProvider>);
     await waitFor(() => expect(screen.getByRole('button', { name: 'German' })).toBeEnabled());
+    expect(api.apiUpdateUiPreferences).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'German' }));
     expect(api.apiUpdateUiPreferences).toHaveBeenCalledWith({ language: 'de' });
     await waitFor(() => expect(window.localStorage.getItem('tribu_lang')).toBe('de'));

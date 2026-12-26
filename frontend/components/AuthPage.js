@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Cake, Eye, EyeOff, KeyRound, Lock, Play, Server, ShoppingCart, Users, Utensils } from 'lucide-react';
 import LanguagePicker from './LanguagePicker';
 import { useApp } from '../contexts/AppContext';
-import { useToast } from '../contexts/ToastContext';
 import { localeForLang } from '../lib/dates';
 import { errorField, errorText, meetsPasswordRule } from '../lib/helpers';
 import { t } from '../lib/i18n';
@@ -87,8 +86,7 @@ function WelcomePreview({ messages, lang }) {
 }
 
 export default function AuthPage() {
-  const { messages, setLoggedIn, enterDemo, lang } = useApp();
-  const { error: toastError } = useToast();
+  const { messages, setLoggedIn, enterDemo, lang, setLang } = useApp();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -113,9 +111,7 @@ export default function AuthPage() {
       const url = new URL(window.location.href);
       const tag = url.searchParams.get('sso_error');
       if (tag) {
-        const message = ssoErrorMessage(tag, messages);
-        setSsoError(message);
-        toastError(message);
+        setSsoError(ssoErrorMessage(tag, messages));
         url.searchParams.delete('sso_error');
         // Preserve Next.js router state (query cache, scroll position,
         // etc.) by passing the existing history.state back in. Passing
@@ -123,9 +119,6 @@ export default function AuthPage() {
         window.history.replaceState(window.history.state, '', url.pathname + url.search);
       }
     }
-    // We intentionally depend only on messages for the toast string;
-    // re-running on language switch refreshes the localized label.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
 
   // Show an error under the form; one tied to a field also marks that field and focuses it.
@@ -146,7 +139,6 @@ export default function AuthPage() {
     if (!ok) {
       const text = errorText(data?.detail, t(messages, 'toast.login_failed'), messages);
       fail(text, errorField(data?.detail) === 'email' ? 'login-email' : '');
-      toastError(text);
       return;
     }
     if (data?.status === 'mfa_required') {
@@ -164,7 +156,6 @@ export default function AuthPage() {
     const { ok, data } = await api.apiLoginMfa(mfaToken, mfaCode);
     if (!ok) {
       const text = errorText(data?.detail, t(messages, 'toast.login_failed'), messages);
-      toastError(text);
       if (data?.detail?.code === 'MFA_CHALLENGE_INVALID') {
         setMsg(text);
         setMfaToken('');
@@ -189,9 +180,9 @@ export default function AuthPage() {
       const text = errorText(data?.detail, t(messages, 'toast.registration_failed'), messages);
       const field = { email: 'register-email', password: 'register-password' }[errorField(data?.detail)];
       fail(text, field);
-      toastError(text);
       return;
     }
+    await setLang(lang, { save: true });
     setLoggedIn(true);
   }
 

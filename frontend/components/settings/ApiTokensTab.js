@@ -133,7 +133,7 @@ export default function ApiTokensTab() {
               className="set-token-dismiss"
               onClick={() => { setCreatedToken(null); setCopied(false); }}
             >
-              <X size={12} className="set-token-dismiss-icon" /> Dismiss
+              <X size={12} className="set-token-dismiss-icon" /> {t(messages, 'dismiss')}
             </button>
           </div>
         )}

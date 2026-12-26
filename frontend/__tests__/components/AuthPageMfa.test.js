@@ -16,11 +16,6 @@ jest.mock('../../contexts/AppContext', () => ({
   }),
 }));
 
-const mockToastError = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ error: mockToastError }),
-}));
-
 jest.mock('../../lib/i18n', () => ({
   t: (_m, key) => key,
 }));

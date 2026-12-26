@@ -508,9 +508,9 @@ export function AppProvider({ children }) {
 
   // A language someone picks also goes to their account, so the app and the
   // server's reminders use it too (#535).
-  const chooseLang = useCallback((value) => {
+  const chooseLang = useCallback((value, { save = false } = {}) => {
     setLang(value);
-    if (loggedIn && !demoMode) api.apiUpdateUiPreferences({ language: value }).catch(() => {});
+    if ((save || loggedIn) && !demoMode) return api.apiUpdateUiPreferences({ language: value }).catch(() => {});
   }, [loggedIn, demoMode]);
 
   // Persist theme
