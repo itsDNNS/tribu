@@ -2308,6 +2308,7 @@
   "display.stage.tomorrow_morning": "I morgon bitti",
   "display.stage.updated": "Uppdaterad {time}",
   "display.stage.weather_empty": "Vädret är avstängt. Administratörer kan välja en plats i skärminställningarna.",
+  "display.stage.weather_unavailable": "Vädret kan inte hämtas just nu.",
   "display.stage.weather_rain_from": "Regn från {time}",
   "display.stage.weather_title": "Väder",
   "display.stage.weather_tomorrow": "I morgon {min}° till {max}°",

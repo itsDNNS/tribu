@@ -2309,6 +2309,7 @@
   "display.stage.tomorrow_morning": "I morgen tidlig",
   "display.stage.updated": "Oppdatert {time}",
   "display.stage.weather_empty": "Været er slått av. Administratorer kan velge et sted i skjerminnstillingene.",
+  "display.stage.weather_unavailable": "Været kan ikke hentes akkurat nå.",
   "display.stage.weather_rain_from": "Regn fra {time}",
   "display.stage.weather_title": "Vær",
   "display.stage.weather_tomorrow": "I morgen {min}° til {max}°",

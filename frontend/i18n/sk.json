@@ -2298,6 +2298,7 @@
   "display.stage.tomorrow_morning": "Zajtra ráno",
   "display.stage.updated": "Aktualizované {time}",
   "display.stage.weather_empty": "Počasie je vypnuté. Admin môže vybrať miesto v nastaveniach displeja.",
+  "display.stage.weather_unavailable": "Počasie práve nie je dostupné.",
   "display.stage.weather_rain_from": "Dážď od {time}",
   "display.stage.weather_title": "Počasie",
   "display.stage.weather_tomorrow": "Zajtra {min}° až {max}°",

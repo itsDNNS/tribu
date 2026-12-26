@@ -2298,6 +2298,7 @@
   "display.stage.tomorrow_morning": "Jutro rano",
   "display.stage.updated": "Aktualizacja {time}",
   "display.stage.weather_empty": "Pogoda jest wyłączona. Admin może wybrać miejsce w ustawieniach ekranu.",
+  "display.stage.weather_unavailable": "Pogoda jest w tej chwili niedostępna.",
   "display.stage.weather_rain_from": "Deszcz od {time}",
   "display.stage.weather_title": "Pogoda",
   "display.stage.weather_tomorrow": "Jutro {min}° do {max}°",

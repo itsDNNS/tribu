@@ -2298,6 +2298,7 @@
   "display.stage.tomorrow_morning": "Jutri zjutraj",
   "display.stage.updated": "Posodobljeno ob {time}",
   "display.stage.weather_empty": "Vreme je izklopljeno. Skrbnik lahko izbere kraj v nastavitvah zaslona.",
+  "display.stage.weather_unavailable": "Vreme trenutno ni na voljo.",
   "display.stage.weather_rain_from": "Dež od {time}",
   "display.stage.weather_title": "Vreme",
   "display.stage.weather_tomorrow": "Jutri {min}° do {max}°",

@@ -102,6 +102,7 @@ test('empty cards are skipped but a zone always keeps one card', () => {
   expect(cardHasContent('weather', payload, { now })).toBe(false);
   expect(rotatingCards(['dinner', 'shopping', 'weather'], payload, { skipEmpty: true, now })).toEqual(['dinner']);
   expect(rotatingCards(['shopping', 'weather'], payload, { skipEmpty: true, now })).toEqual(['shopping']);
+  expect(rotatingCards(['shopping', 'weather'], { ...payload, weather_configured: true }, { skipEmpty: true, now })).toEqual(['weather']);
   expect(rotatingCards(['shopping', 'weather'], payload, { skipEmpty: false, now })).toEqual(['shopping', 'weather']);
   // Evening looks at tomorrow's meals.
   expect(cardHasContent('dinner', payload, { ahead: true, now })).toBe(false);

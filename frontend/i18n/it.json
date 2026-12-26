@@ -2309,6 +2309,7 @@
   "display.stage.tomorrow_morning": "Domattina",
   "display.stage.updated": "Aggiornato alle {time}",
   "display.stage.weather_empty": "Il meteo è disattivato. Un admin può scegliere un luogo nelle impostazioni del display.",
+  "display.stage.weather_unavailable": "Il meteo al momento non è disponibile.",
   "display.stage.weather_rain_from": "Pioggia dalle {time}",
   "display.stage.weather_title": "Meteo",
   "display.stage.weather_tomorrow": "Domani da {min}° a {max}°",

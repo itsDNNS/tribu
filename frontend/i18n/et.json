@@ -2300,6 +2300,7 @@
   "display.stage.tomorrow_morning": "Homme hommikul",
   "display.stage.updated": "Uuendatud {time}",
   "display.stage.weather_empty": "Ilm on välja lülitatud. Administraator saab ekraani seadetes koha valida.",
+  "display.stage.weather_unavailable": "Ilm pole praegu saadaval.",
   "display.stage.weather_rain_from": "Vihm alates {time}",
   "display.stage.weather_title": "Ilm",
   "display.stage.weather_tomorrow": "Homme {min}° kuni {max}°",

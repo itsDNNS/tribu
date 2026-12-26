@@ -763,13 +763,15 @@ def _countdowns(db: Session, family_id: int, today: date, member_id: int | None)
     return countdowns
 
 
-def _weather(family: Family | None) -> DisplayWeather | None:
-    if not family or family.weather_latitude is None or family.weather_longitude is None:
-        return None
+def _weather(family: Family | None) -> tuple[DisplayWeather | None, bool | None]:
+    if not family:
+        return None, None
+    if family.weather_latitude is None or family.weather_longitude is None:
+        return None, False
     forecast = weather_service.get_forecast(family.weather_latitude, family.weather_longitude)
     if not forecast:
-        return None
-    return DisplayWeather(location_name=family.weather_location_name or "", **{k: v for k, v in forecast.items() if k != "observed_at"})
+        return None, True
+    return DisplayWeather(location_name=family.weather_location_name or "", **{k: v for k, v in forecast.items() if k != "observed_at"}), True
 
 
 @display_router.get(
@@ -847,6 +849,7 @@ def display_dashboard(
         )
     ]
 
+    weather, weather_configured = _weather(family)
     timetables = _load_school_timetables(db, family_id, member_id)
     language = db.query(UserNavOrder.ui_language).filter(UserNavOrder.user_id == device.created_by_user_id).scalar() if device.created_by_user_id else None
     return DisplayDashboardResponse(
@@ -874,7 +877,8 @@ def display_dashboard(
         due_tasks=_due_tasks(db, family_id, today, colors, refs, member_id),
         rewards=_rewards(db, family_id, memberships, refs, member_id),
         countdowns=_countdowns(db, family_id, today, member_id),
-        weather=_weather(family),
+        weather=weather,
+        weather_configured=weather_configured,
         school_weeks=_display_school_weeks(timetables, layout, membership_by_user_id),
         config=config,
     )

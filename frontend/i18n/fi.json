@@ -2300,6 +2300,7 @@
   "display.stage.tomorrow_morning": "Huomenna aamulla",
   "display.stage.updated": "Päivitetty {time}",
   "display.stage.weather_empty": "Sää on pois päältä. Ylläpitäjä voi valita paikan näytön asetuksista.",
+  "display.stage.weather_unavailable": "Säätiedot eivät ole juuri nyt saatavilla.",
   "display.stage.weather_rain_from": "Sadetta klo {time} alkaen",
   "display.stage.weather_title": "Sää",
   "display.stage.weather_tomorrow": "Huomenna {min}°–{max}°",

@@ -17,6 +17,7 @@ import {
   soonItems,
   timeline,
   upcomingEvents,
+  weatherEmptyKey,
   weatherKind,
   zoneCards,
 } from './stageModel';
@@ -170,7 +171,7 @@ function CardContent({ card, ctx }) {
     }
     case 'weather': {
       const weather = dashboard.weather;
-      if (!weather) return <div style={COLUMN}><Label s={s}>{t('display.stage.weather_title')}</Label><Line s={s} size={13}>{t('display.stage.weather_empty')}</Line></div>;
+      if (!weather) return <div style={COLUMN}><Label s={s}>{t('display.stage.weather_title')}</Label><span style={{ fontSize: 13 * s }}>{t(weatherEmptyKey(dashboard))}</span></div>;
       return (
         <div style={COLUMN}>
           <Label s={s}>{`${t('display.stage.weather_title')} · ${weather.location_name}`}</Label>

@@ -2307,6 +2307,7 @@
   "display.stage.tomorrow_morning": "Mâine dimineață",
   "display.stage.updated": "Actualizat la {time}",
   "display.stage.weather_empty": "Vremea este oprită. Un admin poate alege un loc în setările ecranului.",
+  "display.stage.weather_unavailable": "Vremea nu este disponibilă momentan.",
   "display.stage.weather_rain_from": "Ploaie de la {time}",
   "display.stage.weather_title": "Vremea",
   "display.stage.weather_tomorrow": "Mâine {min}° până la {max}°",

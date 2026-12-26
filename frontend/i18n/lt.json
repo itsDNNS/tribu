@@ -2296,6 +2296,7 @@
   "display.stage.tomorrow_morning": "Rytoj ryte",
   "display.stage.updated": "Atnaujinta {time}",
   "display.stage.weather_empty": "Orai išjungti. Administratorius gali pasirinkti vietą ekrano nustatymuose.",
+  "display.stage.weather_unavailable": "Orai šiuo metu nepasiekiami.",
   "display.stage.weather_rain_from": "Lietus nuo {time}",
   "display.stage.weather_title": "Orai",
   "display.stage.weather_tomorrow": "Rytoj {min}°–{max}°",

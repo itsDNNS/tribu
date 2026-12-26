@@ -237,7 +237,7 @@ export function cardHasContent(card, dashboard, { ahead = false, now = new Date(
     case 'shopping':
       return (dashboard.shopping?.open_count || 0) > 0;
     case 'weather':
-      return Boolean(dashboard.weather);
+      return Boolean(dashboard.weather) || dashboard.weather_configured === true;
     case 'reminders':
       return (dashboard.due_tasks || []).length > 0 || (ahead && (dashboard.routines || []).some((routine) => !routine.done));
     case 'school':
@@ -304,6 +304,10 @@ export function weatherKind(code) {
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
   if (code >= 95) return 'storm';
   return 'cloudy';
+}
+
+export function weatherEmptyKey(dashboard) {
+  return dashboard?.weather_configured === false ? 'display.stage.weather_empty' : 'display.stage.weather_unavailable';
 }
 
 export function formatClock(date, locale, timeFormat) {

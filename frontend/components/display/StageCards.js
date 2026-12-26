@@ -29,6 +29,7 @@ import {
   sameDay,
   shoppingItems,
   soonItems,
+  weatherEmptyKey,
   weatherKind,
 } from './stageModel';
 
@@ -131,7 +132,7 @@ function WeatherCard({ dashboard, t, locale, timeFormat }) {
     return (
       <div className="stage-card-body">
         <CardTitle icon={CloudSun}>{t('display.stage.weather_title')}</CardTitle>
-        <Empty text={t('display.stage.weather_empty')} />
+        <Empty text={t(weatherEmptyKey(dashboard))} />
       </div>
     );
   }

@@ -2757,6 +2757,7 @@ class DisplayDashboardResponse(BaseModel):
     rewards: Optional[DisplayRewards] = Field(None, description="Reward balances and next goals")
     countdowns: list[DisplayCountdown] = Field(default_factory=list, description="Upcoming all-day events within 60 days")
     weather: Optional[DisplayWeather] = Field(None, description="Forecast for the family place, when configured and available")
+    weather_configured: Optional[bool] = Field(None, description="Whether the family has a weather place set; null if unknown")
     config: DisplayDeviceConfig = Field(..., description="Resolved display render config")
 
 
