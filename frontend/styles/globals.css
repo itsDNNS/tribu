@@ -430,6 +430,7 @@ body { font-family: var(--font-ui); background: var(--void); color: var(--text-p
   border: 1px dashed var(--border-subtle);
   border-radius: 12px;
   background: color-mix(in srgb, var(--amethyst) 7%, var(--surface-paper));
+  overflow-wrap: anywhere;
 }
 .sso-section .set-btn-row { margin: 0; }
 .sso-action-row { gap: 8px; }
@@ -710,6 +711,7 @@ dialog:not([open]) { display: none; }
 .adm-backup-filename { color: var(--text-primary); font-weight: 820; font-size: 0.9rem; overflow-wrap: anywhere; }
 .adm-backup-meta { color: var(--text-muted); font-size: 0.8rem; }
 .adm-backup-last { color: var(--text-secondary); font-size: 0.85rem; }
+.adm-backup-meta, .adm-backup-last, .backup-confidence-card :is(strong, small) { font-variant-numeric: tabular-nums; }
 .adm-backup-volume { color: var(--text-muted); font-size: 0.8rem; }
 .adm-retention-hint { color: var(--text-muted); font-size: 0.8rem; }
 .admin-subpage-backups .adm-list-item { flex-wrap: wrap; }
@@ -1580,10 +1582,10 @@ button.contact-row:hover { background: var(--surface-soft); }
 }
 .audit-entry + .audit-entry { margin-top: 8px; }
 .audit-time {
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-muted);
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .audit-action-badge {
   font-size: 0.75rem;
@@ -1592,7 +1594,6 @@ button.contact-row:hover { background: var(--surface-soft); }
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--amethyst) 10%, var(--surface-paper));
   color: color-mix(in srgb, var(--amethyst) 80%, var(--text-primary));
-  font-family: var(--font-mono);
 }
 .audit-target {
   font-weight: 500;
@@ -1610,15 +1611,6 @@ button.contact-row:hover { background: var(--surface-soft); }
 .audit-admin {
   font-size: 0.75rem;
   color: var(--text-muted);
-  margin-left: auto;
-}
-
-[data-scheme="light"] .audit-action-badge {
-  background: color-mix(in srgb, var(--amethyst) 10%, var(--surface-paper));
-  color: color-mix(in srgb, var(--amethyst) 80%, var(--text-primary));
-}
-[data-scheme="light"] .audit-details {
-  background: var(--surface-paper);
 }
 
 

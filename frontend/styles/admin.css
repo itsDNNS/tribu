@@ -458,8 +458,8 @@
   font-size: 11px;
   margin-bottom: 0;
 }
-.fam-access-card {
-  background: linear-gradient(120deg, var(--fam-tint), var(--surface-paper));
+.fam-tab em, .fam-soft-count, .fam-group-label span, .fam-time-example, .fam-latest small {
+  font-variant-numeric: tabular-nums;
 }
 .fam-latest {
   display: flex;
@@ -988,7 +988,7 @@
     flex-wrap: wrap;
   }
   .fam-segmented button {
-    min-height: 36px;
+    min-height: 44px;
   }
   .mockup-admin-page .adm-banner-row {
     flex-wrap: wrap;
@@ -1137,21 +1137,6 @@
   padding-inline: 0.95rem;
   background: color-mix(in srgb, var(--color-accent-fill) 8%, transparent);
   color: var(--accent-strong, var(--accent-strong));
-}
-.display-create-form-heading {
-  display: grid;
-  gap: 0.25rem;
-  margin-bottom: 0.2rem;
-}
-.display-create-form-heading h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: var(--text-primary);
-}
-.display-create-form-heading p {
-  margin: 0;
-  color: var(--text-muted);
-  line-height: 1.45;
 }
 .fam-stage-editor {
   display: grid;
@@ -1741,3 +1726,8 @@
   color: var(--danger);
 }
 .mockup-admin-page .admin-back { align-self: flex-start; min-height: 34px; margin-bottom: 14px; font-size: 12px; }
+@media (max-width: 768px) {
+  .mockup-admin-page .admin-back, .fam-page .fam-link, .fam-card-chip, .fam-zone-interval .form-input { min-height: 44px; }
+  .fam-search input { height: 100%; }
+  .fam-icon-button { width: 44px; height: 44px; }
+}

@@ -191,7 +191,7 @@ export default function MemberEditor({
         className="fam-editor"
         data-unsaved={permissionChange || birthdayChange || avatar !== undefined || undefined}
       >
-        <fieldset disabled={busy || demoMode}>
+        <fieldset disabled={busy || demoMode} data-no-autofocus={creating ? undefined : true}>
           {!creating && (
             <div className="fam-editor-person">
               <MemberAvatar

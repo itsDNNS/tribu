@@ -520,10 +520,12 @@ function AdminPage(props) {
           {activeTab === "system" && <SystemSection />}
           {activeTab === "audit" && <AuditLogSection />}
         </div>
-        <footer className="fam-footnote">
-          <ShieldCheck size={14} />
-          {copy("server_hint")}
-        </footer>
+        {activeTab !== "system" && activeTab !== "audit" && (
+          <footer className="fam-footnote">
+            <ShieldCheck size={14} />
+            {copy("server_hint")}
+          </footer>
+        )}
       </section>
       {editor !== undefined && (
         <MemberEditor

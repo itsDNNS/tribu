@@ -90,7 +90,7 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
               autoComplete="off"
             />
           </label>
-          <button type="button" onClick={search} className="fam-button primary" disabled={status === 'busy' || query.trim().length < 2} data-testid={`${testIdPrefix}-search`}>
+          <button type="button" onClick={search} className="fam-button" disabled={status === 'busy' || query.trim().length < 2} data-testid={`${testIdPrefix}-search`}>
             <Search size={15} aria-hidden="true" /> {t(messages, 'display_weather_search')}
           </button>
           {results && (
