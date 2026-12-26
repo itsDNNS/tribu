@@ -407,6 +407,7 @@
   "invite_uses": "Používa sa {count} / {max}",
   "invite_uses_unlimited": "Použité {count}",
   "invite_no_invites": "Zatiaľ žiadne odkazy na pozvánky.",
+  "invite_filter_empty": "V tomto filtri nie sú žiadne pozvánky.",
   "invite_intro": "Pozvite zvyšok vašej domácnosti. Každý odkaz umožňuje jednej osobe vytvoriť si vlastný účet a pripojiť sa k vašej rodine.",
   "invite_role_helper": "Členovia môžu používať všetko, čo rodina zdieľa. Správcovia môžu tiež pozývať ľudí, spravovať členov a meniť nastavenia, takže si ponechajte odkazy správcu pre dôveryhodných dospelých, s ktorými žijete.",
   "invite_adult_helper": "Dospelí sa môžu stať správcami a môžu vidieť obsah označený len pre dospelých. Deti vidia zjednodušený pohľad prispôsobený deťom.",

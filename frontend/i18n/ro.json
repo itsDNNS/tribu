@@ -409,6 +409,7 @@
   "invite_uses": "{count} / {max} folosit",
   "invite_uses_unlimited": "{count} folosit",
   "invite_no_invites": "Încă nu există linkuri de invitație.",
+  "invite_filter_empty": "Nu există invitații în acest filtru.",
   "invite_intro": "Invitați restul gospodăriei dvs. Fiecare link permite unei persoane să-și creeze propriul cont și să se alăture familiei tale.",
   "invite_role_helper": "Membrii pot folosi tot ce împărtășește familia. Administratorii pot, de asemenea, să invite persoane, să gestioneze membri și să modifice setările, așa că păstrează linkurile de administrator pentru adulții de încredere cu care locuiești.",
   "invite_adult_helper": "Adulții pot deveni administratori și pot vedea conținutul marcat numai pentru adulți. Copiii văd o vizualizare simplificată adaptată pentru copii.",

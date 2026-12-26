@@ -408,6 +408,7 @@
   "invite_uses": "Kasutatud {count} / {max}",
   "invite_uses_unlimited": "Kasutatud {count}",
   "invite_no_invites": "Kutselinke pole veel.",
+  "invite_filter_empty": "Selles filtris pole kutseid.",
   "invite_intro": "Kutsuge oma ülejäänud leibkond. Iga link võimaldab ühel inimesel luua oma konto ja liituda teie perega.",
   "invite_role_helper": "Liikmed saavad kasutada kõike, mida perekond jagab. Administraatorid saavad ka inimesi kutsuda, liikmeid hallata ja seadeid muuta, nii et säilitage administraatorilingid usaldusväärsete täiskasvanute jaoks, kellega koos elate.",
   "invite_adult_helper": "Täiskasvanud saab määrata administraatoriteks ja näha ainult täiskasvanutele mõeldud sisu. Lapsed näevad lastele mõeldud lihtsustatud vaadet.",

@@ -428,6 +428,7 @@
   "invite_uses": "{count} / {max} used",
   "invite_uses_unlimited": "{count} used",
   "invite_no_invites": "No invitation links yet.",
+  "invite_filter_empty": "No invitations in this filter.",
   "invite_intro": "Invite the rest of your household. Each link lets one person create their own account and join your family.",
   "invite_role_helper": "Members can use everything the family shares. Admins can also invite people, manage members, and change settings, so keep admin links for trusted adults you live with.",
   "invite_adult_helper": "Adults can be made admins and see content marked for adults only. Children see a simplified view tuned for kids.",

@@ -408,6 +408,7 @@
   "invite_uses": "{count} / {max} brukt",
   "invite_uses_unlimited": "{count} brukt",
   "invite_no_invites": "Ingen invitasjonslenker ennå.",
+  "invite_filter_empty": "Ingen invitasjoner i dette filteret.",
   "invite_intro": "Inviter resten av husstanden din. Hver lenke lar én person opprette sin egen konto og bli med i familien din.",
   "invite_role_helper": "Medlemmer kan bruke alt familien deler. Administratorer kan også invitere folk, administrere medlemmer og endre innstillinger, så hold administratorkoblinger for pålitelige voksne du bor sammen med.",
   "invite_adult_helper": "Voksne kan gjøres til administratorer og se innhold merket kun for voksne. Barn ser en forenklet visning tilpasset barn.",

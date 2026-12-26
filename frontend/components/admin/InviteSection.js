@@ -138,6 +138,10 @@ export default function InviteSection({
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const visibleInvites = invites.filter(
+    (inv) => filter === "all" || invitationState(inv) === filter,
+  );
+
   return (
     <div className="admin-subpage admin-subpage-invites">
       {confirmAction && (
@@ -218,16 +222,12 @@ export default function InviteSection({
               ))}
             </div>
           </div>
-          {invites.filter(
-            (inv) => filter === "all" || invitationState(inv) === filter,
-          ).length === 0 && (
-            <p className="adm-empty">{t(messages, "invite_no_invites")}</p>
+          {visibleInvites.length === 0 && (
+            <p className="adm-empty">
+              {t(messages, invites.length ? "invite_filter_empty" : "invite_no_invites")}
+            </p>
           )}
-          {invites
-            .filter(
-              (inv) => filter === "all" || invitationState(inv) === filter,
-            )
-            .map((inv) => (
+          {visibleInvites.map((inv) => (
               <article className="adm-list-item" key={inv.id}>
                 <span className="fam-badge blue">
                   <Link size={18} />

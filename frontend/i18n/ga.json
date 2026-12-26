@@ -407,6 +407,7 @@
   "invite_uses": "{count} / {max} a úsáidtear",
   "invite_uses_unlimited": "{count} a úsáidtear",
   "invite_no_invites": "Níl naisc chuiridh ar bith go fóill.",
+  "invite_filter_empty": "Níl aon chuireadh sa scagaire seo.",
   "invite_intro": "Tabhair cuireadh don chuid eile de do theaghlach. Ligeann gach nasc do dhuine amháin a gcuntas féin a chruthú agus dul isteach i do theaghlach.",
   "invite_role_helper": "Is féidir le baill gach rud a roinneann an teaghlach a úsáid. Is féidir le riarthóirí cuireadh a thabhairt freisin do dhaoine, baill a bhainistiú agus socruithe a athrú, mar sin coinnigh naisc riaracháin do dhaoine fásta iontaofa a bhfuil cónaí ort leo.",
   "invite_adult_helper": "Is féidir riarthóirí a dhéanamh do dhaoine fásta agus ábhar atá marcáilte do dhaoine fásta amháin a fheiceáil. Feiceann leanaí radharc simplithe arna thiúnadh do na páistí.",

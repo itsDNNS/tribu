@@ -408,6 +408,7 @@
   "invite_uses": "Koristi se {count} / {max}",
   "invite_uses_unlimited": "Koristi se {count}",
   "invite_no_invites": "Još nema poveznica za pozivnice.",
+  "invite_filter_empty": "Nema pozivnica u ovom filtru.",
   "invite_intro": "Pozovite ostatak svog kućanstva. Svaka veza omogućuje jednoj osobi stvaranje vlastitog računa i pridruživanje vašoj obitelji.",
   "invite_role_helper": "Članovi mogu koristiti sve što obitelj dijeli. Administratori također mogu pozivati ​​ljude, upravljati članovima i mijenjati postavke, stoga zadržite administratorske veze za povjerljive odrasle osobe s kojima živite.",
   "invite_adult_helper": "Odrasli mogu postati administratori i vidjeti sadržaj označen samo za odrasle. Djeca vide pojednostavljeni pogled prilagođen djeci.",

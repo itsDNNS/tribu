@@ -407,6 +407,7 @@
   "invite_uses": "{count} / {max} usado",
   "invite_uses_unlimited": "{count} usado",
   "invite_no_invites": "Ainda não há links de convite.",
+  "invite_filter_empty": "Nenhum convite neste filtro.",
   "invite_intro": "Convide o resto da sua família. Cada link permite que uma pessoa crie sua própria conta e junte-se à sua família.",
   "invite_role_helper": "Os membros podem usar tudo o que a família compartilha. Os administradores também podem convidar pessoas, gerenciar membros e alterar configurações, portanto, mantenha links de administrador para adultos de confiança com quem você mora.",
   "invite_adult_helper": "Os adultos podem se tornar administradores e ver o conteúdo marcado apenas para adultos. As crianças veem uma visão simplificada e ajustada para crianças.",

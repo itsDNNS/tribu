@@ -407,6 +407,7 @@
   "invite_uses": "{count} / {max} használt",
   "invite_uses_unlimited": "{count} használt",
   "invite_no_invites": "Még nincsenek meghívó linkek.",
+  "invite_filter_empty": "Nincs meghívó ebben a szűrőben.",
   "invite_intro": "Hívd meg háztartásod többi tagját. Minden link lehetővé teszi, hogy egy személy létrehozza saját fiókját, és csatlakozzon a családjához.",
   "invite_role_helper": "A tagok mindent használhatnak, amit a család megoszt. Az adminisztrátorok is meghívhatnak embereket, kezelhetik a tagokat, és módosíthatják a beállításokat, ezért tartsa meg az adminisztrátori hivatkozásokat a megbízható felnőttekhez, akikkel együtt él.",
   "invite_adult_helper": "A felnőttek rendszergazdákká tehetők, és csak a felnőtteknek megjelölt tartalmakat tekinthetik meg. A gyerekek a gyerekekre hangolt leegyszerűsített nézetet látják.",

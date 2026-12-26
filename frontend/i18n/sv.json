@@ -408,6 +408,7 @@
   "invite_uses": "{count} / {max} används",
   "invite_uses_unlimited": "{count} används",
   "invite_no_invites": "Inga inbjudningslänkar ännu.",
+  "invite_filter_empty": "Inga inbjudningar i det här filtret.",
   "invite_intro": "Bjud in resten av ditt hushåll. Varje länk låter en person skapa sitt eget konto och gå med i din familj.",
   "invite_role_helper": "Medlemmar kan använda allt familjen delar. Administratörer kan också bjuda in personer, hantera medlemmar och ändra inställningar, så behåll administratörslänkar för betrodda vuxna som du bor med.",
   "invite_adult_helper": "Vuxna kan göras till administratörer och se innehåll markerat endast för vuxna. Barn ser en förenklad vy anpassad för barn.",

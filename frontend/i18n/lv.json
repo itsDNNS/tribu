@@ -408,6 +408,7 @@
   "invite_uses": "Lietots {count} / {max}",
   "invite_uses_unlimited": "Lietots {count}",
   "invite_no_invites": "Vēl nav nevienas ielūguma saites.",
+  "invite_filter_empty": "Šajā filtrā nav ielūgumu.",
   "invite_intro": "Uzaiciniet pārējos ģimenes locekļus. Katra saite ļauj vienai personai izveidot savu kontu un pievienoties jūsu ģimenei.",
   "invite_role_helper": "Dalībnieki var izmantot visu, ko ģimene kopīgo. Administratori var arī uzaicināt personas, pārvaldīt dalībniekus un mainīt iestatījumus, tāpēc saglabājiet administratora saites uzticamiem pieaugušajiem, ar kuriem dzīvojat kopā.",
   "invite_adult_helper": "Pieaugušos var padarīt par administratoriem un skatīt saturu, kas atzīmēts tikai pieaugušajiem. Bērni redz vienkāršotu skatu, kas pielāgots bērniem.",
