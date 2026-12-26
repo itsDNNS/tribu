@@ -3,6 +3,7 @@ import { Cake, Copy, Plus, Search, UserPlus } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../contexts/ToastContext';
+import { useUndo } from '../contexts/UndoContext';
 import * as api from '../lib/api';
 import { localeForLang } from '../lib/dates';
 import { errorText } from '../lib/helpers';
@@ -51,6 +52,7 @@ export default function ContactsView() {
     contactsReady,
   } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
+  const { defer, cancel, settled, pendingFor, scopeGuard } = useUndo();
   const locale = localeForLang(lang);
   const canEdit = !isChild;
   // Today and the week at a glance open the birthdays directly.
@@ -77,10 +79,18 @@ export default function ContactsView() {
     await Promise.all([loadContacts(), loadBirthdays(), loadDashboard()]);
   }, [loadContacts, loadBirthdays, loadDashboard]);
 
-  const visible = useMemo(() => (contacts || []).filter((contact) => matchesQuery(contact, query)), [contacts, query]);
-  const people = useMemo(() => birthdayPeople({ contacts: contacts || [], members: members || [] }), [contacts, members]);
+  const shown = useMemo(
+    () => (contacts || []).map((contact) => (
+      pendingFor('contact-link', contact)?.value === `unlink:${contact.member_user_id}`
+        ? { ...contact, member_user_id: null }
+        : contact
+    )),
+    [contacts, pendingFor],
+  );
+  const visible = useMemo(() => shown.filter((contact) => matchesQuery(contact, query)), [shown, query]);
+  const people = useMemo(() => birthdayPeople({ contacts: shown, members: members || [] }), [shown, members]);
   const coming = useMemo(() => upcoming(people), [people]);
-  const selected = (contacts || []).find((contact) => contact.id === selectedId) || null;
+  const selected = shown.find((contact) => contact.id === selectedId) || null;
   useEffect(() => {
     if (selectedId != null && (contactsReady || demoMode) && !selected) setSelectedId(null, { closeDetail: true });
   }, [selectedId, contactsReady, demoMode, selected, setSelectedId]);
@@ -159,14 +169,44 @@ export default function ContactsView() {
 
   // "This contact is Hannelore": one person, with the member's birthday.
   async function link(contactId, memberUserId) {
+    cancel({ type: 'contact-link', id: contactId });
+    const stillHere = scopeGuard();
+    await settled({ type: 'contact-link', id: contactId });
+    if (!stillHere()) return;
     setBusy(true);
     const { ok, data } = await api.apiLinkContactMember(contactId, Number(familyId), memberUserId);
     setBusy(false);
     if (!ok) return toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
     await Promise.all([refresh(), loadMembers?.()]);
     await loadDuplicates();
-    const msg = t(messages, memberUserId ? 'module.contacts.toast_linked' : 'module.contacts.toast_unlinked');
-    toastSuccess(msg);
+    toastSuccess(t(messages, 'module.contacts.toast_linked'));
+  }
+
+  function unlink(contact) {
+    const memberUserId = contact?.member_user_id;
+    if (!memberUserId) return;
+    const fid = Number(familyId);
+    const value = `unlink:${memberUserId}`;
+    if (pendingFor('contact-link', contact)?.value !== value) cancel({ type: 'contact-link', id: contact.id });
+    defer({
+      type: 'contact-link',
+      id: contact.id,
+      group: `contact.unlink.${contact.id}`,
+      value,
+      name: contact.full_name,
+      message: t(messages, 'module.contacts.toast_unlinked'),
+      send: async () => {
+        if (demoMode) return { ok: true };
+        const current = await api.apiGetContacts(fid);
+        if (!current.ok || !Array.isArray(current.data)) return { ok: false };
+        const latest = current.data.find((item) => item.id === contact.id);
+        if (!latest || latest.member_user_id == null) return { ok: true };
+        if (latest.member_user_id !== memberUserId) return { ok: false };
+        return api.apiLinkContactMember(contact.id, fid, null);
+      },
+      apply: () => setContacts((prev) => prev.map((c) => (c.id === contact.id ? { ...c, member_user_id: null } : c))),
+      reload: () => (demoMode ? undefined : Promise.all([refresh(), loadMembers?.()])),
+    });
   }
 
   // On phones the chosen contact replaces the list; start at its top.
@@ -367,7 +407,7 @@ export default function ContactsView() {
               locale={locale}
               canEdit={canEdit}
               member={(members || []).find((m) => m.user_id === selected.member_user_id) || null}
-              onUnlink={() => link(selected.id, null)}
+              onUnlink={() => unlink(selected)}
               onEdit={openEdit}
               onBack={() => setSelectedId(null, { closeDetail: true })}
             />
