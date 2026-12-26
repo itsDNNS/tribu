@@ -12,11 +12,11 @@ test.describe('Recipes', () => {
         dialogBottom: dialogRect.bottom,
         // A modal dialog's backdrop always covers the viewport.
         modal: dialog.matches(':modal'),
-        viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
       };
     });
 
+    await expect(page.locator('.recipe-form-actions button[type="submit"]')).toBeInViewport({ ratio: 1 });
     expect(metrics.modal).toBe(true);
     expect(metrics.dialogTop).toBeGreaterThanOrEqual(0);
     expect(metrics.dialogBottom).toBeLessThanOrEqual(metrics.viewportHeight);

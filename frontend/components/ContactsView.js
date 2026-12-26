@@ -8,6 +8,7 @@ import { localeForLang } from '../lib/dates';
 import { errorText } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import { useHandoff } from '../lib/viewHandoff';
+import { ConfirmDelete } from './ConfirmDialog';
 import ContactDetail from './contacts/ContactDetail';
 import ContactFormModal, { draftFrom, draftPayload, emptyDraft } from './contacts/ContactFormModal';
 import DuplicatesDialog from './contacts/DuplicatesDialog';
@@ -368,17 +369,27 @@ export default function ContactsView() {
         </div>
       </div>
 
-      {form && (
+      {form && !form.deleting && (
         <ContactFormModal
           editing={form.editing}
           draft={draft}
           setDraft={setDraft}
           onSubmit={save}
           saving={saving}
-          onDelete={remove}
+          onDelete={() => setForm((prev) => ({ ...prev, deleting: true }))}
           onClose={() => setForm(null)}
           messages={messages}
           locale={locale}
+        />
+      )}
+
+      {form?.deleting && (
+        <ConfirmDelete
+          guardInput
+          name={form.editing.full_name}
+          onConfirm={remove}
+          onCancel={() => setForm((prev) => ({ ...prev, deleting: false }))}
+          messages={messages}
         />
       )}
 

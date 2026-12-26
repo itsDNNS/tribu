@@ -938,9 +938,6 @@ button.ui-date-label:hover {
 .ui-print-only {
   display: none !important;
 }
-.ui-meal-form-body {
-  display: contents;
-}
 @media print {
   .ui-weekly-compact {
     display: none !important;
@@ -1065,17 +1062,15 @@ button.ui-date-label:hover {
     margin: 0;
     width: 100%;
     max-width: none;
-    /* Give the flex body actual space to scroll, including in Safari. */
-    height: min(90dvh, calc(var(--ui-viewport-height, 100dvh) - 12px));
     max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
     border-radius: 20px 20px 0 0;
   }
-  .tribu-calendar-dialog.tc-edit-scope[open] {
-    height: auto;
-  }
   .tribu-calendar-dialog .tc-modal-body {
     padding: 18px 16px;
-    flex: 1;
+    flex: 1 1 auto;
+  }
+  .tribu-calendar-dialog .tc-modal-body:has(.tc-detail-line) {
+    min-height: calc(var(--ui-viewport-height, 100dvh) / 3);
   }
   .tribu-calendar-dialog .tc-modal-actions {
     margin: 0;
@@ -1083,8 +1078,7 @@ button.ui-date-label:hover {
     background: var(--surface);
   }
   .tribu-calendar-dialog
-    :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  .meal-dialog :is(input, select, textarea) {
+    :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     font-size: 16px;
   }
   .tribu-calendar-dialog .tc-form-grid {
@@ -1092,41 +1086,6 @@ button.ui-date-label:hover {
   }
   .tribu-calendar-dialog .tc-form-grid > * {
     min-width: 0;
-  }
-  .meal-dialog {
-    margin: auto 0 0;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: none;
-    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
-    border-radius: 20px 20px 0 0;
-    overflow: hidden;
-  }
-  .meal-dialog .meal-dialog-header {
-    flex: none;
-  }
-  .meal-dialog .meal-form {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    overflow: hidden;
-    min-height: 0;
-    flex: 1;
-  }
-  .ui-meal-form-body {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    overflow: auto;
-    padding: 16px;
-    min-height: 0;
-  }
-  .meal-dialog .meal-form-actions {
-    flex: none;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    margin: 0;
-    background: var(--surface-paper);
   }
   .meal-plans-page .meal-plan-toolbar {
     flex-wrap: wrap;
@@ -1200,64 +1159,76 @@ button.ui-date-label:hover {
     min-width: 0;
   }
 }
-.ui-sheet-body {
+.rewards-dialog {
+  width: min(92vw, 520px);
+  border-radius: 20px;
+}
+dialog[open]:has(> .ui-sheet-form) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  max-height: min(90dvh, calc(var(--ui-viewport-height, 100dvh) - 12px));
+  overflow: hidden;
+}
+dialog:has(> .ui-sheet-form) > :first-child {
+  flex: none;
+  padding: 16px 24px;
+  margin: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+dialog > .ui-sheet-form {
   display: contents;
 }
+.ui-sheet-form > .ui-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-md);
+  padding: 20px 24px;
+}
+.ui-sheet-form > .ui-sheet-body > * {
+  min-width: 0;
+}
+.ui-sheet-form > .ui-sheet-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 14px 24px;
+  margin: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-paper);
+}
 @media (max-width: 768px) {
-  :is(.recipe-dialog, .contact-modal-panel, .rewards-dialog) {
+  :is(.recipe-dialog, .contact-modal-panel, .meal-dialog, .rewards-dialog, .cal-dialog) {
     margin: auto 0 0;
-    display: flex;
-    flex-direction: column;
     width: 100%;
     max-width: none;
     max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
     border-radius: 20px 20px 0 0;
-    overflow: hidden;
+    overflow: auto;
   }
-  :is(
-    .recipe-dialog-header,
-    .contact-modal-panel .modal-header,
-    .rewards-dialog-header
-  ) {
-    flex: none;
+  dialog[open]:has(> .ui-sheet-form) {
+    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
   }
-  :is(.recipe-dialog, .contact-modal-panel, .rewards-dialog) .ui-sheet-form {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    min-height: 0;
-    flex: 1;
-    padding: 0;
-    gap: 0;
+  dialog:has(> .ui-sheet-form) > :first-child {
+    padding: 14px 12px 10px 16px;
   }
   .ui-sheet-form > .ui-sheet-body {
-    display: block;
-    overflow-y: auto;
-    min-height: 0;
     padding: 16px;
-    overscroll-behavior: contain;
   }
   .ui-sheet-form > .ui-sheet-actions {
-    flex: none;
-    display: flex;
-    flex-wrap: wrap;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    margin: 0;
-    background: var(--surface-paper);
   }
   .ui-sheet-form
     :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     font-size: 16px;
     min-width: 0;
     max-width: 100%;
-  }
-  .cal-dialog {
-    margin: auto 0 0;
-    width: 100%;
-    max-width: none;
-    border-radius: 20px 20px 0 0;
-    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
-    overflow: auto;
   }
   .recipe-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
