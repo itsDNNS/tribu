@@ -3267,7 +3267,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 /* Generic helpers kept for backwards compat with this view */
 .muted { color: var(--text-muted); font-size: 0.85rem; }
 .form-status { color: var(--text-secondary); font-size: 0.88rem; }
-.school-timetables-view { width: min(100%, 1180px); margin: 0 auto; display: grid; gap: 12px; }
+.school-timetables-view { width: min(100%, 1180px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .school-timetables-view .btn-danger {
   display: inline-flex;
   align-items: center;
@@ -3587,9 +3587,9 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 }
 .school-day-tab {
   flex: 1 1 0;
-  min-width: 48px;
+  min-width: 44px;
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 10px 8px;
   border: none;
   background: transparent;
   border-radius: var(--radius-sm);
@@ -3948,7 +3948,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 }
 .school-edit-button:hover { border-color: var(--color-accent-fill); }
 .school-plan-picker { margin-bottom: var(--space-3); }
-.school-view { display: grid; gap: var(--space-3); }
+.school-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .school-view-meta {
   display: flex;
   align-items: center;
@@ -4000,7 +4000,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
   font-weight: 700;
 }
 .school-grid--view .school-cell .school-now-pill { position: absolute; top: 4px; right: 4px; }
-.school-day-list--view { margin: 0; padding: 0; list-style: none; }
+.school-day-list--view { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .school-day-list--view .school-day-list-item { grid-template-columns: 84px 1fr auto; min-height: 56px; }
 .school-day-list--view .school-day-list-item--break { grid-template-columns: 84px 1fr; }
 .school-day-list-subject { font-size: 1rem; font-weight: 600; color: var(--st-fg); }
@@ -4020,18 +4020,13 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
   background: none;
   border: 0;
 }
+/* Mobile (< 760px): stack layout, hide desktop grid, show day pager + list */
 @media (max-width: 760px) {
-  /* Phones: the plan comes first, the header keeps to one row. */
-  .school-timetables-view .list-header { flex-wrap: nowrap; align-items: center; }
   .school-header-actions { flex-wrap: nowrap; }
   .school-add-button { width: 44px; padding: 0; justify-content: center; }
   .school-add-label { display: none; }
-}
-
-/* Mobile (< 760px): stack layout, hide desktop grid, show day pager + list */
-@media (max-width: 760px) {
   .school-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
   }
   .school-list-card,
@@ -4050,9 +4045,10 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
     gap: 8px;
   }
   .school-period-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .school-period-row .form-input { width: 100%; min-width: 0; padding-inline: 10px; }
   .school-period-label { grid-column: 1 / -1; }
   .school-period-remove {
     grid-column: 1 / -1;
