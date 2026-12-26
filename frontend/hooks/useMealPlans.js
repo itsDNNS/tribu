@@ -196,18 +196,18 @@ export function useMealPlans({ initialDate = null } = {}) {
   async function moveMeal(planId, plan_date, slot) {
     const current = meals.find((m) => m.id === planId);
     if (current && current.plan_date === plan_date && current.slot === slot) return true;
+    if (demoMode && demoMeals.some((meal) => meal.id !== planId && meal.plan_date === plan_date && meal.slot === slot)) {
+      toastError(t(messages, 'module.meal_plans.slot_taken'));
+      return false;
+    }
+    // Optimistic local update so the drop lands without waiting for the round-trip.
+    setMeals((prev) => prev.map((m) => (m.id === planId ? { ...m, plan_date, slot } : m)));
     if (demoMode) {
-      if (demoMeals.some((meal) => meal.id !== planId && meal.plan_date === plan_date && meal.slot === slot)) {
-        toastError(t(messages, 'module.meal_plans.slot_taken'));
-        return false;
-      }
       setMealPlans((prev) => prev.map((meal) => (
         meal.id === planId ? { ...meal, plan_date, slot, updated_at: new Date().toISOString() } : meal
       )));
       return true;
     }
-    // Optimistic local update so the drop lands without waiting for the round-trip.
-    setMeals((prev) => prev.map((m) => (m.id === planId ? { ...m, plan_date, slot } : m)));
     const { ok, status, data } = await api.apiUpdateMealPlan(planId, { plan_date, slot });
     if (!ok) {
       if (status === 409) toastError(t(messages, 'module.meal_plans.slot_taken'));

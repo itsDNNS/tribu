@@ -1372,7 +1372,6 @@
   "module.recipes.servings_more": "Mehr Portionen",
   "module.recipes.instructions_empty": "Noch keine Zubereitung. Über „Bearbeiten“ könnt ihr sie ergänzen.",
   "module.recipes.cooking_hint": "Hakt ab, was ihr schon habt oder erledigt habt. Auf die Einkaufsliste kommt nur, was noch fehlt.",
-  "module.recipes.add_first": "Erstes Rezept hinzufügen",
   "module.recipes.add_title": "Rezept hinzufügen",
   "module.recipes.edit_title": "Rezept bearbeiten",
   "module.recipes.save": "Speichern",

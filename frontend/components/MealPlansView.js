@@ -2,12 +2,13 @@ import { usePlannerLayout } from '../hooks/useResponsiveUI';
 import { dateKey } from './responsive/PlannerUI';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Plus,
-  Edit2,
   CalendarDays,
   GripVertical,
+  Hourglass,
   ShoppingCart,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
@@ -73,12 +74,21 @@ function isSameDay(a, b) {
   );
 }
 
+// A move remounts the open panel: take focus from its grip or a removed control, never from another field.
+function focusMoveSelect(select) {
+  if (!select) return;
+  const active = document.activeElement;
+  if (active.contains(select) || active === select.form.previousElementSibling) select.focus();
+}
+
 function FilledMealCell({
   meal,
   onClick,
   messages,
   moveTargets,
   moveMenuOpen,
+  movePending,
+  alignEnd,
   isDragging,
   onToggleMoveMenu,
   onMoveMeal,
@@ -119,7 +129,6 @@ function FilledMealCell({
             {ingredientsSummary(messages, meal.ingredients)}
           </span>
         )}
-        <Edit2 size={12} className="meal-cell-edit-icon" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -138,26 +147,42 @@ function FilledMealCell({
         <GripVertical size={14} aria-hidden="true" />
       </button>
       {moveMenuOpen && (
-        <div
-          className="meal-cell-move-panel"
-          onClick={(event) => event.stopPropagation()}
+        <form
+          className={`meal-cell-move-panel${alignEnd ? ' meal-cell-move-panel-end' : ''}`}
+          aria-busy={movePending}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onMoveMeal(meal.id, event.currentTarget.elements.destination.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            onToggleMoveMenu(meal.id);
+            event.currentTarget.previousElementSibling.focus();
+          }}
         >
-          <label className="sr-only" htmlFor={moveControlId}>
-            {moveLabel}
-          </label>
           <select
             id={moveControlId}
+            name="destination"
+            aria-label={moveLabel}
             className="form-input meal-cell-move-select"
-            value={`${meal.plan_date}:${meal.slot}`}
-            onChange={(event) => onMoveMeal(meal.id, event.target.value)}
+            ref={focusMoveSelect}
+            defaultValue={`${meal.plan_date}:${meal.slot}`}
           >
             {moveTargets.map((target) => (
-              <option key={target.value} value={target.value}>
+              <option
+                key={target.value}
+                value={target.value}
+                disabled={target.occupiedBy != null && target.occupiedBy !== meal.id}
+              >
                 {target.label}
               </option>
             ))}
           </select>
-        </div>
+          <button type="submit" className="btn-ghost" disabled={movePending} aria-label={`${t(messages, 'confirm')}: ${moveLabel}`}>
+            {movePending ? <Hourglass size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+          </button>
+        </form>
       )}
     </div>
   );
@@ -223,6 +248,7 @@ export default function MealPlansView(props) {
   const [draggingMealId, setDraggingMealId] = useState(null);
   const [dragOverCell, setDragOverCell] = useState(null);
   const [moveMenuMealId, setMoveMenuMealId] = useState(null);
+  const [movePending, setMovePending] = useState(false);
   const [recipes, setRecipes] = useState([]);
   // What the family cooked in the last eight weeks, for suggestions (M4).
   const [pastMeals, setPastMeals] = useState([]);
@@ -258,6 +284,7 @@ export default function MealPlansView(props) {
     return MEAL_SLOTS.map((slot) => ({
       value: `${iso}:${slot}`,
       label: `${dayLabel} · ${slotLabel(messages, slot)}`,
+      occupiedBy: hook.getCell(iso, slot)?.id,
     }));
   });
   const visibleMeals = days.flatMap((day) =>
@@ -364,8 +391,16 @@ export default function MealPlansView(props) {
   async function handleMoveSelection(mealId, targetValue) {
     const [planDate, slot] = String(targetValue).split(':');
     if (!planDate || !slot) return;
-    const moved = await hook.moveMeal(mealId, planDate, slot);
-    if (moved) setMoveMenuMealId(null);
+    setMovePending(true);
+    try {
+      if (!await hook.moveMeal(mealId, planDate, slot)) return;
+      // Closing removes the focused control: hand focus to the grip right before the panel.
+      const panel = document.getElementById(`meal-move-${mealId}`)?.form;
+      if (panel?.contains(document.activeElement)) panel.previousElementSibling.focus();
+      setMoveMenuMealId((current) => (current === mealId ? null : current));
+    } finally {
+      setMovePending(false);
+    }
   }
 
   function toggleMoveMenu(mealId) {
@@ -566,7 +601,7 @@ export default function MealPlansView(props) {
               <div className="meal-grid-slot-label">
                 {slotLabel(messages, slot)}
               </div>
-              {days.map((d) => {
+              {days.map((d, dayIdx) => {
                 const iso = formatIsoDate(d);
                 const meal = hook.getCell(iso, slot);
                 if (meal) {
@@ -578,6 +613,8 @@ export default function MealPlansView(props) {
                       messages={messages}
                       moveTargets={moveTargets}
                       moveMenuOpen={moveMenuMealId === meal.id}
+                      movePending={movePending}
+                      alignEnd={dayIdx >= 5}
                       isDragging={draggingMealId === meal.id}
                       onToggleMoveMenu={toggleMoveMenu}
                       onMoveMeal={handleMoveSelection}

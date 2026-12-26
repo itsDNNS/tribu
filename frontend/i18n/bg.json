@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Повече порции",
   "module.recipes.instructions_empty": "Все още няма стъпки. Добавете ги от „Редактиране“.",
   "module.recipes.cooking_hint": "Отметнете каквото вече имате или сте направили. В списъка за пазаруване отива само липсващото.",
-  "module.recipes.add_first": "Добавете първата рецепта",
   "module.recipes.add_title": "Добавяне на рецепта",
   "module.recipes.edit_title": "Редактиране на рецептата",
   "module.recipes.save": "Запазване",

@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Plus de portions",
   "module.recipes.instructions_empty": "Pas encore d’étapes. Ajoutez-les via « Modifier ».",
   "module.recipes.cooking_hint": "Cochez ce que vous avez déjà ou ce qui est fait. Seul ce qui manque va sur la liste de courses.",
-  "module.recipes.add_first": "Ajouter la première recette",
   "module.recipes.add_title": "Ajouter une recette",
   "module.recipes.edit_title": "Modifier la recette",
   "module.recipes.save": "Enregistrer",

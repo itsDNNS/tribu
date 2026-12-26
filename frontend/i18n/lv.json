@@ -1349,7 +1349,6 @@
   "module.recipes.servings_more": "Vairāk porciju",
   "module.recipes.instructions_empty": "Vēl nav soļu. Pievienojiet tos sadaļā “Rediģēt”.",
   "module.recipes.cooking_hint": "Atzīmējiet, kas jums jau ir vai ir paveikts. Iepirkumu sarakstā nonāks tikai tas, kā trūkst.",
-  "module.recipes.add_first": "Pievienojiet pirmo recepti",
   "module.recipes.add_title": "Pievienojiet recepti",
   "module.recipes.edit_title": "Rediģēt recepti",
   "module.recipes.save": "Saglabāt",

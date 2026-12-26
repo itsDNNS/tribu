@@ -181,9 +181,10 @@ describe('RecipesView', () => {
     mockAppState = baseState();
 
     render(<RecipesView />);
-    await waitFor(() => expect(apiListRecipes).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: 'Add recipe' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add recipe' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add recipe' }));
+    expect(apiListRecipes).toHaveBeenCalledTimes(1);
     fireEvent.change(screen.getByPlaceholderText('e.g. Tomato pasta'), { target: { value: 'Soup' } });
     fireEvent.change(screen.getByPlaceholderText('Servings'), { target: { value: '3' } });
     fireEvent.change(screen.getByPlaceholderText('quick, vegetarian, weekday'), { target: { value: 'quick, dinner' } });
@@ -238,8 +239,8 @@ describe('RecipesView', () => {
     });
 
     render(<RecipesView />);
-    await waitFor(() => expect(apiListRecipes).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Add recipe' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add recipe' }));
+    expect(apiListRecipes).toHaveBeenCalledTimes(1);
     // The page is loaded through the server, and the dialog says so.
     expect(screen.getByText(/loads the page through your server/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Take it from a link'), { target: { value: 'https://example.com/lentils' } });

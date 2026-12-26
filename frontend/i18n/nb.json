@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Flere porsjoner",
   "module.recipes.instructions_empty": "Ingen trinn ennå. Legg dem til under «Rediger».",
   "module.recipes.cooking_hint": "Kryss av det dere allerede har eller har gjort. Bare det som mangler havner på handlelisten.",
-  "module.recipes.add_first": "Legg til første oppskrift",
   "module.recipes.add_title": "Legg til oppskrift",
   "module.recipes.edit_title": "Rediger oppskrift",
   "module.recipes.save": "Lagre",

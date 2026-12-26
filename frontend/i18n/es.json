@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Más raciones",
   "module.recipes.instructions_empty": "Aún no hay pasos. Añádelos en «Editar».",
   "module.recipes.cooking_hint": "Marca lo que ya tienes o ya hiciste. Solo lo que falta va a la lista de la compra.",
-  "module.recipes.add_first": "Añadir primera receta",
   "module.recipes.add_title": "Añadir receta",
   "module.recipes.edit_title": "Editar receta",
   "module.recipes.save": "Guardar",

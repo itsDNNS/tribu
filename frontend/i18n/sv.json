@@ -1352,7 +1352,6 @@
   "module.recipes.servings_more": "Fler portioner",
   "module.recipes.instructions_empty": "Inga steg än. Lägg till dem under ”Redigera”.",
   "module.recipes.cooking_hint": "Bocka av det ni redan har eller har gjort. Bara det som saknas hamnar på inköpslistan.",
-  "module.recipes.add_first": "Lägg till första receptet",
   "module.recipes.add_title": "Lägg till recept",
   "module.recipes.edit_title": "Redigera recept",
   "module.recipes.save": "Spara",
