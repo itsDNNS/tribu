@@ -706,6 +706,7 @@
   "search.placeholder": "Søk i hendelser, oppgaver, kontakter...",
   "search.searching": "Søker...",
   "search.no_results": "Ingen resultater for \"{query}\"",
+  "search.error": "Søk er ikke tilgjengelig",
   "pwa.offline": "Du er frakoblet – viser bufrede data",
   "pwa.back_online": "Tilbake på nett",
   "offline.waiting": "Venter på nettverk",

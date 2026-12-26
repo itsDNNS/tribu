@@ -705,6 +705,7 @@
   "search.placeholder": "Hledat události, úkoly, kontakty...",
   "search.searching": "Hledání...",
   "search.no_results": "Žádné výsledky pro \"{query}\"",
+  "search.error": "Vyhledávání není k dispozici",
   "pwa.offline": "Jste offline – zobrazují se data uložená v mezipaměti",
   "pwa.back_online": "Zpět online",
   "offline.waiting": "Čeká na síť",

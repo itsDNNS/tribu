@@ -706,6 +706,7 @@
   "search.placeholder": "Hae tapahtumia, tehtäviä, yhteystietoja...",
   "search.searching": "Haetaan...",
   "search.no_results": "Ei tuloksia haulle \"{query}\"",
+  "search.error": "Haku ei onnistu",
   "pwa.offline": "Olet offline-tilassa – näytetään välimuistissa olevat tiedot",
   "pwa.back_online": "Takaisin verkkoon",
   "offline.waiting": "Odottaa verkkoa",

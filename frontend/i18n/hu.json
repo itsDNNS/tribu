@@ -705,6 +705,7 @@
   "search.placeholder": "Események, feladatok, névjegyek keresése...",
   "search.searching": "Keresés...",
   "search.no_results": "Nincs találat a \"{query}\" kifejezésre",
+  "search.error": "A keresés nem elérhető",
   "pwa.offline": "Offline állapotban van – a gyorsítótárazott adatok láthatók",
   "pwa.back_online": "Vissza online",
   "offline.waiting": "Hálózatra vár",

@@ -706,6 +706,7 @@
   "search.placeholder": "Rechercher des événements, tâches, contacts…",
   "search.searching": "Recherche…",
   "search.no_results": "Aucun résultat pour « {query} »",
+  "search.error": "Recherche impossible",
   "pwa.offline": "Vous êtes hors ligne — données en cache affichées",
   "pwa.back_online": "De nouveau en ligne",
   "offline.waiting": "En attente du réseau",

@@ -705,6 +705,7 @@
   "search.placeholder": "Zoek evenementen, taken, contacten...",
   "search.searching": "Zoeken...",
   "search.no_results": "Geen resultaat voor '{query}'",
+  "search.error": "Zoeken niet mogelijk",
   "pwa.offline": "Je bent offline en toont gegevens in de cache",
   "pwa.back_online": "Terug online",
   "offline.waiting": "Wacht op netwerk",

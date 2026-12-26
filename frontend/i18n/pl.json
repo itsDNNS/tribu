@@ -706,6 +706,7 @@
   "search.placeholder": "Szukaj wydarzeń, zadań, kontaktów...",
   "search.searching": "Wyszukiwanie...",
   "search.no_results": "Brak wyników dla „{query}”",
+  "search.error": "Wyszukiwanie niedostępne",
   "pwa.offline": "Jesteś offline — pokazujemy dane z pamięci podręcznej",
   "pwa.back_online": "Znowu online",
   "offline.waiting": "Czeka na sieć",

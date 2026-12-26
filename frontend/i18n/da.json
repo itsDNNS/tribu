@@ -706,6 +706,7 @@
   "search.placeholder": "Søg begivenheder, opgaver, kontakter...",
   "search.searching": "Søger...",
   "search.no_results": "Ingen resultater for \"{query}\"",
+  "search.error": "Søgning ikke mulig",
   "pwa.offline": "Du er offline - viser cachelagrede data",
   "pwa.back_online": "Tilbage online",
   "offline.waiting": "Venter på netværk",

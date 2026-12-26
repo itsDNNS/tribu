@@ -706,6 +706,7 @@
   "search.placeholder": "Otsige sündmusi, ülesandeid, kontakte...",
   "search.searching": "Otsimine...",
   "search.no_results": "Päringule \"{query}\" ei leitud tulemusi",
+  "search.error": "Otsing pole võimalik",
   "pwa.offline": "Olete võrguühenduseta – kuvatakse vahemällu salvestatud andmed",
   "pwa.back_online": "Tagasi võrgus",
   "offline.waiting": "Ootab võrku",

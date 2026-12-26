@@ -39,14 +39,16 @@ describe('SearchOverlay', () => {
     expect(setActiveView).toHaveBeenCalledWith('tasks');
   });
 
-  it('shows and hands off a recipe hit when recipes area is visible', async () => {
-    api.apiSearch.mockResolvedValueOnce(recipeResponse);
+  it('retries a failed search and hands off the visible recipe', async () => {
+    api.apiSearch.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(recipeResponse);
     const onClose = jest.fn();
     const { appState } = renderWithMockApp(
       <SearchOverlay open onClose={onClose} initialQuery="Pfann" areas={[{ key: 'recipes', icon: DummyIcon, label: 'Recipes' }]} />,
       { familyId: 3, setPendingEventLink: jest.fn() },
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(api.apiSearch).toHaveBeenLastCalledWith(3, 'Pfann');
     fireEvent.click(await screen.findByRole('button', { name: 'Pfannkuchen' }));
     expect(takeHandoff('tribu_recipe_open')).toBe('19');
     expect(appState.setActiveView).toHaveBeenCalledWith('recipes');
