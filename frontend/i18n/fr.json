@@ -1439,7 +1439,7 @@
   "module.rewards.toast.earned": "Jetons attribués !",
   "module.rewards.toast.redeemed": "Récompense échangée !",
   "module.rewards.toast.confirmed": "Confirmé",
-  "module.rewards.toast.rejected": "Rejeté",
+  "module.rewards.toast.rejected": "Rejeté ({count})",
   "module.rewards.tasks_with_reward": "Tâches avec récompenses",
   "module.rewards.history_link": "Afficher l’historique",
   "module.rewards.earn_quick": "Attribution rapide",

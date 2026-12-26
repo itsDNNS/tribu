@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Udelené žetóny!",
   "module.rewards.toast.redeemed": "Odmena bola uplatnená!",
   "module.rewards.toast.confirmed": "Potvrdené",
-  "module.rewards.toast.rejected": "Odmietnuté",
+  "module.rewards.toast.rejected": "Odmietnuté ({count})",
   "module.rewards.tasks_with_reward": "Úlohy s odmenami",
   "module.rewards.history_link": "Zobraziť históriu",
   "module.rewards.earn_quick": "Rýchle ocenenie",

@@ -1438,7 +1438,7 @@
   "module.rewards.toast.earned": "Tokens toegekend!",
   "module.rewards.toast.redeemed": "Beloning verzilverd!",
   "module.rewards.toast.confirmed": "Bevestigd",
-  "module.rewards.toast.rejected": "Afgewezen",
+  "module.rewards.toast.rejected": "Afgewezen ({count})",
   "module.rewards.tasks_with_reward": "Taken met beloningen",
   "module.rewards.history_link": "Toon geschiedenis",
   "module.rewards.earn_quick": "Snelle beloning",

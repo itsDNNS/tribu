@@ -1439,7 +1439,7 @@
   "module.rewards.toast.earned": "Наградени токени!",
   "module.rewards.toast.redeemed": "Наградата е осребрена!",
   "module.rewards.toast.confirmed": "Потвърдено",
-  "module.rewards.toast.rejected": "Отхвърлено",
+  "module.rewards.toast.rejected": "Отхвърлено ({count})",
   "module.rewards.tasks_with_reward": "Задачи с награди",
   "module.rewards.history_link": "Показване на историята",
   "module.rewards.earn_quick": "Бърза награда",

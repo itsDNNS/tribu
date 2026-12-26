@@ -1437,7 +1437,7 @@
   "module.rewards.toast.earned": "Απονεμήθηκαν μάρκες!",
   "module.rewards.toast.redeemed": "Η ανταμοιβή εξαργυρώθηκε!",
   "module.rewards.toast.confirmed": "Επιβεβαιώθηκε",
-  "module.rewards.toast.rejected": "Απορρίφθηκε",
+  "module.rewards.toast.rejected": "Απορρίφθηκε ({count})",
   "module.rewards.tasks_with_reward": "Εργασίες με ανταμοιβές",
   "module.rewards.history_link": "Εμφάνιση ιστορικού",
   "module.rewards.earn_quick": "Γρήγορη απονομή",

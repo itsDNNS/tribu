@@ -286,23 +286,36 @@ test('several failures share one message that names each task', async () => {
 });
 
 test.each([
-  ['praise', 'praise', 'deletePraise', 'apiDeletePraise', { id: 3, message: 'Thanks', amount: 2 }],
-  ['praise preset', 'rules', 'deleteRule', 'apiDeleteEarningRule', { id: 3, name: 'Table', amount: 1 }],
-])('a deleted %s can be undone and is sent after its window', async (_name, list, remove, request, row) => {
+  ['praise', 'praise', (rw, row) => rw.deletePraise(row), 'apiDeletePraise', { id: 3, message: 'Thanks', amount: 2 }, 'Not deleted: Thanks'],
+  ['praise preset', 'rules', (rw, row) => rw.deleteRule(row), 'apiDeleteEarningRule', { id: 3, name: 'Table', amount: 1 }, 'Not deleted: Table'],
+  ['wish rejection', 'pendingTxns', (rw, row) => rw.rejectTxn(row.id), 'apiRejectTransaction', { id: 3, kind: 'redeem', note: 'Ice cream', amount: 5, status: 'pending' }, 'Not saved: Ice cream'],
+])('%s can be undone, is sent after its window, and restores on failure', async (_name, list, action, request, row, errorMsg) => {
   setMockAppState(buildMockAppState({ messages, me: { id: 1 }, familyId: '1' }));
   api.apiGetPraise.mockResolvedValue({ ok: true, data: [row] });
   api.apiGetEarningRules.mockResolvedValue({ ok: true, data: [row] });
+  api.apiGetRewardTransactions.mockResolvedValue({ ok: true, data: { items: [row] } });
   const { result } = renderHook(() => useRewards(), { wrapper: ActionProviders });
   await act(async () => {});
-  act(() => result.current[remove](row));
+  act(() => action(result.current, row));
   expect(result.current[list]).toEqual([]);
   await press('Undo');
   expect(result.current[list]).toEqual([row]);
   await wait(UNDO_WINDOW_MS * 2);
   expect(api[request]).not.toHaveBeenCalled();
-  act(() => result.current[remove](row));
+
+  api[request].mockResolvedValueOnce({ ok: false, status: 500 });
+  act(() => action(result.current, row));
   await wait(UNDO_WINDOW_MS);
   expect(api[request].mock.calls).toEqual([[3]]);
+  expect(toasts()).toHaveTextContent(errorMsg);
+  expect(result.current[list]).toEqual([row]);
+
+  api[request].mockClear();
+  api.apiGetPraise.mockResolvedValue({ ok: true, data: [] });
+  act(() => action(result.current, row));
+  await wait(UNDO_WINDOW_MS);
+  expect(api[request].mock.calls).toEqual([[3]]);
+  expect(result.current[list]).toEqual([]);
 });
 
 test('a deletion waiting for the completion on its way is not sent for the next account', async () => {

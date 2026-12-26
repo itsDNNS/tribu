@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Tokeny uděleny!",
   "module.rewards.toast.redeemed": "Odměna vyplacena!",
   "module.rewards.toast.confirmed": "Potvrzeno",
-  "module.rewards.toast.rejected": "Odmítnuto",
+  "module.rewards.toast.rejected": "Odmítnuto ({count})",
   "module.rewards.tasks_with_reward": "Úkoly s odměnami",
   "module.rewards.history_link": "Zobrazit historii",
   "module.rewards.earn_quick": "Rychlé ocenění",

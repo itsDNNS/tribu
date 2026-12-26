@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Podeljeni žetoni!",
   "module.rewards.toast.redeemed": "Nagrada unovčena!",
   "module.rewards.toast.confirmed": "Potrjeno",
-  "module.rewards.toast.rejected": "Zavrnjeno",
+  "module.rewards.toast.rejected": "Zavrnjeno ({count})",
   "module.rewards.tasks_with_reward": "Naloge z nagradami",
   "module.rewards.history_link": "Prikaži zgodovino",
   "module.rewards.earn_quick": "Hitra nagrada",

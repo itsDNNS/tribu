@@ -1441,7 +1441,7 @@
   "module.rewards.toast.earned": "Jetoane acordate!",
   "module.rewards.toast.redeemed": "Recompensa răscumpărată!",
   "module.rewards.toast.confirmed": "Confirmat",
-  "module.rewards.toast.rejected": "Respins",
+  "module.rewards.toast.rejected": "Respins ({count})",
   "module.rewards.tasks_with_reward": "Sarcini cu recompense",
   "module.rewards.history_link": "Arată istoricul",
   "module.rewards.earn_quick": "Premiu rapid",

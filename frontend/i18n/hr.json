@@ -1435,7 +1435,7 @@
   "module.rewards.toast.earned": "Tokeni dodijeljeni!",
   "module.rewards.toast.redeemed": "Nagrada je iskorištena!",
   "module.rewards.toast.confirmed": "Potvrđeno",
-  "module.rewards.toast.rejected": "Odbijen",
+  "module.rewards.toast.rejected": "Odbijen ({count})",
   "module.rewards.tasks_with_reward": "Zadaci s nagradama",
   "module.rewards.history_link": "Prikaži povijest",
   "module.rewards.earn_quick": "Brza nagrada",

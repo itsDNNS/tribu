@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Apdovanoti žetonai!",
   "module.rewards.toast.redeemed": "Atlygis išpirktas!",
   "module.rewards.toast.confirmed": "Patvirtinta",
-  "module.rewards.toast.rejected": "Atmesta",
+  "module.rewards.toast.rejected": "Atmesta ({count})",
   "module.rewards.tasks_with_reward": "Užduotys su apdovanojimais",
   "module.rewards.history_link": "Rodyti istoriją",
   "module.rewards.earn_quick": "Greitas apdovanojimas",

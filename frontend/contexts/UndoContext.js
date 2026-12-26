@@ -83,14 +83,14 @@ export function UndoProvider({ children }) {
       }
       if (ok) {
         entry.apply?.();
-        listeners.current.forEach((listener) => listener(entry));
       } else {
         failed.push(entry.name);
         reportFailure(failed, entry.value, failed);
         if (entry.previous) defer(entry.previous);
       }
       // Until the fresh state is there, the old one stays covered.
-      await Promise.resolve(entry.reload?.()).catch(() => {});
+      const refresh = [...listeners.current, () => entry.reload?.()];
+      await Promise.allSettled(refresh.map(async (notify) => notify(entry, ok)));
       drop([entry]);
     }
 
@@ -215,7 +215,7 @@ export function UndoProvider({ children }) {
       },
       // Resolves once a request on its way about this target has its answer.
       settled: (target) => entriesRef.current.find((entry) => sameTarget(entry, target))?.done,
-      onSaved: (listener) => {
+      onResult: (listener) => {
         listeners.current.add(listener);
         return () => listeners.current.delete(listener);
       },
@@ -294,11 +294,11 @@ export function UndoProvider({ children }) {
 // `rows` without those on their way out. `onSaved` takes them out of the
 // state behind `rows` once the deletion is saved.
 export function useWithoutDeleted(type, rows, onSaved) {
-  const { pendingFor, onSaved: subscribe } = useUndo();
+  const { pendingFor, onResult: subscribe } = useUndo();
   const savedRef = useRef(onSaved);
   savedRef.current = onSaved;
-  useEffect(() => subscribe((entry) => {
-    if (entry.type === type && entry.value === 'deleted') savedRef.current?.(entry);
+  useEffect(() => subscribe((entry, ok) => {
+    if (ok && entry.type === type && entry.value === 'deleted') savedRef.current?.(entry);
   }), [subscribe, type]);
   return useMemo(() => rows.filter((row) => pendingFor(type, row)?.value !== 'deleted'), [rows, pendingFor, type]);
 }
