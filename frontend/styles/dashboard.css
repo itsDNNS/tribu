@@ -5,40 +5,37 @@
  --dashboard-purple:var(--accent-strong); --dashboard-purple-bg:var(--color-accent-soft); --dashboard-green:#699659; --dashboard-green-bg:#eef4e9;
  --dashboard-amber:#d59835; --dashboard-amber-bg:#fff5e4; --dashboard-blue:#5488c7; --dashboard-blue-bg:#edf5ff;
  --dashboard-pink:#af5784; --dashboard-pink-bg:#fbeef5; --dashboard-coral:#d88966; --dashboard-coral-bg:#fcf0e9;
- font:13px/1.45 var(--font-ui); color:var(--text-secondary);
+ font:var(--type-label-size)/1.45 var(--font-ui); color:var(--text-secondary);
 }
 .dashboard-today-page {gap:16px}
 .dashboard-today-page :is(h1,h2,h3,p) {margin:0}
 .dashboard-today-page .dashboard-badge { display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--dashboard-purple-bg);color:var(--dashboard-purple);flex:none }
 .dashboard-today-page .dashboard-progress { height:6px;border-radius:9px;background:rgba(95,79,103,.09);overflow:hidden }
 .dashboard-today-page .bento-card { background:var(--surface-paper);border:1px solid rgba(101,76,87,.045);border-radius:var(--radius-lg);box-shadow:var(--dashboard-shadow);min-width:0;overflow:hidden }
-.dashboard-today-page .bento-card-title { display:flex;align-items:center;gap:8px;font-size:14px;font-weight:680;line-height:1.2;color:var(--text-primary);letter-spacing:-.25px }
+.dashboard-today-page .bento-card-title { display:flex;align-items:center;gap:8px;font-size:var(--type-body-small-size);font-weight:680;line-height:1.2;color:var(--text-primary);letter-spacing:-.25px }
 .dashboard-today-page .bento-card-header { display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px }
 .dashboard-today-page .bento-card-header .dashboard-badge { width:28px;height:28px;border-radius:8px }
 .dashboard-today-page .bento-card-header .dashboard-badge .lucide { width:20px;height:20px }
 .dashboard-today-page .birthday-info { line-height:1.2;min-width:0 }
-.dashboard-today-page .birthday-countdown { font-size:10px;color:#9993a0 }
-.dashboard-today-page .birthday-name { font-size:11.5px;color:var(--text-primary);font-weight:650;margin-top:1px }
-.dashboard-today-page .birthday-date { font-size:10.5px;color:#85808b;margin-top:2px }
 /* Shell, hierarchy and backend-backed components. */
 .app-shell .main-content{padding:20px 20px 14px}
-.app-shell .sidebar-header{height:65px;padding:17px 23px 0;gap:10px}
+.app-shell .sidebar-header{height:4.0625rem;padding:17px 23px 0;gap:10px}
 .app-shell .sidebar-brand{gap:14px}
 .app-shell .sidebar-logo{width:44px;height:44px;border-radius:13px;background:var(--grad-primary);box-shadow:inset 0 0 0 1px #ffffff2b,0 2px 3px #46304e12}
 .app-shell .sidebar-logo svg{width:28px;height:28px;stroke-width:1.5}
-.app-shell .sidebar-brand-text h2{font-size:23px;font-weight:730;letter-spacing:-.7px;line-height:1.1}
-.app-shell .sidebar-brand-text span{font-size:9px;letter-spacing:.35px}
+.app-shell .sidebar-brand-text h2{font-size:1.4375rem;font-weight:730;letter-spacing:-.7px;line-height:1.1}
+.app-shell .sidebar-brand-text span{font-size:0.5625rem;letter-spacing:.35px}
 .app-shell .sidebar-content{padding:20px 13px 0}
 .app-shell .nav-groups{gap:0}
 .app-shell .nav-section{gap:1px}
 .app-shell .nav-section+.nav-section{margin-top:14px}
-.app-shell .nav-item{min-height:40px;padding:9px 16px;gap:14px;font-size:12px;font-weight:520;border:0;border-radius:9px;margin:0;color:var(--text-secondary)}
+.app-shell .nav-item{min-height:40px;padding:9px 16px;gap:14px;font-size:0.75rem;font-weight:520;border:0;border-radius:9px;margin:0;color:var(--text-secondary)}
 .app-shell .nav-icon{width:20px;height:20px;border-radius:0;background:none;color:var(--text-muted)}
 .app-shell .nav-icon svg{stroke-width:1.65}
 .app-shell .nav-item.active{background:var(--dashboard-purple-bg);color:var(--dashboard-purple);font-weight:650}
 .app-shell .nav-item.active .nav-icon{color:var(--dashboard-purple);background:none}
-.app-shell .nav-badge{background:var(--surface-soft);color:var(--text-muted);border:0;font:10px var(--font-ui);padding:2px 6px}
-.app-shell .nav-section>.nav-section-label{margin:0 14px 7px;padding:0 0 7px;min-height:0;border-bottom:1px solid var(--dashboard-line);font-size:10px;font-weight:400;letter-spacing:.25px}
+.app-shell .nav-badge{background:var(--surface-soft);color:var(--text-muted);border:0;font:0.625rem var(--font-ui);padding:2px 6px}
+.app-shell .nav-section>.nav-section-label{margin:0 14px 7px;padding:0 0 7px;min-height:0;border-bottom:1px solid var(--dashboard-line);font-size:0.625rem;font-weight:400;letter-spacing:.25px}
 .app-shell .nav-section-system{margin-top:24px;padding:0;border:0}
 .dashboard-progress{display:block;height:6px;width:100%;background:rgba(95,79,103,.09);border-radius:9px;overflow:hidden}
 .dashboard-progress>span{display:block;height:100%;background:linear-gradient(90deg,#698e59,#8eae77);border-radius:inherit;transition:width .25s}
@@ -50,7 +47,7 @@
 .dashboard-today-page .dashboard-badge-amber{background:var(--dashboard-amber-bg);color:var(--dashboard-amber)}
 .dashboard-today-page .dashboard-badge-blue{background:var(--dashboard-blue-bg);color:var(--dashboard-blue)}
 .dashboard-today-page .dashboard-badge-pink{background:var(--dashboard-pink-bg);color:var(--dashboard-pink)}
-.dashboard-card-link{display:inline-flex;align-items:center;gap:6px;border:0;padding:5px 0;color:var(--dashboard-purple);background:transparent;font-size:10px;font-weight:400;white-space:nowrap;cursor:pointer}
+.dashboard-card-link{display:inline-flex;align-items:center;gap:6px;border:0;padding:5px 0;color:var(--dashboard-purple);background:transparent;font-size:0.625rem;font-weight:400;white-space:nowrap;cursor:pointer}
 .dashboard-card-link:hover{text-decoration:underline;text-underline-offset:3px}
 .dashboard-today-page .event-dot{width:8px;height:8px;min-width:8px;border-radius:50%;margin:0;padding:0}
 .dashboard-today-page .task-checkbox{position:relative;width:17px;height:17px;min-width:17px;border:1.5px solid #96938d;border-radius:4px;background:transparent;color:white;padding:0;display:grid;place-items:center;flex:none}
@@ -58,20 +55,19 @@
 .dashboard-today-page .task-checkbox:hover{border-color:var(--dashboard-green);box-shadow:0 0 0 3px var(--dashboard-green-bg)}
 .dashboard-today-page .task-checkbox:disabled{opacity:.5;cursor:wait}
 /* Playful details: paper notes, soft action pills, routine ring and stars. */
-.dashboard-today-page .birthday-countdown{font:10px/1.2 var(--font-ui);padding:0;color:var(--text-muted);background:transparent}
-.dashboard-today-page .birthday-name{font-size:11px;line-height:1.3;font-weight:650;margin:1px 0}
-.dashboard-today-page .birthday-date{font:10px/1.2 var(--font-ui)}
+.dashboard-today-page .birthday-countdown{font:0.625rem/1.2 var(--font-ui);padding:0;color:var(--text-muted);background:transparent}
+.dashboard-today-page .birthday-name{font-size:0.6875rem;line-height:1.3;font-weight:650;margin:1px 0;color:var(--text-primary)}
 .dashboard-today-page .rewards-widget-summary{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0}
 .dashboard-today-page .rewards-widget-total{display:flex;align-items:center;gap:8px}
-.dashboard-today-page .rewards-widget-total-value{display:inline-flex;align-items:center;gap:8px;font:700 24px/1.2 var(--font-ui)}
-.dashboard-today-page .rewards-widget-total-label{font-size:10px;font-weight:400;color:var(--text-muted)}
-.dashboard-today-page .rewards-widget-pending{order:2;font-size:9px;padding:3px 6px;min-height:20px;border:0;background:var(--dashboard-amber-bg);color:#966027}
+.dashboard-today-page .rewards-widget-total-value{display:inline-flex;align-items:center;gap:8px;font:700 var(--type-title-l-size)/1.2 var(--font-ui)}
+.dashboard-today-page .rewards-widget-total-label{font-size:0.625rem;font-weight:400;color:var(--text-muted)}
+.dashboard-today-page .rewards-widget-pending{order:2;font-size:0.5625rem;padding:3px 6px;min-height:20px;border:0;background:var(--dashboard-amber-bg);color:#966027}
 .dashboard-today-page .rewards-widget-pending svg{width:11px;height:11px}
 .dashboard-today-page .rewards-child-list{display:grid;gap:7px;overflow-y:auto}
 .dashboard-today-page .rewards-child-row{display:flex;align-items:center;gap:10px;padding:6px 8px;min-height:48px;border:1px solid var(--dashboard-line);border-radius:12px;background:var(--surface-raised)}
 .rewards-child-copy{display:grid;flex:1;min-width:0;gap:4px}
-.dashboard-today-page .rewards-child-name{font-size:11px;font-weight:650}
-.dashboard-today-page .rewards-child-balance{display:flex;flex-direction:row-reverse;gap:5px;font-size:11px;font-weight:500;color:var(--text-primary)}
+.dashboard-today-page .rewards-child-name{font-size:0.6875rem;font-weight:650}
+.dashboard-today-page .rewards-child-balance{display:flex;flex-direction:row-reverse;gap:5px;font-size:0.6875rem;font-weight:500;color:var(--text-primary)}
 .dashboard-today-page .rewards-widget-card .lucide-star{color:#e8ac42;fill:#f5c963;stroke-width:1.2;filter:drop-shadow(0 2px 1px #e0a03212)}
 .dashboard-today-page .rewards-widget-card .dashboard-badge .lucide-star{fill:none}
 .dashboard-today-page .rewards-child-balance .lucide-star{width:21px;height:21px}
@@ -79,19 +75,19 @@
 .dashboard-today-page .activity-feed-item{display:flex;align-items:flex-start;gap:10px;padding:0;border:0;background:transparent}
 .dashboard-today-page .activity-feed-marker .dashboard-badge{border-radius:50%;width:32px;height:32px}
 .dashboard-today-page .activity-feed-marker .dashboard-badge svg{width:16px;height:16px}
-.dashboard-today-page .activity-feed-summary{font-size:11px;line-height:1.4;font-weight:400}
-.dashboard-today-page .activity-feed-meta{margin-top:2px;font-size:10px;color:var(--text-muted)}
+.dashboard-today-page .activity-feed-summary{font-size:0.6875rem;line-height:1.4;font-weight:400}
+.dashboard-today-page .activity-feed-meta{margin-top:2px;font-size:0.625rem;color:var(--text-muted)}
 .dashboard-today-page button:focus-visible{outline:2px solid var(--amethyst);outline-offset:3px}
 [data-scheme="dark"] .app-shell{--dashboard-line:color-mix(in srgb,var(--color-accent) 13%,transparent);--dashboard-green:#91ad7c;--dashboard-green-bg:#303a2e;--dashboard-amber:#d9ad62;--dashboard-amber-bg:#3d3324;--dashboard-blue:#94afd1;--dashboard-blue-bg:#293444;--dashboard-pink:#d295b8;--dashboard-pink-bg:#412d3b;--dashboard-coral:#d7a38c;--dashboard-coral-bg:#40302b}
 @media(min-width:1600px){
  .app-shell .main-content{padding:26px 30px 20px}
 }
-@media(max-width:1390px){.dashboard-today-page .bento-card-title{font-size:13px}}
-@media(max-width:1240px){.dashboard-today-page .bento-card-title{font-size:12px;gap:5px}.dashboard-card-link{font-size:9px}
+@media(max-width:1390px){.dashboard-today-page .bento-card-title{font-size:var(--type-label-size)}}
+@media(max-width:1240px){.dashboard-today-page .bento-card-title{font-size:0.75rem;gap:5px}.dashboard-card-link{font-size:0.5625rem}
 }
 @media(max-width:768px){
  .app-shell .main-content{padding:12px 15px calc(112px + env(safe-area-inset-bottom))}
- .dashboard-today-page .bento-card-title{font-size:14px;gap:8px}.dashboard-card-link{min-height:30px;font-size:10px}.dashboard-today-page .activity-feed-summary{font-size:12px}
+ .dashboard-today-page .bento-card-title{font-size:var(--type-body-small-size);gap:8px}.dashboard-card-link{min-height:30px;font-size:0.625rem}.dashboard-today-page .activity-feed-summary{font-size:0.75rem}
 }
 @media(prefers-reduced-motion:reduce){.app-shell *,.app-shell *:before,.app-shell *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
