@@ -78,10 +78,14 @@ describe('AuthPage two-step sign-in', () => {
     expect(mockSetLoggedIn).not.toHaveBeenCalled();
   });
 
-  it('marks the sign-in field when the server refuses its format', async () => {
+  it('reports a lost connection, then marks the sign-in field when the server refuses its format', async () => {
     const api = require('../../lib/api');
-    api.apiLogin.mockResolvedValue({ ok: false, data: { detail: [{ type: 'INVALID_LOGIN_NAME', loc: ['body', 'email'] }] } });
+    api.apiLogin.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ ok: false, data: { detail: [{ type: 'INVALID_LOGIN_NAME', loc: ['body', 'email'] }] } });
     await submitPassword();
+    expect(await screen.findByRole('alert')).toHaveTextContent('toast.login_failed');
+    expect(screen.getByLabelText('email_or_username')).toHaveAttribute('aria-invalid', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'login' }));
 
     await waitFor(() => expect(screen.getByLabelText('email_or_username')).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByLabelText('email_or_username')).toHaveFocus();

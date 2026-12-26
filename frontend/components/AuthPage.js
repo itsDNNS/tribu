@@ -5,6 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { localeForLang } from '../lib/dates';
 import { errorField, errorText, meetsPasswordRule } from '../lib/helpers';
 import { t } from '../lib/i18n';
+import { isNetworkFailure } from '../lib/offline';
 import * as api from '../lib/api';
 
 // lucide-react dropped its brand icons in v1, so the GitHub mark is kept
@@ -135,7 +136,10 @@ export default function AuthPage() {
     e.preventDefault();
     setMsg('');
     setInvalidField('');
-    const { ok, data } = await api.apiLogin(email, password);
+    const { ok, data } = await api.apiLogin(email, password).catch((error) => {
+      if (!isNetworkFailure(error)) throw error;
+      return { ok: false };
+    });
     if (!ok) {
       const text = errorText(data?.detail, t(messages, 'toast.login_failed'), messages);
       fail(text, errorField(data?.detail) === 'email' ? 'login-email' : '');
@@ -324,7 +328,9 @@ export default function AuthPage() {
               </form>
             ))}
 
-            {msg && <p id="auth-error" role="alert" style={{ marginTop: 12, fontSize: '0.88rem', color: 'var(--danger)' }}>{msg}</p>}
+            <div className="welcome-error">
+              {msg && <p id="auth-error" role="alert">{msg}</p>}
+            </div>
 
             <div className="auth-divider">{t(messages, 'auth.or')}</div>
 
