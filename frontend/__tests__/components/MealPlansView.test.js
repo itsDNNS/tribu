@@ -393,7 +393,18 @@ describe('MealPlansView', () => {
     // Filled cell exposes a dedicated drag handle with its own aria-label,
     // separate from the click-to-edit button.
     expect(screen.getByRole('button', { name: 'Ziehen Test Pasta' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit Test Pasta' })).toBeInTheDocument();
+    const filled = screen.getByRole('button', { name: 'Edit Test Pasta' }).closest('.meal-grid-cell-filled');
+    const empty = screen.getAllByRole('button', { name: /^Slot Morgens/ })[0];
+    const update = require('../../lib/api').apiUpdateMealPlan.mockResolvedValueOnce({ ok: true });
+    const dataTransfer = { getData: () => '1' };
+    fireEvent.dragOver(empty, { dataTransfer });
+    expect(empty).toHaveClass('meal-grid-cell-drop-over');
+    expect(fireEvent.dragOver(filled, { dataTransfer })).toBe(true);
+    expect(empty).not.toHaveClass('meal-grid-cell-drop-over');
+    fireEvent.drop(filled, { dataTransfer });
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.drop(empty, { dataTransfer });
+    expect(update).toHaveBeenCalledTimes(1);
   });
 
   test('closes the edit dialog before showing delete confirmation', async () => {

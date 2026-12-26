@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BookOpen, History, Star, X, Plus, Trash2, ShoppingCart } from 'lucide-react';
+import { BookOpen, History, Star, X, Trash2, ShoppingCart } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { createEmptyMealIngredient, MEAL_SLOTS, toFormIngredients } from '../lib/meal-plans';
 import { scaleRecipeIngredients } from '../lib/recipes';
 import { inBody } from './inBody';
 import ModalDialog, { requestClose } from './ModalDialog';
+import IngredientFields from './recipes/IngredientFields';
 import ServingsStepper from './recipes/ServingsStepper';
 import { SuggestIngredients } from './responsive/SuggestSheet';
 
@@ -34,7 +35,7 @@ export default function MealPlanDialog({
   const [pushing, setPushing] = useState(false);
   const [selectedListId, setSelectedListId] = useState('');
   const [scaling, setScaling] = useState(null);
-  const datalistId = useId();
+  const fieldId = useId();
   const titleId = 'meal-dialog-title';
 
   useEffect(() => {
@@ -51,29 +52,9 @@ export default function MealPlanDialog({
 
   const mealIngredients = (form.ingredients || []).filter((i) => (i.name || '').trim());
 
-  function updateIngredient(index, patch) {
+  function changeIngredients(updater) {
     setScaling(null);
-    setForm((prev) => {
-      const next = prev.ingredients.slice();
-      next[index] = { ...next[index], ...patch };
-      return { ...prev, ingredients: next };
-    });
-  }
-
-  function addIngredient() {
-    setScaling(null);
-    setForm((prev) => ({
-      ...prev,
-      ingredients: [...prev.ingredients, createEmptyMealIngredient()],
-    }));
-  }
-
-  function removeIngredient(index) {
-    setScaling(null);
-    setForm((prev) => ({
-      ...prev,
-      ingredients: prev.ingredients.filter((_, i) => i !== index),
-    }));
+    setForm((prev) => ({ ...prev, ingredients: updater(prev.ingredients) }));
   }
 
   function applyScaled(recipe, servings, replaceTitle = false) {
@@ -159,16 +140,15 @@ export default function MealPlanDialog({
         )}
         {recipes.length > 0 && (
           <div className="meal-recipe-picker">
-            <label className="meal-recipe-picker-label" htmlFor="meal-recipe-select">
+            <label className="meal-recipe-picker-label" htmlFor={`${fieldId}-recipe`}>
               <BookOpen size={14} aria-hidden="true" />
               {t(messages, 'module.meal_plans.recipe_select')}
             </label>
             <select
-              id="meal-recipe-select"
+              id={`${fieldId}-recipe`}
               className="form-input meal-recipe-picker-select"
               value=""
               onChange={(e) => applyRecipe(e.target.value)}
-              aria-label={t(messages, 'module.meal_plans.recipe_select')}
             >
               <option value="">{t(messages, 'module.meal_plans.recipe_select_placeholder')}</option>
               {recipes.map((recipe) => (
@@ -179,135 +159,87 @@ export default function MealPlanDialog({
         )}
 
         <div className="meal-form-grid">
-          <input
-            ref={firstFieldRef}
-            className="form-input meal-form-name"
-            placeholder={t(messages, 'module.meal_plans.meal_name_placeholder')}
-            aria-label={t(messages, 'module.meal_plans.meal_name')}
-            value={form.meal_name}
-            onChange={(e) => setForm((prev) => ({ ...prev, meal_name: e.target.value }))}
-            required
-            maxLength={200}
-          />
-          <input
-            className="form-input"
-            type="date"
-            value={form.plan_date}
-            onChange={(e) => setForm((prev) => ({ ...prev, plan_date: e.target.value }))}
-            aria-label={t(messages, 'module.meal_plans.week')}
-            required
-          />
-          <select
-            className="form-input"
-            value={form.slot}
-            onChange={(e) => setForm((prev) => ({ ...prev, slot: e.target.value }))}
-            aria-label={t(messages, 'module.meal_plans.slot.morning')}
-          >
-            {MEAL_SLOTS.map((s) => (
-              <option key={s} value={s}>{slotLabel(messages, s)}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="meal-ingredients">
-          <div className="meal-ingredients-header">
-            <span className="meal-ingredients-title">
-              {t(messages, 'module.meal_plans.ingredients')}
-            </span>
-            {!isChild && scaling && (
-              <ServingsStepper
-                servings={scaling.servings}
-                onChange={(next) => applyScaled(scaling.recipe, next)}
-                messages={messages}
-              />
-            )}
-            <button
-              type="button"
-              className="btn-ghost btn-sm meal-ingredient-add"
-              onClick={addIngredient}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t(messages, 'module.meal_plans.ingredient_add')}
-            </button>
+          <div className="rewards-field">
+            <label htmlFor={`${fieldId}-name`}>{t(messages, 'module.meal_plans.meal_name')}</label>
+            <input
+              ref={firstFieldRef}
+              id={`${fieldId}-name`}
+              className="form-input"
+              placeholder={t(messages, 'module.meal_plans.meal_name_placeholder')}
+              value={form.meal_name}
+              onChange={(e) => setForm((prev) => ({ ...prev, meal_name: e.target.value }))}
+              required
+              maxLength={200}
+            />
           </div>
-          {form.ingredients.length === 0 && (
-            <p className="meal-ingredient-empty">
-              {t(messages, 'module.meal_plans.ingredient_none')}
-            </p>
-          )}
-          {form.ingredients.length > 0 && (
-            <datalist id={datalistId}>
-              {ingredientHints.map((name) => (
-                <option key={name} value={name} />
+          <div className="rewards-field">
+            <label htmlFor={`${fieldId}-date`}>{t(messages, 'module.meal_plans.date')}</label>
+            <input
+              id={`${fieldId}-date`}
+              className="form-input"
+              type="date"
+              value={form.plan_date}
+              onChange={(e) => setForm((prev) => ({ ...prev, plan_date: e.target.value }))}
+              required
+            />
+          </div>
+          <div className="rewards-field">
+            <label htmlFor={`${fieldId}-slot`}>{t(messages, 'module.meal_plans.slot')}</label>
+            <select
+              id={`${fieldId}-slot`}
+              className="form-input"
+              value={form.slot}
+              onChange={(e) => setForm((prev) => ({ ...prev, slot: e.target.value }))}
+            >
+              {MEAL_SLOTS.map((s) => (
+                <option key={s} value={s}>{slotLabel(messages, s)}</option>
               ))}
-            </datalist>
-          )}
-          <ul className="meal-ingredient-list">
-            {form.ingredients.map((row, index) => (
-              <li key={index} className="meal-ingredient-row">
-                <input
-                  className="form-input meal-ingredient-name"
-                  list={datalistId}
-                  placeholder={t(messages, 'module.meal_plans.ingredient_name_placeholder')}
-                  aria-label={t(messages, 'module.meal_plans.ingredient_name')}
-                  value={row.name}
-                  onChange={(e) => updateIngredient(index, { name: e.target.value })}
-                  maxLength={120}
-                />
-                <input
-                  className="form-input meal-ingredient-amount"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  placeholder="500"
-                  aria-label={t(messages, 'module.meal_plans.ingredient_amount')}
-                  value={row.amount}
-                  onChange={(e) => updateIngredient(index, { amount: e.target.value })}
-                />
-                <input
-                  className="form-input meal-ingredient-unit"
-                  placeholder={t(messages, 'module.meal_plans.ingredient_unit_placeholder')}
-                  aria-label={t(messages, 'module.meal_plans.ingredient_unit')}
-                  value={row.unit}
-                  onChange={(e) => updateIngredient(index, { unit: e.target.value })}
-                  maxLength={20}
-                />
-                <button
-                  type="button"
-                  className="btn-ghost meal-ingredient-remove"
-                  onClick={() => removeIngredient(index)}
-                  aria-label={t(messages, 'module.meal_plans.ingredient_remove_aria').replace('{name}', row.name || '')}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </li>
-            ))}
-          </ul>
+            </select>
+          </div>
         </div>
 
-        <textarea
-          className="form-input meal-form-notes"
-          placeholder={t(messages, 'module.meal_plans.notes_placeholder')}
-          aria-label={t(messages, 'module.meal_plans.notes_aria')}
-          value={form.notes}
-          onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+        <IngredientFields
+          ingredients={form.ingredients}
+          onChange={changeIngredients}
+          emptyRow={createEmptyMealIngredient}
+          hints={ingredientHints}
+          messages={messages}
+          prefix="meal"
+          i18nPrefix="module.meal_plans"
+          headerExtra={!isChild && scaling && (
+            <ServingsStepper
+              servings={scaling.servings}
+              onChange={(next) => applyScaled(scaling.recipe, next)}
+              messages={messages}
+            />
+          )}
         />
+
+        <div className="rewards-field">
+          <label htmlFor={`${fieldId}-notes`}>{t(messages, 'module.meal_plans.notes_aria')}</label>
+          <textarea
+            id={`${fieldId}-notes`}
+            className="form-input meal-form-notes"
+            placeholder={t(messages, 'module.meal_plans.notes_placeholder')}
+            value={form.notes}
+            onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+          />
+        </div>
 
         {isEditing && onPushToShopping && mealIngredients.length > 0 && (isChild ? (
           <SuggestIngredients ingredients={mealIngredients} data-instant className="btn btn-secondary meal-push-btn" />
         ) : shoppingLists.length > 0 && (
           <div className="meal-push" data-instant="">
-            <div className="meal-push-label">
+            <label className="meal-push-label" htmlFor={`${fieldId}-push-list`}>
               <ShoppingCart size={14} aria-hidden="true" />
               {t(messages, 'module.meal_plans.push_to_shopping')}
-            </div>
+            </label>
             <div className="meal-push-row">
               <select
+                id={`${fieldId}-push-list`}
                 className="form-input meal-push-list"
                 value={selectedListId}
                 onChange={(e) => setSelectedListId(e.target.value)}
-                aria-label={t(messages, 'module.meal_plans.push_to_shopping')}
               >
                 {shoppingLists.map((list) => (
                   <option key={list.id} value={list.id}>{list.name}</option>

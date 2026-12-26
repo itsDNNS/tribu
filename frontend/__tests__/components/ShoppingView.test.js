@@ -729,12 +729,12 @@ test('list rename and icon are saved together and only after confirmation', asyn
 test('template editor preserves name, quantities and categories across create/edit', async () => {
   setup();
   startBreakfastTemplate();
-  fireEvent.change(screen.getByPlaceholderText('Menge/Details'), {
+  fireEvent.change(screen.getByLabelText('Menge/Details'), {
     target: {
       value: '2 loaves'
     }
   });
-  fireEvent.change(screen.getByPlaceholderText('Kategorie'), {
+  fireEvent.change(screen.getByLabelText('Kategorie'), {
     target: {
       value: 'Bakery'
     }

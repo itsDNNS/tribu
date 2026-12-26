@@ -20,6 +20,7 @@ import { errorText, isImeComposing } from '../lib/helpers';
 import { t, tc } from '../lib/i18n';
 import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient, formatIngredientAmount, safeHttpUrl, recipeDraftToForm, recipeToForm } from '../lib/recipes';
 import ConfirmDialog from './ConfirmDialog';
+import IngredientFields from './recipes/IngredientFields';
 import RecipeDetail from './recipes/RecipeDetail';
 import { inBody } from './inBody';
 import ModalDialog, { requestClose } from './ModalDialog';
@@ -166,31 +167,13 @@ function RecipeDialog({
       setImporting(false);
     }
   }
-  const datalistId = useId();
+  const fieldId = useId();
   const titleId = 'recipe-dialog-title';
 
   if (!open) return null;
 
-  function updateIngredient(index, patch) {
-    setForm((prev) => {
-      const next = prev.ingredients.slice();
-      next[index] = { ...next[index], ...patch };
-      return { ...prev, ingredients: next };
-    });
-  }
-
-  function addIngredient() {
-    setForm((prev) => ({
-      ...prev,
-      ingredients: [...prev.ingredients, createEmptyRecipeIngredient()],
-    }));
-  }
-
-  function removeIngredient(index) {
-    setForm((prev) => ({
-      ...prev,
-      ingredients: prev.ingredients.filter((_, i) => i !== index),
-    }));
+  function changeIngredients(updater) {
+    setForm((prev) => ({ ...prev, ingredients: updater(prev.ingredients) }));
   }
 
   async function handleSubmit(e) {
@@ -258,123 +241,89 @@ function RecipeDialog({
           </div>
         )}
         <div className="recipe-form-grid">
-          <input
-            ref={firstFieldRef}
-            className="form-input recipe-form-title"
-            placeholder={t(messages, 'module.recipes.title_placeholder')}
-            aria-label={t(messages, 'module.recipes.title')}
-            value={form.title}
-            onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-            required
-            maxLength={200}
-          />
-          <input
-            className="form-input"
-            type="number"
-            min="1"
-            max="999"
-            step="1"
-            inputMode="numeric"
-            placeholder={t(messages, 'module.recipes.servings_placeholder')}
-            aria-label={t(messages, 'module.recipes.servings')}
-            value={form.servings}
-            onChange={(e) => setForm((prev) => ({ ...prev, servings: e.target.value }))}
-          />
-          <input
-            className="form-input recipe-form-wide"
-            placeholder={t(messages, 'module.recipes.description_placeholder')}
-            aria-label={t(messages, 'module.recipes.description')}
-            value={form.description}
-            onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-            maxLength={2000}
-          />
-          <input
-            className="form-input recipe-form-wide"
-            type="url"
-            placeholder={t(messages, 'module.recipes.source_url_placeholder')}
-            aria-label={t(messages, 'module.recipes.source_url')}
-            value={form.source_url}
-            onChange={(e) => setForm((prev) => ({ ...prev, source_url: e.target.value }))}
-            maxLength={500}
-          />
-          <input
-            className="form-input recipe-form-wide"
-            placeholder={t(messages, 'module.recipes.tags_placeholder')}
-            aria-label={t(messages, 'module.recipes.tags')}
-            value={form.tagsText}
-            onChange={(e) => setForm((prev) => ({ ...prev, tagsText: e.target.value }))}
-          />
-        </div>
-
-        <div className="recipe-ingredients">
-          <div className="recipe-ingredients-header">
-            <span className="recipe-section-title">{t(messages, 'module.recipes.ingredients')}</span>
-            <button type="button" className="btn-ghost btn-sm recipe-ingredient-add" onClick={addIngredient}>
-              <Plus size={14} aria-hidden="true" />
-              {t(messages, 'module.recipes.ingredient_add')}
-            </button>
+          <div className="rewards-field recipe-form-title">
+            <label htmlFor={`${fieldId}-title`}>{t(messages, 'module.recipes.title')}</label>
+            <input
+              ref={firstFieldRef}
+              id={`${fieldId}-title`}
+              className="form-input"
+              placeholder={t(messages, 'module.recipes.title_placeholder')}
+              value={form.title}
+              onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+              required
+              maxLength={200}
+            />
           </div>
-          {form.ingredients.length === 0 && (
-            <p className="recipe-ingredient-empty">{t(messages, 'module.recipes.ingredient_none')}</p>
-          )}
-          {form.ingredients.length > 0 && (
-            <datalist id={datalistId}>
-              {ingredientHints.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          )}
-          <ul className="recipe-ingredient-list">
-            {form.ingredients.map((row, index) => (
-              <li key={index} className="recipe-ingredient-row">
-                <input
-                  className="form-input recipe-ingredient-name"
-                  list={datalistId}
-                  placeholder={t(messages, 'module.recipes.ingredient_name_placeholder')}
-                  aria-label={t(messages, 'module.recipes.ingredient_name')}
-                  value={row.name}
-                  onChange={(e) => updateIngredient(index, { name: e.target.value })}
-                  maxLength={120}
-                />
-                <input
-                  className="form-input recipe-ingredient-amount"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  placeholder="500"
-                  aria-label={t(messages, 'module.recipes.ingredient_amount')}
-                  value={row.amount}
-                  onChange={(e) => updateIngredient(index, { amount: e.target.value })}
-                />
-                <input
-                  className="form-input recipe-ingredient-unit"
-                  placeholder={t(messages, 'module.recipes.ingredient_unit_placeholder')}
-                  aria-label={t(messages, 'module.recipes.ingredient_unit')}
-                  value={row.unit}
-                  onChange={(e) => updateIngredient(index, { unit: e.target.value })}
-                  maxLength={20}
-                />
-                <button
-                  type="button"
-                  className="btn-ghost recipe-ingredient-remove"
-                  onClick={() => removeIngredient(index)}
-                  aria-label={t(messages, 'module.recipes.ingredient_remove_aria').replace('{name}', row.name || '')}
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="rewards-field">
+            <label htmlFor={`${fieldId}-servings`}>{t(messages, 'module.recipes.servings')}</label>
+            <input
+              id={`${fieldId}-servings`}
+              className="form-input"
+              type="number"
+              min="1"
+              max="999"
+              step="1"
+              inputMode="numeric"
+              placeholder={t(messages, 'module.recipes.servings_placeholder')}
+              value={form.servings}
+              onChange={(e) => setForm((prev) => ({ ...prev, servings: e.target.value }))}
+            />
+          </div>
+          <div className="rewards-field recipe-form-wide">
+            <label htmlFor={`${fieldId}-description`}>{t(messages, 'module.recipes.description')}</label>
+            <input
+              id={`${fieldId}-description`}
+              className="form-input"
+              placeholder={t(messages, 'module.recipes.description_placeholder')}
+              value={form.description}
+              onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+              maxLength={2000}
+            />
+          </div>
+          <div className="rewards-field recipe-form-wide">
+            <label htmlFor={`${fieldId}-source-url`}>{t(messages, 'module.recipes.source_url')}</label>
+            <input
+              id={`${fieldId}-source-url`}
+              className="form-input"
+              type="url"
+              placeholder={t(messages, 'module.recipes.source_url_placeholder')}
+              value={form.source_url}
+              onChange={(e) => setForm((prev) => ({ ...prev, source_url: e.target.value }))}
+              maxLength={500}
+            />
+          </div>
+          <div className="rewards-field recipe-form-wide">
+            <label htmlFor={`${fieldId}-tags`}>{t(messages, 'module.recipes.tags')}</label>
+            <input
+              id={`${fieldId}-tags`}
+              className="form-input"
+              placeholder={t(messages, 'module.recipes.tags_placeholder')}
+              value={form.tagsText}
+              onChange={(e) => setForm((prev) => ({ ...prev, tagsText: e.target.value }))}
+            />
+          </div>
         </div>
 
-        <textarea
-          className="form-input recipe-form-instructions"
-          placeholder={t(messages, 'module.recipes.instructions_placeholder')}
-          aria-label={t(messages, 'module.recipes.instructions')}
-          value={form.instructions}
-          onChange={(e) => setForm((prev) => ({ ...prev, instructions: e.target.value }))}
+        <IngredientFields
+          ingredients={form.ingredients}
+          onChange={changeIngredients}
+          emptyRow={createEmptyRecipeIngredient}
+          hints={ingredientHints}
+          messages={messages}
+          prefix="recipe"
+          i18nPrefix="module.recipes"
         />
+
+        <div className="rewards-field">
+          <label htmlFor={`${fieldId}-instructions`}>{t(messages, 'module.recipes.instructions')}</label>
+          <textarea
+            id={`${fieldId}-instructions`}
+            className="form-input recipe-form-instructions"
+            placeholder={t(messages, 'module.recipes.instructions_placeholder')}
+            value={form.instructions}
+            onChange={(e) => setForm((prev) => ({ ...prev, instructions: e.target.value }))}
+          />
+        </div>
 
         </div><div className="recipe-form-actions ui-sheet-actions">
           {isEditing && onDelete && (
