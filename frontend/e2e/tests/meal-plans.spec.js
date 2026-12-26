@@ -162,6 +162,7 @@ test.describe('Meal plan', () => {
       expect(response.ok()).toBeTruthy();
       await expect(page.getByLabel('Notifications').getByText('3 ingredients pushed to the shopping list')).toBeVisible({ timeout: 30000 });
 
+      await page.waitForFunction(() => !history.state?.tribuModal);
       await navigateTo(page, 'Shopping');
 
       await selectShoppingList(page, 'Weekly Groceries');
