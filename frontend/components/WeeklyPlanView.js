@@ -752,7 +752,7 @@ export default function WeeklyPlanView({
                 onOpen={() => openEvent(event)}
                 accent="events"
                 style={calendarEventStyle(event, members)}
-                meta={`${formatDate(eventDate(event), locale)} ${parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || ''}`}
+                meta={`${formatDate(eventDate(event), locale)}${event.all_day ? '' : ` ${parseDate(eventDate(event))?.toLocaleTimeString(locale, timeOptions) || ''}`}`}
                 title={event.title}
               />
             )}

@@ -900,9 +900,6 @@ button.ui-date-label:hover {
   min-width: 0;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
-.tc-week-item {
-  overflow-wrap: anywhere;
-}
 .ui-planner .ui-week-options .ui-segments {
   width: 100%;
   max-width: none;
@@ -936,14 +933,6 @@ button.ui-date-label:hover {
 }
 .ui-print-only {
   display: none !important;
-}
-@media print {
-  .ui-weekly-compact {
-    display: none !important;
-  }
-  .weekly-plan-grid.ui-print-only {
-    display: grid !important;
-  }
 }
 @media (max-width: 768px) {
   .app-shell .main-content {
