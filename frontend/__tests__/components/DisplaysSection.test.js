@@ -30,6 +30,7 @@ jest.mock('../../lib/api', () => ({
   apiSetWeatherLocation: jest.fn(),
   apiClearWeatherLocation: jest.fn(),
   apiSearchWeatherLocation: jest.fn(),
+  formFailure: () => ({ ok: false }),
   apiListSchoolTimetables: jest.fn(() => Promise.resolve({ ok: true, data: [{ id: 5, name: 'Lena 4b' }, { id: 6, name: 'Max 2a' }] })),
 }));
 
@@ -448,7 +449,7 @@ describe('DisplaysSection stage editor', () => {
   test('the tall right area replaces the two areas on the right', async () => {
     await openEditor();
     fireEvent.click(screen.getByTestId('display-arrangement-right_tall'));
-    expect(screen.getByTestId('display-arrangement-right_tall')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('display-arrangement-right_tall')).toBeChecked();
     expect(screen.getByTestId('display-zone-editor-a')).toHaveTextContent('Right, full height');
     expect(screen.queryByTestId('display-zone-tile-b')).not.toBeInTheDocument();
   });
@@ -473,6 +474,12 @@ describe('DisplaysSection stage editor', () => {
   });
 });
 
+async function searchWeatherPlace(query) {
+  fireEvent.click(screen.getByTestId('display-weather-choose'));
+  fireEvent.change(screen.getByTestId('display-weather-query'), { target: { value: query } });
+  await act(async () => { fireEvent.click(screen.getByTestId('display-weather-search')); });
+}
+
 describe('DisplaysSection weather place', () => {
   test('admins search, choose and remove the family weather place', async () => {
     api.apiSearchWeatherLocation.mockResolvedValue({ ok: true, data: [
@@ -481,14 +488,17 @@ describe('DisplaysSection weather place', () => {
     ] });
     api.apiSetWeatherLocation.mockResolvedValue({ ok: true, data: { name: 'Hamburg', latitude: 53.55, longitude: 9.99 } });
     api.apiClearWeatherLocation.mockResolvedValue({ ok: true, data: {} });
+    api.apiGetWeatherLocation.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     await act(async () => { render(<DisplaysSection />); });
     await flushAsync();
-    expect(screen.getByTestId('display-weather-place')).toHaveTextContent('Off');
+    expect(screen.getByTestId('display-weather-place')).not.toHaveTextContent('Off');
+    expect(screen.getByTestId('display-weather-choose')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('display-weather-retry'));
+    expect(screen.getByTestId('display-weather-choose')).toBeDisabled();
+    await waitFor(() => expect(screen.getByTestId('display-weather-place')).toHaveTextContent('Off'));
 
-    fireEvent.click(screen.getByTestId('display-weather-choose'));
-    fireEvent.change(screen.getByTestId('display-weather-query'), { target: { value: 'Hamb' } });
-    await act(async () => { fireEvent.click(screen.getByTestId('display-weather-search')); });
+    await searchWeatherPlace('Hamb');
     expect(api.apiSearchWeatherLocation).toHaveBeenCalledWith(7, 'Hamb', 'de');
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Hamburg Hamburg, Germany/ })); });
@@ -536,9 +546,7 @@ describe('DisplaysSection weather place', () => {
     api.apiSetWeatherLocation.mockResolvedValue({ ok: true, data: { name: 'Hamburg, New York', latitude: 42.7, longitude: -78.8 } });
     await act(async () => { render(<DisplaysSection />); });
     await flushAsync();
-    fireEvent.click(screen.getByTestId('display-weather-choose'));
-    fireEvent.change(screen.getByTestId('display-weather-query'), { target: { value: 'Hamburg' } });
-    await act(async () => { fireEvent.click(screen.getByTestId('display-weather-search')); });
+    await searchWeatherPlace('Hamburg');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /New York, United States/ })); });
     expect(api.apiSetWeatherLocation).toHaveBeenCalledWith(7, { name: 'Hamburg, New York', latitude: 42.7, longitude: -78.8 });
   });
@@ -547,9 +555,7 @@ describe('DisplaysSection weather place', () => {
     api.apiSearchWeatherLocation.mockResolvedValue({ ok: false, status: 502, data: null });
     await act(async () => { render(<DisplaysSection />); });
     await flushAsync();
-    fireEvent.click(screen.getByTestId('display-weather-choose'));
-    fireEvent.change(screen.getByTestId('display-weather-query'), { target: { value: 'Hamb' } });
-    await act(async () => { fireEvent.click(screen.getByTestId('display-weather-search')); });
+    await searchWeatherPlace('Hamb');
     expect(screen.getByRole('alert')).toHaveTextContent('The place search is not reachable right now.');
   });
 

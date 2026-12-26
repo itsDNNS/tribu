@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CloudSun, MapPin, Search } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { CloudSun, Hourglass, MapPin, Search } from 'lucide-react';
 import { isImeComposing } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
@@ -11,34 +11,44 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
   const [searching, setSearching] = useState(startSearching);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
-  const [status, setStatus] = useState(null); // busy | unavailable | error
-  const setPlace = onPlaceChange;
+  const [status, setStatus] = useState(null); // searching | busy | unavailable | error
+  const pending = status === 'busy' || status === 'searching';
+  const searchSeq = useRef(0);
+
+  function resetSearch(text = '') {
+    searchSeq.current += 1;
+    setResults(null);
+    setQuery(text);
+    setStatus(null);
+  }
 
   async function search() {
-    if (query.trim().length < 2) return;
-    setStatus('busy');
-    const { ok, data } = await api.apiSearchWeatherLocation(familyId, query.trim(), lang || 'en');
-    setStatus(ok ? null : 'unavailable');
-    setResults(ok && Array.isArray(data) ? data : []);
+    if (pending || query.trim().length < 2) return;
+    const seq = ++searchSeq.current;
+    setStatus('searching');
+    setResults(null);
+    const { ok, data } = await api.apiSearchWeatherLocation(familyId, query.trim(), lang || 'en').catch(api.formFailure);
+    if (seq !== searchSeq.current) return;
+    if (!ok || !Array.isArray(data)) return setStatus('unavailable');
+    setStatus(null);
+    setResults(data);
   }
 
   async function choose(result) {
     setStatus('busy');
     const name = [result.name, result.region && result.region !== result.name ? result.region : null].filter(Boolean).join(', ');
-    const { ok, data } = await api.apiSetWeatherLocation(familyId, { name, latitude: result.latitude, longitude: result.longitude });
+    const { ok, data } = await api.apiSetWeatherLocation(familyId, { name, latitude: result.latitude, longitude: result.longitude }).catch(api.formFailure);
     if (!ok) return setStatus('error');
-    setPlace(data);
+    onPlaceChange(data);
     setSearching(false);
-    setResults(null);
-    setQuery('');
-    setStatus(null);
+    resetSearch();
   }
 
   async function clear() {
     setStatus('busy');
-    const { ok } = await api.apiClearWeatherLocation(familyId);
+    const { ok } = await api.apiClearWeatherLocation(familyId).catch(api.formFailure);
     if (!ok) return setStatus('error');
-    setPlace(null);
+    onPlaceChange(null);
     setStatus(null);
   }
 
@@ -48,22 +58,34 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
         <span className="fam-weather-icon" aria-hidden="true"><CloudSun size={20} /></span>
         <div>
           <h3 id={`${testIdPrefix}-title`}>{t(messages, 'display_weather_title')}</h3>
-          <p data-testid={`${testIdPrefix}-place`}>
+          <p role={place === false ? 'alert' : undefined} data-testid={`${testIdPrefix}-place`}>
             {place ? (
               <>
                 <MapPin size={14} aria-hidden="true" /> {place.name}
               </>
             ) : (
-              t(messages, 'display_weather_off')
+              t(messages, place === undefined ? 'loading' : place === false ? 'toast.error' : 'display_weather_off')
             )}
           </p>
         </div>
         <div className="fam-weather-actions">
-          <button type="button" className="fam-button" onClick={() => setSearching((value) => !value)} data-testid={`${testIdPrefix}-choose`}>
-            {t(messages, place ? 'display_weather_change' : 'display_weather_choose')}
+          <button
+            type="button"
+            className="fam-button"
+            aria-expanded={searching}
+            disabled={place === undefined || status === 'busy'}
+            onClick={() => { resetSearch(); setSearching(!searching); }}
+            data-testid={`${testIdPrefix}-choose`}
+          >
+            {t(messages, searching ? 'cancel' : place ? 'display_weather_change' : 'display_weather_choose')}
           </button>
+          {place === false && !searching && (
+            <button type="button" className="fam-button" onClick={() => onPlaceChange(undefined)} data-testid={`${testIdPrefix}-retry`}>
+              {t(messages, 'view_load_retry')}
+            </button>
+          )}
           {place && (
-            <button type="button" className="fam-button" disabled={status === 'busy'} onClick={clear} data-testid={`${testIdPrefix}-remove`}>
+            <button type="button" className="fam-button" disabled={pending} onClick={clear} data-testid={`${testIdPrefix}-remove`}>
               {t(messages, 'display_weather_remove')}
             </button>
           )}
@@ -79,7 +101,8 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
               value={query}
               minLength={2}
               maxLength={80}
-              onChange={(event) => setQuery(event.target.value)}
+              readOnly={status === 'busy'}
+              onChange={(event) => resetSearch(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -90,12 +113,11 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
               autoComplete="off"
             />
           </label>
-          <button type="button" onClick={search} className="fam-button" disabled={status === 'busy' || query.trim().length < 2} data-testid={`${testIdPrefix}-search`}>
-            <Search size={15} aria-hidden="true" /> {t(messages, 'display_weather_search')}
+          <button type="button" onClick={search} className="fam-button" disabled={status === 'busy' || query.trim().length < 2} aria-busy={status === 'searching'} data-testid={`${testIdPrefix}-search`}>
+            {status === 'searching' ? <Hourglass size={15} aria-hidden="true" /> : <Search size={15} aria-hidden="true" />} {t(messages, 'display_weather_search')}
           </button>
-          {results && (
+          {results?.length > 0 && (
             <ul className="fam-weather-results">
-              {results.length === 0 && status !== 'unavailable' && <li className="fam-weather-empty">{t(messages, 'display_weather_no_results')}</li>}
               {results.map((result) => (
                 <li key={`${result.latitude},${result.longitude}`}>
                   <button type="button" onClick={() => choose(result)} disabled={status === 'busy'}>
@@ -108,6 +130,10 @@ export default function DisplayWeatherPanel({ familyId, messages, lang, place, o
           )}
         </div>
       )}
+      <span className={results?.length === 0 ? 'fam-weather-empty' : 'sr-only'} role="status">
+        {status === 'searching' && t(messages, 'search.searching')}
+        {results?.length === 0 && t(messages, 'display_weather_no_results')}
+      </span>
       {status === 'unavailable' && <p className="fam-weather-error" role="alert">{t(messages, 'display_weather_unavailable')}</p>}
       {status === 'error' && <p className="fam-weather-error" role="alert">{t(messages, 'toast.error')}</p>}
       <p className="fam-weather-privacy">{t(messages, 'display_weather_privacy')}</p>
