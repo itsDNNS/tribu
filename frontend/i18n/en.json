@@ -725,6 +725,7 @@
   "search.placeholder": "Search events, tasks, contacts...",
   "search.searching": "Searching...",
   "search.no_results": "No results for \"{query}\"",
+  "search.error": "Search unavailable",
   "pwa.offline": "You're offline - showing cached data",
   "pwa.back_online": "Back online",
   "offline.waiting": "Waiting for network",

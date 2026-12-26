@@ -703,6 +703,7 @@
   "search.placeholder": "Hľadajte udalosti, úlohy, kontakty...",
   "search.searching": "Hľadá sa...",
   "search.no_results": "Žiadne výsledky pre „{query}“",
+  "search.error": "Vyhľadávanie nie je k dispozícii",
   "pwa.offline": "Ste offline – zobrazujú sa údaje vo vyrovnávacej pamäti",
   "pwa.back_online": "Späť online",
   "offline.waiting": "Čaká na sieť",

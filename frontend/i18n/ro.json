@@ -705,6 +705,7 @@
   "search.placeholder": "Căutați evenimente, sarcini, contacte...",
   "search.searching": "Se caută...",
   "search.no_results": "Niciun rezultat pentru „{query}”",
+  "search.error": "Căutarea nu este disponibilă",
   "pwa.offline": "Ești offline - afișează datele din cache",
   "pwa.back_online": "Înapoi online",
   "offline.waiting": "Așteaptă rețeaua",

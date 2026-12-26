@@ -704,6 +704,7 @@
   "search.placeholder": "Pretraživanje događaja, zadataka, kontakata...",
   "search.searching": "Pretraživanje...",
   "search.no_results": "Nema rezultata za \"{query}\"",
+  "search.error": "Pretraživanje nije moguće",
   "pwa.offline": "Izvan mreže ste - prikazuju se podaci iz predmemorije",
   "pwa.back_online": "Ponovno na mreži",
   "offline.waiting": "Čeka mrežu",

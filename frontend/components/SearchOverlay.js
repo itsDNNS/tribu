@@ -7,6 +7,7 @@ import { t } from '../lib/i18n';
 import { occurrenceStartOf } from '../lib/reminderMute';
 import { handOff } from '../lib/viewHandoff';
 import * as api from '../lib/api';
+import ListPlaceholder from './ListPlaceholder';
 import ModalDialog from './ModalDialog';
 
 const MODULE_META = {
@@ -28,46 +29,38 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
   const locale = localeForLang(lang);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState('idle');
   const inputRef = useRef(null);
   const debounceRef = useRef(null);
   const reqIdRef = useRef(0);
 
-  useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setResults(null);
-      setLoading(false);
-      reqIdRef.current++;
-    }
-  }, [open]);
-
-  const doSearch = useCallback(async (q) => {
-    if (!q || q.length < 2) {
-      setResults(null);
-      return;
-    }
+  const search = useCallback((value, delay = false) => {
     const id = ++reqIdRef.current;
-    setLoading(true);
-    const { ok, data } = await api.apiSearch(familyId, q);
-    if (id !== reqIdRef.current) return;
-    if (ok) setResults(data);
-    setLoading(false);
+    clearTimeout(debounceRef.current);
+    setQuery(value);
+    setResults(null);
+    setStatus('idle');
+    if (value.trim().length < 2) return;
+
+    async function run() {
+      setStatus('loading');
+      const response = await api.apiSearch(familyId, value).catch(() => null);
+      if (id !== reqIdRef.current) return;
+      if (!response?.ok || !response.data) return setStatus('failed');
+      setResults(response.data);
+      setStatus('idle');
+    }
+    if (delay) debounceRef.current = setTimeout(run, 300);
+    else run();
   }, [familyId]);
 
-  // Continue a search started elsewhere, e.g. from the mobile "More" sheet.
   useEffect(() => {
-    if (!open || !initialQuery) return;
-    setQuery(initialQuery);
-    doSearch(initialQuery);
-  }, [open, initialQuery, doSearch]);
-
-  const handleInput = (e) => {
-    const val = e.target.value;
-    setQuery(val);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => doSearch(val), 300);
-  };
+    search(open ? initialQuery : '');
+    return () => {
+      clearTimeout(debounceRef.current);
+      reqIdRef.current++;
+    };
+  }, [open, initialQuery, search]);
 
   const handleResultClick = (view, item = null, module = null) => {
     const at = module === 'calendar' && item ? occurrenceStartOf(item) : null;
@@ -100,7 +93,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
           type="text"
           placeholder={t(messages, 'search.placeholder')}
           value={query}
-          onChange={handleInput}
+          onChange={(event) => search(event.target.value, true)}
           autoComplete="off"
           aria-label={t(messages, 'search.placeholder')}
           onKeyDown={(e) => {
@@ -127,13 +120,17 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
           </div>
         )}
 
-        {loading && <div className="search-loading">{t(messages, 'search.searching')}</div>}
+        {status === 'loading' && <div className="search-loading" role="status">{t(messages, 'search.searching')}</div>}
 
-        {noResults && !loading && (
+        {status === 'failed' && (
+          <ListPlaceholder failed error="search.error" onRetry={() => search(query)} messages={messages} />
+        )}
+
+        {noResults && (
           <div className="search-empty">{t(messages, 'search.no_results').replace('{query}', query)}</div>
         )}
 
-        {hasResults && !loading && visibleGroups.map(([module, items]) => {
+        {visibleGroups.map(([module, items]) => {
           const meta = MODULE_META[module];
           const Icon = meta.icon;
           return (

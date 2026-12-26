@@ -704,6 +704,7 @@
   "search.placeholder": "Търсете събития, задачи, контакти...",
   "search.searching": "Търсене...",
   "search.no_results": "Няма резултати за \"{query}\"",
+  "search.error": "Търсенето не е възможно",
   "pwa.offline": "Вие сте офлайн – показват се кеширани данни",
   "pwa.back_online": "Отново онлайн",
   "offline.waiting": "Изчаква мрежа",

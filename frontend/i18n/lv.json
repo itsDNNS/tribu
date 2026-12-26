@@ -704,6 +704,7 @@
   "search.placeholder": "Meklēt notikumus, uzdevumus, kontaktus...",
   "search.searching": "Notiek meklēšana...",
   "search.no_results": "Nav rezultātu vaicājumam \"{query}\"",
+  "search.error": "Meklēšana nav pieejama",
   "pwa.offline": "Jūs esat bezsaistē — tiek rādīti kešatmiņā saglabātie dati",
   "pwa.back_online": "Atpakaļ tiešsaistē",
   "offline.waiting": "Gaida tīklu",

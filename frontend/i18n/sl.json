@@ -703,6 +703,7 @@
   "search.placeholder": "Iskanje dogodkov, opravil, kontaktov ...",
   "search.searching": "Iskanje ...",
   "search.no_results": "Ni rezultatov za \"{query}\"",
+  "search.error": "Iskanje ni mogoče",
   "pwa.offline": "Ste brez povezave – prikazani so predpomnjeni podatki",
   "pwa.back_online": "Ponovno na spletu",
   "offline.waiting": "Čaka na omrežje",

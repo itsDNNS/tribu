@@ -704,6 +704,7 @@
   "search.placeholder": "Buscar eventos, tareas, contactos...",
   "search.searching": "Búsqueda...",
   "search.no_results": "No hay resultados para \"{query}\"",
+  "search.error": "Búsqueda no disponible",
   "pwa.offline": "Estás desconectado: se muestran datos almacenados en caché",
   "pwa.back_online": "De nuevo en línea",
   "offline.waiting": "Esperando conexión",

@@ -704,6 +704,7 @@
   "search.placeholder": "Sök händelser, uppgifter, kontakter...",
   "search.searching": "Söker...",
   "search.no_results": "Inga resultat för \"{query}\"",
+  "search.error": "Sökning inte möjlig",
   "pwa.offline": "Du är offline - visar cachad data",
   "pwa.back_online": "Tillbaka online",
   "offline.waiting": "Väntar på nätverk",

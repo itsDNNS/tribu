@@ -703,6 +703,7 @@
   "search.placeholder": "Ieškoti įvykių, užduočių, kontaktų...",
   "search.searching": "Ieškoma...",
   "search.no_results": "Nėra rezultatų pagal „{query}“",
+  "search.error": "Paieška negalima",
   "pwa.offline": "Esate neprisijungę – rodomi talpyklos duomenys",
   "pwa.back_online": "Atgal internete",
   "offline.waiting": "Laukia tinklo",

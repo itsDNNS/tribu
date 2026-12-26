@@ -703,6 +703,7 @@
   "search.placeholder": "Cuardaigh imeachtaí, tascanna, teagmhálaithe...",
   "search.searching": "Ag cuardach...",
   "search.no_results": "Níl torthaí ar \"{query}\"",
+  "search.error": "Ní féidir cuardach a dhéanamh",
   "pwa.offline": "Tá tú as líne - ag taispeáint sonraí i dtaisce",
   "pwa.back_online": "Ar ais ar líne",
   "offline.waiting": "Ag fanacht le líonra",
