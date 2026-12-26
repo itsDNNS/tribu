@@ -57,7 +57,6 @@ const ICONS = {
   rain: [CLOUD, 'M16 14v6', 'M8 14v6', 'M12 16v6'],
   snow: [CLOUD, 'M8 15h.01', 'M8 19h.01', 'M12 17h.01', 'M12 21h.01', 'M16 15h.01', 'M16 19h.01'],
   storm: ['M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973', 'm13 12-3 5h4l-3 5'],
-  umbrella: ['M12 13v7a2 2 0 0 0 4 0', 'M12 2v2', 'M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z'],
 };
 
 function Icon({ name, size }) {
@@ -183,12 +182,6 @@ function CardContent({ card, ctx }) {
               </div>
             ))}
           </div>
-          {weather.rain_from && (
-            <Line s={s} size={13} bold>
-              <Icon name="umbrella" size={14 * s} />
-              <span style={{ marginLeft: 5 * s }}>{t('display.stage.weather_rain_from').replace('{time}', weather.rain_from)}</span>
-            </Line>
-          )}
         </div>
       );
     }
