@@ -412,6 +412,7 @@
   "invite_adult_helper": "Dorośli mogą zostać adminami i widzieć treści oznaczone tylko dla dorosłych. Dzieci widzą uproszczony widok dostosowany do nich.",
   "invite_link_share_hint": "Wyślij ten link bezpośrednio osobie, którą zapraszasz. Powiedz jej, że link wkrótce wygaśnie i że po otwarciu ustawi własne hasło.",
   "invite_page_title": "Dołącz do {family}",
+  "invite_page_checking": "Sprawdzanie zaproszenia…",
   "invite_page_invalid": "Ten link zaproszenia jest nieprawidłowy lub wygasł.",
   "invite_page_back": "Przejdź do logowania",
   "invite_page_register": "Utwórz konto i dołącz",

@@ -412,6 +412,7 @@
   "invite_adult_helper": "Volwassenen kunnen beheerder worden en inhoud bekijken die alleen voor volwassenen is gemarkeerd. Kinderen zien een vereenvoudigde weergave afgestemd op kinderen.",
   "invite_link_share_hint": "Stuur deze link rechtstreeks naar de persoon die u uitnodigt. Vertel hen dat het binnenkort verloopt en dat ze hun eigen wachtwoord zullen instellen nadat ze het hebben geopend.",
   "invite_page_title": "Sluit je aan bij {family}",
+  "invite_page_checking": "Uitnodiging controleren…",
   "invite_page_invalid": "Deze uitnodigingslink is ongeldig of verlopen.",
   "invite_page_back": "Ga naar inloggen",
   "invite_page_register": "Maak een account aan en doe mee",

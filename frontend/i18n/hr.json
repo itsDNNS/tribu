@@ -413,6 +413,7 @@
   "invite_adult_helper": "Odrasli mogu postati administratori i vidjeti sadržaj označen samo za odrasle. Djeca vide pojednostavljeni pogled prilagođen djeci.",
   "invite_link_share_hint": "Pošaljite ovu vezu izravno osobi koju pozivate. Recite im da uskoro ističe i da će sami postaviti lozinku nakon otvaranja.",
   "invite_page_title": "Pridružite se {family}",
+  "invite_page_checking": "Provjera pozivnice…",
   "invite_page_invalid": "Ova poveznica pozivnice nije važeća ili je istekla.",
   "invite_page_back": "Idi na prijavu",
   "invite_page_register": "Stvorite račun i pridružite se",

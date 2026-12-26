@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
-import { Users, CalendarDays, ShoppingCart, CheckSquare, Bell, CheckCircle, Globe, Camera } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Users, CalendarDays, ShoppingCart, CheckSquare, Bell, CheckCircle, Camera } from 'lucide-react';
+import LanguagePicker from './LanguagePicker';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { COLOR_PALETTE, colorName } from '../lib/member-colors';
@@ -14,36 +15,54 @@ const TOUR_FEATURES = [
   { icon: Bell, titleKey: 'onboarding.tour_notifications', descKey: 'onboarding.tour_notifications_desc' },
 ];
 
+const TOUR_START = 2;
+const TOUR_END = TOUR_START + TOUR_FEATURES.length - 1;
+const LAST_STEP = TOUR_END + 1;
+
 export default function OnboardingWizard() {
   const {
     messages, me, setMe, families, familyId, members,
-    lang, setLang, availableLanguages, profileImage, setProfileImage,
+    lang, profileImage, setProfileImage,
     loadBirthdays, loadDashboard,
   } = useApp();
 
-  const [step, setStep] = useState(0);
+  const [step, setCurrentStep] = useState(0);
   const [selectedColor, setSelectedColor] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [tourIndex, setTourIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [birthdayMonth, setBirthdayMonth] = useState('');
   const [birthdayDay, setBirthdayDay] = useState('');
   const [birthdaySaved, setBirthdaySaved] = useState(false);
   const touchStart = useRef(null);
   const fileInputRef = useRef(null);
+  const cardRef = useRef(null);
+  const prevPhase = useRef(0);
 
   const maxDay = birthdayMonth ? new Date(2000, Number(birthdayMonth), 0).getDate() : 31;
 
-  const currentStep = STEPS[step];
+  const phase = step < TOUR_START ? step : step <= TOUR_END ? 2 : 3;
+  const currentStep = STEPS[phase];
+  const tourIndex = step - TOUR_START;
   const currentFamily = families.find((f) => String(f.family_id) === String(familyId));
-  const familyName = currentFamily?.family_name || 'Tribu';
+  const welcome = t(messages, 'onboarding.welcome_title').replace('{family}', currentFamily?.family_name || 'Tribu');
+
+  useEffect(() => {
+    if (prevPhase.current !== phase) {
+      prevPhase.current = phase;
+      cardRef.current?.querySelector('h2[tabindex="-1"]')?.focus();
+    }
+  }, [phase]);
 
   // Colors already taken by other members
   const takenColors = new Set(
     members.filter((m) => m.user_id !== me?.user_id && m.color).map((m) => m.color)
   );
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
-  const prevStep = () => setStep((s) => Math.max(s - 1, 0));
+  const setStep = (next) => {
+    setFailed(false);
+    setCurrentStep(next);
+  };
+  const stepBy = (delta) => setStep((s) => Math.max(0, Math.min(LAST_STEP, s + delta)));
 
   const handleNext = async () => {
     if (currentStep === 'profile') {
@@ -64,27 +83,26 @@ export default function OnboardingWizard() {
       }
       setSaving(false);
     }
-    nextStep();
+    stepBy(1);
   };
 
-  const finish = async () => {
+  const complete = async (reload) => {
     setSaving(true);
-    await api.apiCompleteOnboarding();
-    if (familyId) {
-      await Promise.all([loadBirthdays(familyId), loadDashboard(familyId)]);
+    setFailed(false);
+    const { ok } = await api.apiCompleteOnboarding().catch(() => ({ ok: false }));
+    if (!ok) {
+      setFailed(true);
+      setSaving(false);
+      return;
+    }
+    if (reload && familyId) {
+      await Promise.allSettled([loadBirthdays(familyId), loadDashboard(familyId)]);
     }
     setMe((prev) => ({ ...prev, has_completed_onboarding: true }));
     setSaving(false);
   };
 
-  const skip = async () => {
-    setSaving(true);
-    await api.apiCompleteOnboarding();
-    setMe((prev) => ({ ...prev, has_completed_onboarding: true }));
-    setSaving(false);
-  };
-
-  const onProfileImage = useCallback((e) => {
+  const onProfileImage = (e) => {
     const file = e.target.files?.[0];
     if (!file || file.size > 5 * 1024 * 1024) return;
     const reader = new FileReader();
@@ -94,52 +112,21 @@ export default function OnboardingWizard() {
       if (ok) setProfileImage(value);
     };
     reader.readAsDataURL(file);
-  }, [setProfileImage]);
+  };
 
-  const onTourSwipe = useCallback((dir) => {
-    setTourIndex((i) => Math.max(0, Math.min(TOUR_FEATURES.length - 1, i + dir)));
-  }, []);
-
-  const onTouchStart = useCallback((e) => {
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }, []);
-
-  const onTouchEnd = useCallback((e) => {
-    if (!touchStart.current) return;
+  const onTouchEnd = (e) => {
+    if (saving || !touchStart.current) return;
     const dx = touchStart.current.x - e.changedTouches[0].clientX;
     const dy = touchStart.current.y - e.changedTouches[0].clientY;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      onTourSwipe(dx > 0 ? 1 : -1);
+      setStep((s) => Math.max(TOUR_START, Math.min(TOUR_END, s + (dx > 0 ? 1 : -1))));
     }
     touchStart.current = null;
-  }, [onTourSwipe]);
-
-  const langToggle = (
-    <div className="setup-lang-toggle">
-      <Globe size={14} />
-      <select
-        value={lang}
-        onChange={(e) => setLang(e.target.value)}
-        aria-label={t(messages, 'language')}
-      >
-        {availableLanguages.map((l) => (
-          <option key={l.key} value={l.key}>{l.key.toUpperCase()}</option>
-        ))}
-      </select>
-    </div>
-  );
-
-  const dots = (
-    <div className="setup-steps">
-      {STEPS.map((_, i) => (
-        <div key={i} className={`setup-dot${i === step ? ' active' : ''}${i < step ? ' done' : ''}`} />
-      ))}
-    </div>
-  );
+  };
 
   return (
     <div className="auth-page">
-      {langToggle}
+      <LanguagePicker />
       <div className="auth-container">
         <div className="auth-brand">
           <div className="auth-logo">
@@ -148,31 +135,36 @@ export default function OnboardingWizard() {
           <h1>Tribu</h1>
         </div>
 
-        <div className="auth-card glass glow-purple">
-          {dots}
+        <div ref={cardRef} className="auth-card glass glow-purple">
+          <div
+            className="setup-steps"
+            role="progressbar"
+            aria-label={welcome}
+            aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={phase + 1}
+            aria-valuetext={`${phase + 1} / ${STEPS.length}`}
+          >
+            {STEPS.map((name, i) => (
+              <div key={name} className={`setup-dot${i === phase ? ' active' : ''}${i < phase ? ' done' : ''}`} />
+            ))}
+          </div>
 
-          {/* Step 1: Welcome */}
           {currentStep === 'welcome' && (
             <div style={{ textAlign: 'center' }}>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>
-                {t(messages, 'onboarding.welcome_title').replace('{family}', familyName)}
+              <h2 tabIndex={-1} style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>
+                {welcome}
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
                 {t(messages, 'onboarding.welcome_subtitle')}
               </p>
-              <button className="btn-primary" style={{ width: '100%' }} onClick={nextStep}>
+              <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => stepBy(1)} disabled={saving}>
                 {t(messages, 'onboarding.get_started')}
-              </button>
-              <button className="btn-link" style={{ width: '100%', marginTop: 8 }} onClick={skip} disabled={saving}>
-                {t(messages, 'onboarding.skip')}
               </button>
             </div>
           )}
 
-          {/* Step 2: Profile */}
           {currentStep === 'profile' && (
             <div>
-              <h2 style={{ textAlign: 'center', margin: '0 0 16px', fontSize: '1.2rem' }}>
+              <h2 tabIndex={-1} style={{ textAlign: 'center', margin: '0 0 16px', fontSize: '1.2rem' }}>
                 {t(messages, 'onboarding.profile_title')}
               </h2>
 
@@ -269,81 +261,80 @@ export default function OnboardingWizard() {
                   </select>
                 </div>
               </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn-secondary" style={{ flex: 1 }} onClick={prevStep}>
-                  {t(messages, 'onboarding.back')}
-                </button>
-                <button className="btn-primary" style={{ flex: 1 }} onClick={handleNext} disabled={saving}>
-                  {t(messages, 'onboarding.next')}
-                </button>
-              </div>
-              <button className="btn-link" style={{ width: '100%', marginTop: 8 }} onClick={skip} disabled={saving}>
-                {t(messages, 'onboarding.skip')}
-              </button>
             </div>
           )}
 
-          {/* Step 3: Tour */}
           {currentStep === 'tour' && (
             <div>
               <div
                 className="onboarding-tour-carousel"
-                onTouchStart={onTouchStart}
+                aria-live="polite"
+                onTouchStart={(e) => { touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
                 onTouchEnd={onTouchEnd}
               >
                 <div
                   className="onboarding-tour-track"
                   style={{ transform: `translateX(-${tourIndex * 100}%)` }}
                 >
-                  {TOUR_FEATURES.map((feat) => (
-                    <div key={feat.titleKey} className="onboarding-tour-slide">
+                  {TOUR_FEATURES.map((feat, i) => (
+                    <div key={feat.titleKey} className="onboarding-tour-slide" aria-hidden={i !== tourIndex}>
                       <div className="onboarding-feature-icon" style={{ width: 56, height: 56, margin: '0 auto 12px' }}>
-                        <feat.icon size={28} />
+                        <feat.icon size={28} aria-hidden="true" />
                       </div>
-                      <div style={{ fontWeight: 600, fontSize: '1.05rem', marginBottom: 4 }}>{t(messages, feat.titleKey)}</div>
+                      <h2 tabIndex={i === tourIndex ? -1 : undefined} style={{ fontWeight: 600, fontSize: '1.05rem', margin: '0 0 4px' }}>
+                        {t(messages, feat.titleKey)}
+                      </h2>
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>{t(messages, feat.descKey)}</div>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="onboarding-tour-dots" style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '12px 0 20px' }}>
-                {TOUR_FEATURES.map((_, i) => (
+                {TOUR_FEATURES.map((feat, i) => (
                   <button
-                    key={i}
+                    key={feat.titleKey}
+                    type="button"
                     className={`onboarding-tour-dot${i === tourIndex ? ' active' : ''}`}
-                    onClick={() => setTourIndex(i)}
+                    onClick={() => setStep(TOUR_START + i)}
+                    disabled={saving}
                     aria-label={`${i + 1} / ${TOUR_FEATURES.length}`}
+                    aria-current={i === tourIndex ? 'step' : undefined}
                   />
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn-secondary" style={{ flex: 1 }} onClick={prevStep}>
-                  {t(messages, 'onboarding.back')}
-                </button>
-                <button className="btn-primary" style={{ flex: 1 }} onClick={nextStep}>
-                  {t(messages, 'onboarding.next')}
-                </button>
-              </div>
-              <button className="btn-link" style={{ width: '100%', marginTop: 8 }} onClick={skip} disabled={saving}>
-                {t(messages, 'onboarding.skip')}
+            </div>
+          )}
+
+          {(currentStep === 'profile' || currentStep === 'tour') && (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => stepBy(-1)} disabled={saving}>
+                {t(messages, 'onboarding.back')}
+              </button>
+              <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={handleNext} disabled={saving}>
+                {t(messages, 'onboarding.next')}
               </button>
             </div>
           )}
 
-          {/* Step 4: Done */}
+          {currentStep !== 'done' && (
+            <button type="button" className="btn-link" style={{ width: '100%', marginTop: 8 }} onClick={() => complete(false)} disabled={saving}>
+              {t(messages, 'onboarding.skip')}
+            </button>
+          )}
+
           {currentStep === 'done' && (
             <div style={{ textAlign: 'center' }}>
-              <CheckCircle size={48} style={{ color: 'var(--success)', marginBottom: 12 }} />
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>{t(messages, 'onboarding.done_title')}</h2>
+              <CheckCircle aria-hidden="true" size={48} style={{ color: 'var(--success)', marginBottom: 12 }} />
+              <h2 tabIndex={-1} style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>{t(messages, 'onboarding.done_title')}</h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
                 {t(messages, 'onboarding.done_subtitle')}
               </p>
-              <button className="btn-primary" style={{ width: '100%' }} onClick={finish} disabled={saving}>
+              <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => complete(true)} disabled={saving}>
                 {t(messages, 'onboarding.go_to_dashboard')}
               </button>
             </div>
           )}
+          {failed && <p role="alert" style={{ color: 'var(--danger)' }}>{t(messages, 'toast.error')}</p>}
         </div>
       </div>
     </div>

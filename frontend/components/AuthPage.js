@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Cake, Eye, EyeOff, Globe, KeyRound, Lock, Play, Server, ShoppingCart, Users, Utensils } from 'lucide-react';
+import { Cake, Eye, EyeOff, KeyRound, Lock, Play, Server, ShoppingCart, Users, Utensils } from 'lucide-react';
+import LanguagePicker from './LanguagePicker';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
 import { localeForLang } from '../lib/dates';
@@ -86,7 +87,7 @@ function WelcomePreview({ messages, lang }) {
 }
 
 export default function AuthPage() {
-  const { messages, setLoggedIn, enterDemo, lang, setLang, availableLanguages } = useApp();
+  const { messages, setLoggedIn, enterDemo, lang } = useApp();
   const { error: toastError } = useToast();
 
   const [email, setEmail] = useState('');
@@ -225,18 +226,7 @@ export default function AuthPage() {
 
   return (
     <div className="welcome-page landing-page">
-      <div className="setup-lang-toggle">
-        <Globe size={14} />
-        <select
-          value={lang}
-          onChange={(e) => setLang(e.target.value)}
-          aria-label={t(messages, 'language')}
-        >
-          {availableLanguages.map((l) => (
-            <option key={l.key} value={l.key}>{l.key.toUpperCase()}</option>
-          ))}
-        </select>
-      </div>
+      <LanguagePicker />
 
       <main id="main-content" className="welcome-layout">
         <header className="welcome-intro">

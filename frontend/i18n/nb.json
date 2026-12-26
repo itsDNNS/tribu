@@ -413,6 +413,7 @@
   "invite_adult_helper": "Voksne kan gjøres til administratorer og se innhold merket kun for voksne. Barn ser en forenklet visning tilpasset barn.",
   "invite_link_share_hint": "Send denne lenken direkte til personen du inviterer. Fortell dem at det snart utløper, og at de vil angi sitt eget passord etter å ha åpnet det.",
   "invite_page_title": "Bli med i {family}",
+  "invite_page_checking": "Sjekker invitasjon…",
   "invite_page_invalid": "Denne invitasjonslenken er ugyldig eller har utløpt.",
   "invite_page_back": "Gå til pålogging",
   "invite_page_register": "Opprett konto og bli med",
