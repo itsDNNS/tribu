@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Heart, Lightbulb, Link2, Loader2, Lock, Trash2, Wand2, X } from 'lucide-react';
+import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { t } from '../../lib/i18n';
 import { errorText } from '../../lib/helpers';
 import {
@@ -21,8 +22,10 @@ export default function GiftDialog({
   const meId = me?.user_id;
   const editing = Boolean(gift);
   const forMe = Boolean(gift?.for_me);
-  const [form, setForm] = useState(() => (gift ? formFromGift(gift) : createEmptyGiftForm(initial || {})));
-  const [busy, setBusy] = useState(false);
+  const [original] = useState(() => (gift ? formFromGift(gift) : createEmptyGiftForm(initial || {})));
+  const [form, setForm] = useState(editing && initial ? initial : original);
+  const changed = editing && initial && Object.keys(original).some((key) => form[key] !== original[key]);
+  const [busy, submit] = useSubmitLock(save);
   const [reading, setReading] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const [site, setSite] = useState('');
@@ -98,10 +101,9 @@ export default function GiftDialog({
     titleRef.current?.focus();
   }
 
-  async function submit() {
-    if (!form.title.trim() || busy) return;
+  async function save() {
+    if (!form.title.trim()) return;
     if (form.recipient === 'name' && !form.for_person_name.trim()) return;
-    setBusy(true);
     const payload = payloadFromForm(form, { includeNotes: !ownWish });
     if (editing) {
       if (forMe) {
@@ -110,9 +112,7 @@ export default function GiftDialog({
         delete payload.kind;
       }
     }
-    const ok = await onSave(payload, gift);
-    setBusy(false);
-    if (ok) onClose();
+    if (await onSave(payload, gift)) onClose();
   }
 
   const heading = editing
@@ -128,16 +128,17 @@ export default function GiftDialog({
       title={heading}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
+      busy={busy}
       onSubmit={submit}
       initialFocusRef={editing ? titleRef : undefined}
       actions={(
         <>
           {editing && onDelete && (
-            <button type="button" className="btn-ghost rewards-danger" onClick={() => onDelete(gift)}>
+            <button type="button" className="btn-ghost rewards-danger" disabled={busy} onClick={() => onDelete(gift, form)}>
               <Trash2 size={15} aria-hidden="true" /> {t(messages, 'module.gifts.delete')}
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button>
           <button type="submit" className="btn-primary" disabled={!form.title.trim() || busy}>
             {editing ? t(messages, 'module.gifts.save') : t(messages, form.kind === 'wish' ? 'module.gifts.add_wish' : 'module.gifts.add_idea')}
           </button>
@@ -213,6 +214,7 @@ export default function GiftDialog({
         <label className="rewards-field-label" htmlFor="gift-title">{t(messages, 'module.gifts.title_label')}</label>
         <input
           id="gift-title"
+          data-unsaved={changed || undefined}
           ref={titleRef}
           className="form-input"
           value={form.title}
@@ -359,16 +361,10 @@ export default function GiftDialog({
 /** An occasion's budget; only grown-ups see it. */
 export function BudgetDialog({ messages, occasion, title, onSave, onClose }) {
   const [amount, setAmount] = useState(occasion.budget_cents != null ? String(Math.round(occasion.budget_cents / 100)) : '');
-  const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
-
-  async function save(value) {
-    if (busy) return;
-    setBusy(true);
-    const ok = await onSave(occasion, value);
-    setBusy(false);
-    if (ok) onClose();
-  }
+  const [busy, save] = useSubmitLock(async (value) => {
+    if (await onSave(occasion, value)) onClose();
+  });
 
   const cents = amount.trim() === '' ? null : Math.round(Number(amount.replace(',', '.')) * 100);
   return (
@@ -377,16 +373,17 @@ export function BudgetDialog({ messages, occasion, title, onSave, onClose }) {
       title={t(messages, 'module.gifts.budget_title').replace('{name}', title)}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
+      busy={busy}
       onSubmit={() => save(Number.isFinite(cents) ? cents : null)}
       initialFocusRef={inputRef}
       actions={(
         <>
           {occasion.budget_cents != null && (
-            <button type="button" className="btn-ghost rewards-danger" onClick={() => save(null)}>
+            <button type="button" className="btn-ghost rewards-danger" disabled={busy} onClick={() => save(null)}>
               {t(messages, 'module.gifts.budget_remove')}
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={requestClose}>{t(messages, 'cancel')}</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button>
           <button type="submit" className="btn-primary" disabled={busy || (cents != null && !Number.isFinite(cents))}>{t(messages, 'module.gifts.save')}</button>
         </>
       )}

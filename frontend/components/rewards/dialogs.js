@@ -14,7 +14,7 @@ function Actions({ messages, submitLabel, disabled, busy, extra }) {
     <>
       {extra}
       <button type="button" className="btn-ghost" onClick={requestClose} disabled={busy}>{t(messages, 'cancel')}</button>
-      <button type="submit" className="btn-primary" disabled={disabled}>{submitLabel}</button>
+      <button type="submit" className="btn-primary" disabled={busy || disabled}>{submitLabel}</button>
     </>
   );
 }
@@ -28,16 +28,11 @@ export function PraiseDialog({ messages, members, me, canAddStars, presets = [],
   const [to, setTo] = useState(initialTo || (others.length === 1 ? others[0].user_id : null));
   const [message, setMessage] = useState('');
   const [amount, setAmount] = useState(0);
-  const [busy, setBusy] = useState(false);
   const messageRef = useRef(null);
-
-  async function submit() {
-    if (!to || !message.trim() || busy) return;
-    setBusy(true);
-    const ok = await onSend({ toUserId: to, message: message.trim(), amount: canAddStars ? amount : 0 });
-    setBusy(false);
-    if (ok) onClose();
-  }
+  const [busy, submit] = useSubmitLock(async () => {
+    if (!to || !message.trim()) return;
+    if (await onSend({ toUserId: to, message: message.trim(), amount: canAddStars ? amount : 0 })) onClose();
+  });
 
   return (
     <RewardsDialog
@@ -45,9 +40,10 @@ export function PraiseDialog({ messages, members, me, canAddStars, presets = [],
       title={t(messages, 'module.rewards.praise_title')}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
+      busy={busy}
       onSubmit={submit}
       initialFocusRef={initialTo ? messageRef : undefined}
-      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.praise_send')} disabled={!to || !message.trim() || busy} />}
+      actions={<Actions busy={busy} messages={messages} submitLabel={t(messages, 'module.rewards.praise_send')} disabled={!to || !message.trim()} />}
     >
       <fieldset className="rewards-field">
         <legend>{t(messages, 'module.rewards.praise_who')}</legend>
@@ -164,7 +160,7 @@ export function WishDialog({ messages, kind, reward, initialDraft, starsName, on
           messages={messages}
           submitLabel={t(messages, 'module.rewards.save')}
           busy={saving}
-          disabled={!name.trim() || saving}
+          disabled={!name.trim()}
           extra={reward && (
             <button
               type="button"
@@ -240,15 +236,9 @@ export function GiveDialog({ messages, goal, balance, starsName, currency, onGiv
   const missing = Math.max(0, goal.cost - (goal.progress || 0));
   const max = Math.max(0, Math.min(balance, missing));
   const [amount, setAmount] = useState(Math.min(max, 1) || 0);
-  const [busy, setBusy] = useState(false);
-
-  async function submit() {
-    if (!amount || busy) return;
-    setBusy(true);
-    const ok = await onGive(goal, amount);
-    setBusy(false);
-    if (ok) onClose();
-  }
+  const [busy, submit] = useSubmitLock(async () => {
+    if (amount && await onGive(goal, amount)) onClose();
+  });
 
   return (
     <RewardsDialog
@@ -256,8 +246,9 @@ export function GiveDialog({ messages, goal, balance, starsName, currency, onGiv
       title={t(messages, 'module.rewards.give_title').replace('{goal}', goal.name)}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
+      busy={busy}
       onSubmit={submit}
-      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.give')} disabled={!amount || busy} />}
+      actions={<Actions busy={busy} messages={messages} submitLabel={t(messages, 'module.rewards.give')} disabled={!amount} />}
     >
       <p className="rewards-dialog-copy">
         {max > 0
@@ -290,9 +281,9 @@ export function StarsDialog({ messages, currency, onSave, onClose }) {
   const [icon, setIcon] = useState(currency?.icon || 'star');
   const nameRef = useRef(null);
 
-  async function submit() {
+  const [busy, submit] = useSubmitLock(async () => {
     if (await onSave({ name: name.trim(), icon })) onClose();
-  }
+  });
 
   return (
     <RewardsDialog
@@ -300,9 +291,10 @@ export function StarsDialog({ messages, currency, onSave, onClose }) {
       title={t(messages, 'module.rewards.stars_title')}
       closeLabel={t(messages, 'close')}
       onClose={onClose}
+      busy={busy}
       onSubmit={submit}
       initialFocusRef={nameRef}
-      actions={<Actions messages={messages} submitLabel={t(messages, 'module.rewards.save')} />}
+      actions={<Actions busy={busy} messages={messages} submitLabel={t(messages, 'module.rewards.save')} />}
     >
       <div className="rewards-field">
         <label htmlFor="rewards-stars-name">{t(messages, 'module.rewards.stars_name')}</label>
