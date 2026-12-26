@@ -94,7 +94,7 @@ function demoState(copy, members, familyId, me) {
 export function useRewards() {
   const { familyId, me, demoMode, messages, members = [], lang, isChild } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
-  const { defer } = useUndo();
+  const { defer, pendingFor, onResult } = useUndo();
 
   const [currency, setCurrency] = useState(null);
   const [balances, setBalances] = useState([]);
@@ -104,7 +104,7 @@ export function useRewards() {
   const [praise, setPraise] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (quiet = false) => {
     if (demoMode) {
       const state = demoState(demoCopy(lang), members, familyId, me);
       setCurrency(state.currency);
@@ -116,7 +116,7 @@ export function useRewards() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     // Without a network the rewards keep what they last showed.
     const failed = { ok: false };
     const [cRes, bRes, catRes, rRes, tRes, pRes] = await Promise.all([
@@ -141,8 +141,6 @@ export function useRewards() {
   useEffect(() => { loadAll(); }, [loadAll]);
 
   const myBalance = balances.find((b) => b.user_id === me?.user_id);
-  const pendingTxns = transactions.filter((tx) => tx.status === 'pending');
-  const pendingCount = isChild ? 0 : pendingTxns.length;
 
   function showError(detail) {
     toastError(errorText(detail, t(messages, 'toast.error'), messages));
@@ -182,28 +180,38 @@ export function useRewards() {
     );
   }
 
-  // Waits for the undo window; the list open then drops the row, or reads the
-  // balance again, as a deleted praise takes its stars back.
-  function removeLater(type, row, name, request) {
+  // Waits for the undo window; the list open then drops or updates the row,
+  // or reads the balance again, as a deleted praise takes its stars back.
+  function deferLater(type, id, name, request, extra) {
     defer({
       type,
-      id: row.id,
+      id,
       group: type,
       value: 'deleted',
-      row,
       name,
       message: t(messages, 'module.shopping.item_deleted').replace('{name}', () => name),
       countKey: 'toast.deleted_count',
-      send: async (...options) => (demoMode ? { ok: true } : request(row.id, ...options)),
+      send: async (...options) => (demoMode ? { ok: true } : request(id, ...options)),
+      ...extra,
     });
   }
   const shownPraise = useWithoutDeleted('praise', praise, ({ row }) => {
     setPraise((prev) => prev.filter((entry) => entry.id !== row.id));
-    if (!demoMode) loadAll();
+    if (!demoMode) loadAll(true);
     else if (row.amount > 0) adjustBalance(row.to_user_id, -row.amount);
   });
   const shownRules = useWithoutDeleted('praise_preset', rules, ({ id }) => setRules((prev) => prev.filter((rule) => rule.id !== id)));
-  const deletePraise = (item) => removeLater('praise', item, item.message, api.apiDeletePraise);
+  useEffect(() => onResult((entry, ok) => {
+    if (entry.type !== 'reward_txn') return;
+    if (ok) setTransactions((prev) => prev.map((tx) => tx.id === entry.id ? { ...tx, status: entry.value } : tx));
+    else if (!demoMode) return loadAll(true);
+  }), [onResult, loadAll, demoMode]);
+  const shownTransactions = transactions.map((tx) => (
+    pendingFor('reward_txn', tx) ? { ...tx, status: 'rejected' } : tx
+  ));
+  const pendingTxns = shownTransactions.filter((tx) => tx.status === 'pending');
+  const pendingCount = isChild ? 0 : pendingTxns.length;
+  const deletePraise = (item) => deferLater('praise', item.id, item.message, api.apiDeletePraise, { row: item });
 
   function setGoal(rewardId) {
     return run(() => api.apiSetRewardGoal(fid, rewardId), rewardId ? 'module.rewards.toast.goal_set' : null, () => {
@@ -249,8 +257,14 @@ export function useRewards() {
   }
 
   function rejectTxn(id) {
-    return run(() => api.apiRejectTransaction(id), 'module.rewards.toast.rejected', () => {
-      setTransactions((prev) => prev.map((item) => (item.id === id ? { ...item, status: 'rejected' } : item)));
+    const txn = transactions.find((item) => item.id === id);
+    const label = (txn?.kind === 'earn' && txn?.source_task_title) || txn?.note;
+    const name = label || t(messages, txn?.kind === 'earn' ? 'module.rewards.txn_earn' : 'module.rewards.txn_redeem');
+    const rejected = t(messages, 'module.rewards.txn_rejected');
+    deferLater('reward_txn', id, name, api.apiRejectTransaction, {
+      value: 'rejected',
+      message: label ? `${label}: ${rejected}` : rejected,
+      countKey: 'module.rewards.toast.rejected',
     });
   }
 
@@ -266,7 +280,7 @@ export function useRewards() {
     });
   }
 
-  const deleteRule = (rule) => removeLater('praise_preset', rule, rule.name, api.apiDeleteEarningRule);
+  const deleteRule = (rule) => deferLater('praise_preset', rule.id, rule.name, api.apiDeleteEarningRule);
 
   function saveReward(reward, fields) {
     if (reward) {
@@ -290,7 +304,7 @@ export function useRewards() {
   }
 
   return {
-    currency, balances, catalog, rules: shownRules, transactions, praise: shownPraise, loading,
+    currency, balances, catalog, rules: shownRules, transactions: shownTransactions, praise: shownPraise, loading,
     myBalance, pendingTxns, pendingCount,
     sendPraise, deletePraise, setGoal, giveToGoal, achieveGoal,
     redeem, confirmTxn, rejectTxn, fulfillTxn,

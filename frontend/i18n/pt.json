@@ -1439,7 +1439,7 @@
   "module.rewards.toast.earned": "Tokens concedidos!",
   "module.rewards.toast.redeemed": "Recompensa resgatada!",
   "module.rewards.toast.confirmed": "Confirmado",
-  "module.rewards.toast.rejected": "Rejeitado",
+  "module.rewards.toast.rejected": "Rejeitado ({count})",
   "module.rewards.tasks_with_reward": "Tarefas com recompensas",
   "module.rewards.history_link": "Mostrar histórico",
   "module.rewards.earn_quick": "Prêmio rápido",

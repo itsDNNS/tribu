@@ -1439,7 +1439,7 @@
   "module.rewards.toast.earned": "Poletter tilldelas!",
   "module.rewards.toast.redeemed": "Belöning inlöst!",
   "module.rewards.toast.confirmed": "Bekräftad",
-  "module.rewards.toast.rejected": "Avvisad",
+  "module.rewards.toast.rejected": "Avvisad ({count})",
   "module.rewards.tasks_with_reward": "Uppgifter med belöningar",
   "module.rewards.history_link": "Visa historik",
   "module.rewards.earn_quick": "Snabb utmärkelse",

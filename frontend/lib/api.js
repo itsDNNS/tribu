@@ -858,7 +858,7 @@ export function apiGetRewardTransactions(familyId, userId, limit = 50, offset = 
 export function apiEarnTokens(payload) { return post('/rewards/transactions/earn', payload); }
 export function apiRedeemReward(payload) { return post('/rewards/transactions/redeem', payload); }
 export function apiConfirmTransaction(id) { return patch(`/rewards/transactions/${id}/confirm`, {}); }
-export function apiRejectTransaction(id) { return patch(`/rewards/transactions/${id}/reject`, {}); }
+export function apiRejectTransaction(id, options) { return patch(`/rewards/transactions/${id}/reject`, {}, options); }
 export function apiGetRewardBalances(familyId) { return request(`/rewards/balances?family_id=${familyId}`); }
 export function apiUpdateRewardCurrency(id, payload) { return patch(`/rewards/currency/${id}`, payload); }
 export function apiUpdateReward(id, payload) { return patch(`/rewards/catalog/${id}`, payload); }

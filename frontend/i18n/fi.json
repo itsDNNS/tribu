@@ -1437,7 +1437,7 @@
   "module.rewards.toast.earned": "Tokeneja myönnetty!",
   "module.rewards.toast.redeemed": "Palkinto lunastettu!",
   "module.rewards.toast.confirmed": "Vahvistettu",
-  "module.rewards.toast.rejected": "Hylätty",
+  "module.rewards.toast.rejected": "Hylätty ({count})",
   "module.rewards.tasks_with_reward": "Tehtävät palkitsevina",
   "module.rewards.history_link": "Näytä historia",
   "module.rewards.earn_quick": "Nopea palkinto",

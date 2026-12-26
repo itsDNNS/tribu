@@ -1437,7 +1437,7 @@
   "module.rewards.toast.earned": "Autasustatud märgid!",
   "module.rewards.toast.redeemed": "Preemia lunastatud!",
   "module.rewards.toast.confirmed": "Kinnitatud",
-  "module.rewards.toast.rejected": "Tagasi lükatud",
+  "module.rewards.toast.rejected": "Tagasi lükatud ({count})",
   "module.rewards.tasks_with_reward": "Tasudega ülesanded",
   "module.rewards.history_link": "Näita ajalugu",
   "module.rewards.earn_quick": "Kiire auhind",

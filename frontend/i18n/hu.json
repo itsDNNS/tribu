@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Zsetonok átadva!",
   "module.rewards.toast.redeemed": "Jutalom beváltva!",
   "module.rewards.toast.confirmed": "Megerősítve",
-  "module.rewards.toast.rejected": "Elutasítva",
+  "module.rewards.toast.rejected": "Elutasítva ({count})",
   "module.rewards.tasks_with_reward": "Feladatok jutalommal",
   "module.rewards.history_link": "Előzmények megjelenítése",
   "module.rewards.earn_quick": "Gyors díj",

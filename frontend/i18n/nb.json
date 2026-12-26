@@ -1439,7 +1439,7 @@
   "module.rewards.toast.earned": "Poletter tildelt!",
   "module.rewards.toast.redeemed": "Belønning innløst!",
   "module.rewards.toast.confirmed": "Bekreftet",
-  "module.rewards.toast.rejected": "Avvist",
+  "module.rewards.toast.rejected": "Avvist ({count})",
   "module.rewards.tasks_with_reward": "Oppgaver med belønning",
   "module.rewards.history_link": "Vis historikk",
   "module.rewards.earn_quick": "Rask tildeling",

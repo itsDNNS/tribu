@@ -1435,7 +1435,7 @@
   "module.rewards.toast.earned": "Piešķirti žetoni!",
   "module.rewards.toast.redeemed": "Atlīdzība ir izpirkta!",
   "module.rewards.toast.confirmed": "Apstiprināts",
-  "module.rewards.toast.rejected": "Noraidīts",
+  "module.rewards.toast.rejected": "Noraidīts ({count})",
   "module.rewards.tasks_with_reward": "Uzdevumi ar atlīdzību",
   "module.rewards.history_link": "Rādīt vēsturi",
   "module.rewards.earn_quick": "Ātrā balva",

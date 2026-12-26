@@ -1435,7 +1435,7 @@
   "module.rewards.toast.earned": "Tokeny przyznane!",
   "module.rewards.toast.redeemed": "Nagroda odebrana!",
   "module.rewards.toast.confirmed": "Potwierdzono",
-  "module.rewards.toast.rejected": "Odrzucono",
+  "module.rewards.toast.rejected": "Odrzucono ({count})",
   "module.rewards.tasks_with_reward": "Zadania z nagrodami",
   "module.rewards.history_link": "Pokaż historię",
   "module.rewards.earn_quick": "Szybkie przyznanie",

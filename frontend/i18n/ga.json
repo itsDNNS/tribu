@@ -1434,7 +1434,7 @@
   "module.rewards.toast.earned": "Comharthaí bronnta!",
   "module.rewards.toast.redeemed": "Duais fuascailte!",
   "module.rewards.toast.confirmed": "Deimhnithe",
-  "module.rewards.toast.rejected": "Diúltaithe",
+  "module.rewards.toast.rejected": "Diúltaithe ({count})",
   "module.rewards.tasks_with_reward": "Tascanna le luach saothair",
   "module.rewards.history_link": "Taispeáin stair",
   "module.rewards.earn_quick": "Gradam tapa",
