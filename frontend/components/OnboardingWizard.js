@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Users, CalendarDays, ShoppingCart, CheckSquare, Bell, CheckCircle, Camera } from 'lucide-react';
-import LanguagePicker from './LanguagePicker';
+import { CalendarDays, ShoppingCart, CheckSquare, Bell, CheckCircle, Camera } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { COLOR_PALETTE, colorName } from '../lib/member-colors';
@@ -125,17 +124,7 @@ export default function OnboardingWizard() {
   };
 
   return (
-    <div className="auth-page">
-      <LanguagePicker />
-      <div className="auth-container">
-        <div className="auth-brand">
-          <div className="auth-logo">
-            <Users size={32} color="white" aria-hidden="true" />
-          </div>
-          <h1>Tribu</h1>
-        </div>
-
-        <div ref={cardRef} className="auth-card glass glow-purple">
+    <div ref={cardRef} className="auth-card glass">
           <div
             className="setup-steps"
             role="progressbar"
@@ -335,8 +324,6 @@ export default function OnboardingWizard() {
             </div>
           )}
           {failed && <p role="alert" style={{ color: 'var(--danger)' }}>{t(messages, 'toast.error')}</p>}
-        </div>
-      </div>
     </div>
   );
 }

@@ -21,8 +21,6 @@ import SubNav from './shell/SubNav';
 import { prefetchViewsWhenIdle, views } from './shell/views';
 import ListPlaceholder from './ListPlaceholder';
 import NotificationCenter from './NotificationCenter';
-import ForcePasswordChange from './ForcePasswordChange';
-import OnboardingWizard from './OnboardingWizard';
 
 // While the family loads: the shape of Today, its header, bar and first list.
 function TodaySkeleton({ messages }) {
@@ -41,7 +39,7 @@ function TodaySkeleton({ messages }) {
 }
 
 export default function AppShell() {
-  const { activeView, setActiveView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, lang, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
+  const { activeView, setActiveView, restoreView, isMobile, isAdmin, isChild, messages, me, familyId, families, switchFamily, pendingEventLink, setPendingEventLink, lang, demoMode, loading, navOrder, hiddenAreas = NO_HIDDEN_AREAS } = useApp();
   const { error: toastError } = useToast();
   const tasks = useCurrentTasks();
   const shoppingLists = useCurrentShoppingLists();
@@ -132,7 +130,9 @@ export default function AppShell() {
     });
     return ()=>cancelAnimationFrame(frame);
   },[activeView,createRequest]);
-  const ActiveComponent = views[activeView] || views.dashboard;
+  const adminBlocked = NAV_ITEM_META[activeView]?.adminOnly && !isAdmin;
+  const renderedView = hiddenAreas.includes(activeView) || adminBlocked ? 'dashboard' : activeView;
+  const ActiveComponent = views[renderedView] || views.dashboard;
   useEffect(() => (loading ? undefined : prefetchViewsWhenIdle()), [loading]);
   // Opens a create form in its area, as the "+" sheet does.
   const openCreateForm = (kind) => {
@@ -157,10 +157,11 @@ export default function AppShell() {
     return registry;
   }, [messages, totalUnchecked, openTaskCount, isAdmin, isChild, demoMode, hiddenAreas]);
 
-  // A hidden area (a bookmark, another device) opens Today instead.
+  // A hidden or admin-only area (a bookmark, another device) opens Today instead,
+  // in the same history entry, so Back does not return to it.
   useEffect(() => {
-    if (hiddenAreas.includes(activeView)) setActiveView('dashboard');
-  }, [hiddenAreas, activeView, setActiveView]);
+    if (!loading && families?.length && renderedView !== activeView) restoreView(renderedView);
+  }, [renderedView, activeView, loading, families, restoreView]);
 
   const accountItems = useMemo(
     () => ACCOUNT_NAV_KEYS.map((key) => itemRegistry[key]).filter(Boolean),
@@ -209,19 +210,19 @@ export default function AppShell() {
   }
 
   // Pages opened from another page count as that page.
-  const navKey = navKeyOf(activeView);
+  const navKey = navKeyOf(renderedView);
   const activeGroup = navGroups.find((group) => group.items.some((item) => item.key === navKey)) || null;
   const now = useCurrentMinute();
   const greetingKey = `module.dashboard.greeting_${now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening'}`;
   const firstName = me?.display_name?.split(' ')[0] || '';
   // Children are greeted as on their Today (Tribu 2.0, F5); for everyone else
   // Today's title is the date, below the greeting.
-  const showsDate = activeView === 'dashboard' && !(isChild && firstName);
-  const headerTitle = activeView === 'dashboard'
+  const showsDate = renderedView === 'dashboard' && !(isChild && firstName);
+  const headerTitle = renderedView === 'dashboard'
     ? showsDate
       ? now.toLocaleDateString(localeForLang(lang), { weekday: 'short', day: 'numeric', month: 'long' })
       : t(messages, 'module.kids.hello').replace('{name}', firstName)
-    : activeGroup?.label || itemRegistry[activeView === 'admin' ? 'settings' : activeView]?.label || '';
+    : activeGroup?.label || itemRegistry[renderedView === 'admin' ? 'settings' : renderedView]?.label || '';
   const sidebarClass = `sidebar${collapsed && !isMobile ? ' collapsed' : ''}`;
 
   return (
@@ -278,7 +279,7 @@ export default function AppShell() {
       </aside>
 
       {/* Main */}
-      <main id="main-content" className="main-content" style={isMobile ? { marginLeft: 0, width: '100%' } : collapsed ? { marginLeft: 70, width: 'calc(100% - 70px)' } : undefined}>
+      <main id="main-content" className="main-content">
         {!loading && (
           <AppHeader
             title={headerTitle}
@@ -294,7 +295,7 @@ export default function AppShell() {
         {isMobile && !loading && <SubNav group={activeGroup} items={activeGroup?.items || []} activeView={navKey} navigate={navigate} />}
 
         <div className="view-enter">
-          {loading ? <TodaySkeleton messages={messages} /> : me?.must_change_password ? <ForcePasswordChange /> : !me?.has_completed_onboarding ? <OnboardingWizard /> : (
+          {loading ? <TodaySkeleton messages={messages} /> : (
             <ActiveComponent
               onOpenCapture={() => setMobileSheet('new')}
               onCreateForm={openCreateForm}

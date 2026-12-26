@@ -243,7 +243,7 @@ function payloadFromForm(form, familyId) {
 }
 
 export default function SchoolTimetablesView() {
-  const { familyId, members = [], messages, demoMode } = useApp();
+  const { familyId, members = [], messages, demoMode, isChild } = useApp();
   const [timetables, setTimetables] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [form, setForm] = useState(() => emptyForm(familyId));
@@ -469,7 +469,7 @@ export default function SchoolTimetablesView() {
     <div className="view school-timetables-view">
       <header className="list-header">
         <h1>{t(messages, 'module.school_timetables.name')}</h1>
-        {!showEmptyState && !editing && (
+        {!isChild && !showEmptyState && !editing && (
           <div className="school-header-actions">
             {current && (
               <button type="button" className="school-edit-button" onClick={startEdit}>
@@ -487,14 +487,18 @@ export default function SchoolTimetablesView() {
         <div className="school-empty-rich">
           <div className="school-empty-icon-wrap" aria-hidden="true"><GraduationCap size={36} /></div>
           <h2 className="school-empty-title">{t(messages, 'module.school_timetables.empty')}</h2>
-          <p className="school-empty-body">
-            {msg('module.school_timetables.empty_body')}
-          </p>
-          <button type="button" className="btn-primary school-empty-cta" onClick={startNew}>
-            <Sparkles size={16} aria-hidden="true" /> {msg('module.school_timetables.empty_cta')}
-          </button>
+          {!isChild && (
+            <>
+              <p className="school-empty-body">
+                {msg('module.school_timetables.empty_body')}
+              </p>
+              <button type="button" className="btn-primary school-empty-cta" onClick={startNew}>
+                <Sparkles size={16} aria-hidden="true" /> {msg('module.school_timetables.empty_cta')}
+              </button>
+            </>
+          )}
         </div>
-      ) : !editing ? (
+      ) : isChild || !editing ? (
         <>
           {timetables.length > 1 && (
             <div className="person-filter school-plan-picker" role="group" aria-label={msg('module.school_timetables.list_label')}>

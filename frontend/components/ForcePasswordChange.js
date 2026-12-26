@@ -51,8 +51,7 @@ export default function ForcePasswordChange() {
   const describedBy = (field, hintId) => [hintId, invalidField === field && 'force-password-error'].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-      <div className="glass" style={{ padding: 'var(--space-lg)', maxWidth: 420, width: '100%' }}>
+    <div className="auth-card glass">
         <h2 style={{ marginBottom: 'var(--space-sm)', fontSize: '1.2rem' }}>{t(messages, 'force_change_password_title')}</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: 'var(--space-md)' }}>
           {t(messages, 'force_change_password_desc')}
@@ -92,7 +91,6 @@ export default function ForcePasswordChange() {
             {t(messages, 'change_password')}
           </button>
         </form>
-      </div>
     </div>
   );
 }

@@ -86,30 +86,10 @@ test.describe('Bootstrap', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /Tester/ })).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#main-content')).toBeVisible();
+    await expect(page.locator('.mesh-bg, .grain')).toHaveCount(0);
     await expect(page.getByText('Einkauf').first()).toBeAttached();
 
     expect(await page.evaluate(() => window.__englishShown)).toBe(false);
     expect(meRequests).toHaveLength(1);
-  });
-
-  test('keeps the background still for reduced motion and hides it behind the app', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.route(/\/api\//, (route) => {
-      const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
-      if (path === '/auth/me') return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
-      return json(route, { needs_setup: false });
-    });
-    await page.goto('/');
-    await page.locator('.auth-tab[aria-pressed="true"]').waitFor({ timeout: 10000 });
-    const drift = () => page.locator('.mesh-bg').evaluate((el) => getComputedStyle(el, '::before').animationName);
-    expect(await drift()).toBe('none');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    expect(await drift()).toBe('meshDrift1');
-
-    await page.unroute(/\/api\//);
-    await mockSignedInApi(page);
-    await page.reload();
-    await expect(page.locator('.app-shell')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('.mesh-bg')).toBeHidden();
   });
 });

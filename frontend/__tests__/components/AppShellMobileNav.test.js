@@ -430,14 +430,15 @@ describe('AppShell mobile bottom navigation', () => {
     expect(within(mainNav).getByRole('button', { name: 'Shopping 2' })).toBeInTheDocument();
   });
 
-  it('leaves hidden areas out of the navigation and opens Today instead', () => {
-    const setActiveView = jest.fn();
-    mockAppState = baseState({ isMobile: false, hiddenAreas: ['recipes', 'gifts'], activeView: 'recipes', setActiveView });
+  it.each(['recipes', 'admin'])('opens Today instead of a hidden or restricted %s view', (activeView) => {
+    const restoreView = jest.fn();
+    mockAppState = baseState({ isMobile: false, hiddenAreas: ['recipes', 'gifts'], isAdmin: false, isChild: true, activeView, restoreView });
     render(<AppShell />, { wrapper: UndoProvider });
     const mainNav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(mainNav).not.toHaveTextContent('Recipes');
+    expect(screen.queryByText('Admin view')).not.toBeInTheDocument();
     expect(mainNav).toHaveTextContent('Calendar');
-    expect(setActiveView).toHaveBeenCalledWith('dashboard');
+    expect(restoreView).toHaveBeenCalledWith('dashboard');
   });
 
   it('offers no meal form in "+" when meal plans are hidden', () => {

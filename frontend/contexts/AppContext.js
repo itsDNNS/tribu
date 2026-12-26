@@ -595,12 +595,11 @@ export function AppProvider({ children }) {
         // The startup check already loaded the account; a fresh sign-in has not.
         let account = me;
         if (!account) {
-          const { ok: meOk, data: meData } = await api.apiGetMe();
-          if (meOk) {
-            account = meData;
-            setMe(meData);
-            if (meData.profile_image) setProfileImage(meData.profile_image);
-          }
+          const { ok, data } = await api.apiGetMe().catch(() => ({ ok: false }));
+          if (!ok || !data) return;
+          account = data;
+          setMe(data);
+          if (data.profile_image) setProfileImage(data.profile_image);
         }
         // Required two-step sign-in comes first; the backend refuses everything else until then.
         if (account?.mfa_setup_required) return;
@@ -708,7 +707,7 @@ export function AppProvider({ children }) {
 
   const value = {
     // Auth
-    loggedIn, setLoggedIn,
+    loggedIn, setLoggedIn: (value) => { if (value !== loggedIn) setLoading(value); setLoggedIn(value); },
     me, setMe,
     profileImage, setProfileImage,
     needsSetup, setNeedsSetup,
