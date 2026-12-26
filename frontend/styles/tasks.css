@@ -5,6 +5,7 @@
   width: min(100%, 760px);
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -76,7 +77,7 @@
   inset: -1px;
   width: calc(100% + 2px);
   opacity: 0;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   cursor: pointer;
 }
 .person-filter-picker:focus-within { outline: 2px solid var(--color-accent-fill); outline-offset: 2px; }
@@ -90,7 +91,7 @@
 .tasks-filters .person-filter { max-width: 100%; min-width: 0; }
 .tasks-priority-chip svg { color: var(--color-danger); }
 
-.task-group { display: grid; gap: var(--space-2); }
+.task-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .task-group-head {
   display: flex;
   align-items: center;
@@ -115,8 +116,8 @@ button.task-group-head { min-height: 44px; cursor: pointer; }
   min-height: 30px;
   gap: 6px;
   color: var(--color-text);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;

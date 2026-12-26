@@ -51,7 +51,7 @@
   padding: 7px 5px;
   text-align: center;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   font-weight: 650;
   line-height: 1.4;
 }
@@ -83,7 +83,7 @@ button.ui-date-label:hover {
   padding: 9px 15px;
   border-radius: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 550;
 }
 .ui-segments button.active {
@@ -104,12 +104,12 @@ button.ui-date-label:hover {
   align-items: center;
   justify-content: center;
   min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
+  min-height: 18px;
+  padding: 2px 4px;
   border-radius: 9px;
   background: var(--color-accent-fill);
   color: var(--text-on-primary);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -126,7 +126,7 @@ button.ui-date-label:hover {
 }
 .ui-sheet-copy {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-label-size);
   line-height: 1.65;
   margin: 0 0 18px;
 }
@@ -177,7 +177,7 @@ button.ui-date-label:hover {
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text);
 }
 .ui-family-filter.active {
@@ -210,7 +210,7 @@ button.ui-date-label:hover {
 }
 .ui-weekday {
   padding: 14px 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-align: center;
   color: var(--muted);
@@ -259,10 +259,10 @@ button.ui-date-label:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: min(100%, 2rem);
+  aspect-ratio: 1;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .ui-day-cell.today .ui-day-number {
@@ -276,7 +276,7 @@ button.ui-date-label:hover {
 .ui-day-cell .calendar-event {
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 0.6875rem;
   min-height: 26px;
   line-height: 1.45;
 }
@@ -293,7 +293,7 @@ button.ui-date-label:hover {
   gap: 10px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   border-top: 1px solid var(--line);
 }
@@ -312,7 +312,7 @@ button.ui-date-label:hover {
   align-items: center;
   gap: 7px;
   min-height: 32px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .ui-planner-legend button.active {
@@ -372,11 +372,11 @@ button.ui-date-label:hover {
 .ui-event-time {
   flex: none;
   display: grid;
-  width: 90px;
+  min-width: 90px;
   padding: 0 var(--space-2) 0 var(--space-3);
   color: var(--color-text);
   font-size: var(--type-body-small-size);
-  line-height: 19px;
+  line-height: 1.35;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -413,7 +413,7 @@ button.ui-date-label:hover {
   gap: 5px;
   color: var(--color-text-muted);
   font-size: var(--type-label-size);
-  line-height: 18px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .ui-event-location svg { flex: none; }
@@ -432,7 +432,7 @@ button.ui-date-label:hover {
   background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
   color: color-mix(in srgb, var(--color-warning) 78%, var(--color-text));
   font-size: var(--type-body-small-size);
-  line-height: 18px;
+  line-height: 1.35;
   font-weight: 700;
 }
 .ui-event-overlap svg { flex: none; }
@@ -454,18 +454,18 @@ button.ui-date-label:hover {
 .ui-agenda-empty strong {
   display: block;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   font-weight: 600;
   margin-bottom: 5px;
 }
 .ui-agenda-empty p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
 }
 .ui-agenda-empty .text-link {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-next-day {
   display: flex;
@@ -475,7 +475,7 @@ button.ui-date-label:hover {
   color: var(--purple-deep);
   width: 100%;
   text-align: left;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-next-day .icon:last-child {
   margin-left: auto;
@@ -504,17 +504,18 @@ button.ui-date-label:hover {
   color: var(--muted);
 }
 .ui-strip-day > span:first-child {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ui-strip-day strong {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 31px;
-  height: 31px;
+  width: min(100%, 1.9375rem);
+  aspect-ratio: 1;
   border-radius: 50%;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--type-body-small-size);
+  line-height: 1;
   font-weight: 600;
 }
 .ui-strip-day.selected {
@@ -552,11 +553,11 @@ button.ui-date-label:hover {
 }
 .ui-week-options p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ui-week-options .ui-segments button {
   padding: 7px 11px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ui-week-grid {
   display: grid;
@@ -578,10 +579,10 @@ button.ui-date-label:hover {
   text-align: left;
   overflow-wrap: anywhere;
   white-space: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-week-grid .week-heading .week-day {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ui-week-grid .week-heading > .icon-button {
   width: 30px;
@@ -600,17 +601,17 @@ button.ui-date-label:hover {
   background: var(--surface);
 }
 .ui-inline-task .task-text {
-  font-size: 13px;
+  font-size: var(--type-label-size);
   line-height: 1.5;
 }
 .ui-inline-task .grow small {
   display: block;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   margin-top: 3px;
 }
 .ui-section-label {
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
@@ -637,20 +638,20 @@ button.ui-date-label:hover {
   text-align: left;
 }
 .ui-meal-slot .grow small {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   display: block;
   margin-bottom: 4px;
 }
 .ui-meal-slot .grow strong {
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   line-height: 1.4;
   color: var(--ink);
   display: block;
   overflow-wrap: anywhere;
 }
 .ui-meal-slot.empty .grow strong {
-  font-size: 13px;
+  font-size: var(--type-label-size);
   color: var(--muted);
   font-weight: 500;
 }
@@ -658,7 +659,7 @@ button.ui-date-label:hover {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   margin: 15px 0 0;
 }
@@ -697,7 +698,7 @@ button.ui-date-label:hover {
   min-height: 40px;
 }
 .ui-planner[data-density='compact'] .ui-date-label {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ui-planner[data-density='compact'] .ui-segments {
   flex: 1;
@@ -729,7 +730,6 @@ button.ui-date-label:hover {
 .ui-planner[data-density='compact'] .ui-weekday {
   border: 0;
   padding: 9px 1px 11px;
-  font-size: 11px;
 }
 .ui-planner[data-density='compact'] .ui-day-cell {
   padding: 0;
@@ -750,9 +750,8 @@ button.ui-date-label:hover {
   border-radius: 11px;
 }
 .ui-planner[data-density='compact'] .ui-day-number {
-  width: 31px;
-  height: 31px;
-  font-size: 14px;
+  width: min(100%, 1.9375rem);
+  font-size: var(--type-body-small-size);
   font-weight: 500;
 }
 .ui-planner[data-density='compact'] .ui-day-cell.today .ui-day-number {
@@ -787,7 +786,7 @@ button.ui-date-label:hover {
 .ui-planner[data-density='compact'] .ui-month-caption {
   margin-top: 7px;
   padding: 11px 5px;
-  font-size: 10px;
+  font-size: 0.625rem;
   gap: 8px;
 }
 .ui-planner[data-density='compact'] .ui-planner-legend {
@@ -892,7 +891,7 @@ button.ui-date-label:hover {
   gap: 3px;
   padding: 3px 1px;
 }
-.tc-page .ui-strip-day > span:first-child { font-size: 12px; line-height: 14px; }
+.tc-page .ui-strip-day > span:first-child { font-size: 0.75rem; line-height: 1.2; }
 .tc-page .ui-strip-dots i { width: 5px; height: 5px; }
 .tc-page .tc-week-scroll {
   overflow: visible;
@@ -921,11 +920,11 @@ button.ui-date-label:hover {
 .ui-meal-content small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   margin-bottom: 5px;
 }
 .ui-meal-content strong {
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   overflow-wrap: anywhere;
 }
 .ui-planner .ui-month-caption {
@@ -958,7 +957,7 @@ button.ui-date-label:hover {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     align-items: center;
-    height: calc(66px + env(safe-area-inset-bottom));
+    min-height: calc(66px + env(safe-area-inset-bottom));
     padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
@@ -971,9 +970,9 @@ button.ui-date-label:hover {
     align-items: center;
     gap: 4px;
     min-width: 0;
-    height: 51px;
+    min-height: 51px;
     border-radius: 12px;
-    font-size: 10px !important;
+    font-size: 0.625rem !important;
     color: var(--muted) !important;
     line-height: 1;
   }
@@ -1003,19 +1002,19 @@ button.ui-date-label:hover {
     padding-right: 0;
   }
   .tc-page.ui-planner .tc-view-header .tc-eyebrow {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 1.5px;
     margin-bottom: 8px;
   }
   .tc-page.ui-planner .tc-view-header h1 {
-    font-size: 27px;
+    font-size: 1.6875rem;
     line-height: 1.2;
     letter-spacing: -0.9px;
     padding-right: 52px;
     margin: 0;
   }
   .tc-page.ui-planner .tc-view-header p {
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.65;
     max-width: none;
     margin: 8px 0 0;
@@ -1079,7 +1078,7 @@ button.ui-date-label:hover {
   }
   .tribu-calendar-dialog
     :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    font-size: 16px;
+    font-size: var(--type-body-size);
   }
   .tribu-calendar-dialog .tc-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1111,7 +1110,7 @@ button.ui-date-label:hover {
 }
 @media (max-width: 360px) {
   .ui-planner .ui-month-caption {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1125,7 +1124,7 @@ button.ui-date-label:hover {
   font-weight: 650;
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   color: var(--tc-ink);
   background: none;
   border: 0;
@@ -1226,7 +1225,7 @@ dialog > .ui-sheet-form {
   }
   .ui-sheet-form
     :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    font-size: 16px;
+    font-size: var(--type-body-size);
     min-width: 0;
     max-width: 100%;
   }
@@ -1259,7 +1258,7 @@ dialog > .ui-sheet-form {
 /* Wide month treatment from the revised planner mockup. */
 .tc-page[data-density='wide'] .tc-weekday {
   padding: 14px 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-align: center;
   text-transform: none;
@@ -1273,15 +1272,13 @@ dialog > .ui-sheet-form {
   border-bottom: 0;
 }
 .tc-page[data-density='wide'] .tc-calendar-event {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 0.6875rem;
   min-height: 26px;
   line-height: 1.45;
 }
 .tc-page[data-density='wide'] .tc-day-number {
-  width: 32px;
-  height: 32px;
+  min-width: 2rem;
+  min-height: 2rem;
   font-weight: 600;
 }
 .tc-page[data-density='wide'] .tc-date-nav {
@@ -1312,7 +1309,7 @@ dialog > .ui-sheet-form {
   border-radius: 24px 24px 0 0;
   background: var(--surface);
   color: var(--ink);
-  font: 14px/1.4 var(--font-ui);
+  font: var(--type-body-small-size)/1.4 var(--font-ui);
   box-shadow: 0 -8px 30px rgba(21, 24, 40, 0.14);
   overflow: hidden;
   transition: transform 0.2s ease;
@@ -1380,7 +1377,7 @@ dialog > .ui-sheet-form {
 }
 .ui-bottom-sheet-head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--type-title-m-size);
   font-weight: 760;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -1401,7 +1398,7 @@ dialog > .ui-sheet-form {
 }
 .ui-more-system {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   gap: 6px;
   margin-top: 16px;
   padding-top: 14px;
@@ -1418,7 +1415,7 @@ dialog > .ui-sheet-form {
   background: var(--surface-2) !important;
   border: 1px solid var(--line) !important;
   color: var(--text) !important;
-  font-size: 13px;
+  font-size: var(--type-label-size);
   font-weight: 550;
   text-align: left;
 }
@@ -1479,7 +1476,7 @@ dialog > .ui-sheet-form {
 }
 .ui-more-account-text strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -1487,7 +1484,7 @@ dialog > .ui-sheet-form {
 }
 .ui-more-account-text small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .ui-more-account-text select {
@@ -1497,16 +1494,13 @@ dialog > .ui-sheet-form {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  font-size: 12px !important;
+  font-size: 0.75rem !important;
   color: var(--purple-deep) !important;
   font-weight: 600;
 }
 @media (max-width: 360px) {
   .ui-bottom-sheet-body {
     padding-inline: 12px;
-  }
-  .ui-more-system {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1521,7 +1515,7 @@ dialog > .ui-sheet-form {
 }
 .ui-new-capture h3 {
   margin: 0 2px 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1536,7 +1530,7 @@ dialog > .ui-sheet-form {
   border-radius: 12px;
   background: var(--surface-3);
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--type-body-size);
   line-height: 1.4;
   resize: none;
 }
@@ -1553,7 +1547,7 @@ dialog > .ui-sheet-form {
 .ui-new-destinations > span {
   grid-column: 1 / -1;
   margin: 0 2px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--muted);
 }
 .ui-new-destinations button {
@@ -1567,7 +1561,7 @@ dialog > .ui-sheet-form {
   border-radius: 100px;
   background: var(--purple-bg) !important;
   color: var(--purple-deep) !important;
-  font-size: 13px;
+  font-size: var(--type-label-size);
   font-weight: 600;
 }
 .ui-new-destinations button:disabled {
@@ -1580,7 +1574,7 @@ dialog > .ui-sheet-form {
   gap: 5px;
   min-height: 20px;
   margin: 8px 2px 0;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--bottom-sheet-green);
 }
 .ui-new-status.error {

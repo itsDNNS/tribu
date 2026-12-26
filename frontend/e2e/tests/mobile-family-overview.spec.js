@@ -61,7 +61,7 @@ test('a row opens wherever it is touched and its other actions stay apart', asyn
   await openDemo(page);
   const today = page.locator('.today-row', { hasText: 'Einkaufen' });
   for (const x of [0.05, 0.6, 0.97]) expect(await hit(today, x)).toContain('today-row-main');
-  expect(await hit(today, 0.29)).toContain('task-row-check');
+  for (const x of [0.1, 0.5, 0.9]) expect(await hit(today.locator('.task-row-check'), x)).toContain('task-row-check');
 
   await show(page, 'calendar');
   const event = page.locator('.ui-event-card').first();

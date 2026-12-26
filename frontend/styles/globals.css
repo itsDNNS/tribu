@@ -271,7 +271,7 @@
    ═══════════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 button { font-family: inherit; color: inherit; }
-html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html { font-size: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body { font-family: var(--font-ui); background: var(--void); color: var(--text-primary); overflow-x: clip; min-height: 100vh; }
 
 /* ═══════════════════════════════════════════
@@ -1379,7 +1379,7 @@ button.contact-row:hover { background: var(--surface-soft); }
 
 /* ─── Settings: Notifications ─── */
 .set-notif-grid { display: grid; gap: var(--space-md); }
-.set-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+.set-checkbox-label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 0.88rem; cursor: pointer; }
 .set-input-time { max-width: 140px; }
 .set-time-row { display: flex; gap: var(--space-sm); align-items: center; }
 .set-separator { color: var(--text-muted); }
@@ -5280,6 +5280,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 /* A tip shown once per device (Tribu 2.0, L7/D7, components/OnceHint). */
 .once-hint {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin: 0 0 var(--space-3);
