@@ -3,7 +3,7 @@ import { t } from '../lib/i18n';
 import { inBody } from './inBody';
 import ModalDialog from './ModalDialog';
 
-export default function ConfirmDialog({ title, message, confirmLabel, confirmDanger, onConfirm, onCancel, messages }) {
+export default function ConfirmDialog({ title, message, confirmLabel, confirmDanger, onConfirm, onCancel, messages, guardInput = false }) {
   const id = useId();
   const confirmBtnRef = useRef(null);
   const cancelBtnRef = useRef(null);
@@ -26,7 +26,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, confirmDan
       aria-describedby={message ? `${id}-desc` : undefined}
       onClose={onCancel}
       busy={loading}
-      guardInput={false}
+      guardInput={guardInput}
       initialFocusRef={confirmDanger ? cancelBtnRef : confirmBtnRef}
     >
       <div id={`${id}-title`} className="cal-dialog-title">{title}</div>

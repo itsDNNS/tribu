@@ -45,6 +45,8 @@ export function draftPayload(draft) {
 
 export default function ContactFormModal({ editing, draft, setDraft, onSubmit, saving, onDelete, onClose, messages, locale }) {
   const firstInputRef = useRef(null);
+  const original = editing && draftFrom(editing);
+  const changed = original && Object.keys(original).some((key) => draft[key] !== original[key]);
   const change = (key) => (event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }));
   const validYear = /^\d{4}$/.test(draft.birthday_year.trim()) ? Number(draft.birthday_year.trim()) : null;
   const maxDay = daysInMonth(draft.birthday_month, validYear);
@@ -57,7 +59,7 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, s
           <X size={18} />
         </button>
       </div>
-      <form onSubmit={onSubmit} className="modal-form ui-sheet-form">
+      <form data-unsaved={changed || undefined} onSubmit={onSubmit} className="modal-form ui-sheet-form">
         <div className="ui-sheet-body">
           <div className="form-field">
             <label htmlFor="contact-name">{t(messages, 'module.contacts.form.name')} *</label>

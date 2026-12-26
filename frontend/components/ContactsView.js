@@ -385,6 +385,7 @@ export default function ContactsView() {
 
       {form?.deleting && (
         <ConfirmDelete
+          guardInput
           name={form.editing.full_name}
           onConfirm={remove}
           onCancel={() => setForm((prev) => ({ ...prev, deleting: false }))}
