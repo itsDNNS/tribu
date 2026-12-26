@@ -758,6 +758,7 @@ dialog:not([open]) { display: none; }
 .adm-backup-last { color: var(--text-secondary); font-size: 0.85rem; }
 .adm-backup-volume { color: var(--text-muted); font-size: 0.8rem; }
 .adm-retention-hint { color: var(--text-muted); font-size: 0.8rem; }
+.admin-subpage-backups .adm-list-item { flex-wrap: wrap; }
 .adm-btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .backup-confidence-panel { display: grid; gap: var(--space-md); }
 .backup-confidence-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }

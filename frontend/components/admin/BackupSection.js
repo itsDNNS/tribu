@@ -255,7 +255,7 @@ export default function BackupSection() {
           {config?.last_backup && (
             <div className="adm-backup-last">
               {t(messages, 'backup_last')}: {parseServerInstant(config.last_backup)?.toLocaleString()}
-              {config.last_backup_status && ` (${config.last_backup_status})`}
+              {config.last_backup_status && ` (${t(messages, `backup_result_${config.last_backup_status}`, config.last_backup_status)})`}
             </div>
           )}
           <div className="adm-backup-volume">
