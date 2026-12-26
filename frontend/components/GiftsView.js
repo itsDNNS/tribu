@@ -9,6 +9,7 @@ import { t, tc } from '../lib/i18n';
 import { getMemberColor } from '../lib/member-colors';
 import { buildPeople, canDeleteGift, daysBetween, isoDate, recipientKey, recipientLinks, startOfToday } from '../lib/gifts';
 import ConfirmDialog from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 import GiftDialog, { BudgetDialog } from './gifts/GiftDialog';
 import { GiftCard, OccasionCard, PersonAvatar, occasionLabel, relativeDays } from './gifts/parts';
 import { SectionTitle } from './rewards/parts';
@@ -114,7 +115,7 @@ export default function GiftsView() {
     onBudget: (occasion) => setDialog({ type: 'budget', occasion }),
   };
 
-  const openWishCount = gifts.myWishes.filter((gift) => gift.status !== 'gifted').length;
+  const openWishCount = gifts.missing ? 0 : gifts.myWishes.filter((gift) => gift.status !== 'gifted').length;
   const tabs = [
     ['occasions', t(messages, 'module.gifts.tab_occasions'), 0],
     ['people', t(messages, 'module.gifts.tab_people'), 0],
@@ -161,11 +162,8 @@ export default function GiftsView() {
         ))}
       </div>
 
-      {gifts.loading ? (
-        <section className="rewards-card">
-          <div className="skeleton skeleton-text rewards-widget-skeleton-line" />
-          <div className="skeleton skeleton-text rewards-widget-skeleton-line short" />
-        </section>
+      {gifts.missing ? (
+        <ListPlaceholder failed={gifts.failed} onRetry={gifts.reload} messages={messages} />
       ) : (
         <>
           {tab === 'occasions' && <Occasions occasions={gifts.occasions} ctx={ctx} />}

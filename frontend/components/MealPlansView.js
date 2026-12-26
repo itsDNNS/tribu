@@ -18,6 +18,7 @@ import { formatDayMonth, formatWeekRange, localeForLang } from '../lib/dates';
 import { apiListMealPlans, apiListRecipes } from '../lib/api';
 import { t, tc } from '../lib/i18n';
 import ConfirmDialog from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 import MealPlanDialog from './MealPlanDialog';
 import BottomSheet from './responsive/BottomSheet';
 import { SuggestIngredients } from './responsive/SuggestSheet';
@@ -516,13 +517,9 @@ export default function MealPlansView(props) {
         </button>
       </div>
 
-      {hook.loading && (
-        <p className="meal-loading">
-          {t(messages, 'module.meal_plans.loading')}
-        </p>
-      )}
-
-      {compact ? (
+      {hook.missing ? (
+        <ListPlaceholder failed={hook.failed} onRetry={() => hook.reload()} messages={messages} />
+      ) : compact ? (
         <ol
           className="meal-week-list"
           aria-label={t(messages, 'module.meal_plans.name')}
@@ -643,7 +640,7 @@ export default function MealPlansView(props) {
       )}
 
       {/* M3: the week's ingredients go to the shopping list with a preview. */}
-      {!demoMode && (isChild || shoppingLists.length > 0) && visibleMeals.length > 0 && (
+      {!hook.missing && !demoMode && (isChild || shoppingLists.length > 0) && visibleMeals.length > 0 && (
         <section
           className="meal-week-shopping"
           aria-label={t(messages, 'module.meal_plans.week_ingredients')}

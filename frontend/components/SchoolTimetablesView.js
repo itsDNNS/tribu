@@ -4,6 +4,7 @@ import MemberAvatar from './MemberAvatar';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
 import { useCurrentMinute } from '../hooks/useCurrentMinute';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { currentPeriodPosition, openingWeekday, schoolToday, subjectPalette } from '../lib/schoolTimetable';
 import {
   apiCreateSchoolTimetable,
@@ -14,6 +15,7 @@ import {
 import { t } from '../lib/i18n';
 import { errorText, showFormError } from '../lib/helpers';
 import { ConfirmDelete } from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 
 const WEEKDAYS = [
   { value: 1, shortKey: 'module.school_timetables.weekday.monday.short', fullKey: 'module.school_timetables.weekday.monday.full' },
@@ -253,6 +255,7 @@ export default function SchoolTimetablesView() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [mobileDay, setMobileDay] = useState(1);
+  const loadStatus = useLoadStatus(!demoMode && familyId ? String(familyId) : null);
   const { success: toastSuccess } = useToast();
 
   const childCandidates = useMemo(
@@ -266,8 +269,9 @@ export default function SchoolTimetablesView() {
 
   async function load() {
     if (!familyId || demoMode) return;
-    const { ok, data } = await apiListSchoolTimetables(familyId);
-    if (ok && Array.isArray(data)) {
+    const finish = loadStatus.begin();
+    const { ok, data } = await apiListSchoolTimetables(familyId).catch(() => ({ ok: false }));
+    if (finish(Boolean(ok && Array.isArray(data)))) {
       setTimetables(data);
       if (!selectedId && !creating && data.length > 0) {
         const stored = storedTimetableId();
@@ -469,7 +473,7 @@ export default function SchoolTimetablesView() {
     <div className="view school-timetables-view">
       <header className="list-header">
         <h1>{t(messages, 'module.school_timetables.name')}</h1>
-        {!isChild && !showEmptyState && !editing && (
+        {!isChild && !showEmptyState && !loadStatus.missing && !editing && (
           <div className="school-header-actions">
             {current && (
               <button type="button" className="school-edit-button" onClick={startEdit}>
@@ -483,7 +487,9 @@ export default function SchoolTimetablesView() {
         )}
       </header>
 
-      {showEmptyState ? (
+      {loadStatus.missing ? (
+        <ListPlaceholder failed={loadStatus.failed} onRetry={load} messages={messages} />
+      ) : showEmptyState ? (
         <div className="school-empty-rich">
           <div className="school-empty-icon-wrap" aria-hidden="true"><GraduationCap size={36} /></div>
           <h2 className="school-empty-title">{t(messages, 'module.school_timetables.empty')}</h2>

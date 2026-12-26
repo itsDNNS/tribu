@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { createEmptyMealForm } from '../lib/meal-plans';
 import { startOfWeek, weekStartIndex } from '../lib/dates';
 import * as api from '../lib/api';
+import { useLoadStatus } from './useLoadStatus';
 import { useFinishDeletions } from './useShopping';
 
 export function formatIsoDate(d) {
@@ -25,10 +26,6 @@ export function weekDays(weekStart) {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
-function mealInRange(meal, start, end) {
-  return meal.plan_date >= formatIsoDate(start) && meal.plan_date <= formatIsoDate(end);
-}
-
 function ingredientNamesFromMeals(items) {
   return Array.from(new Set(
     items.flatMap((meal) => (meal.ingredients || []).map((ingredient) => ingredient.name).filter(Boolean)),
@@ -42,29 +39,28 @@ export function useMealPlans({ initialDate = null } = {}) {
 
   const [anchor, setAnchor] = useState(() => initialDate || new Date());
   const [meals, setMeals] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [ingredientHints, setIngredientHints] = useState([]);
 
   const firstDay = weekStartIndex(weekStartPref);
   const weekStart = useMemo(() => startOfWeek(anchor, firstDay), [anchor, firstDay]);
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
+  const start = formatIsoDate(weekStart);
+  const end = formatIsoDate(weekEnd);
+  const loadStatus = useLoadStatus(!demoMode && familyId ? `${familyId}:${start}:${end}` : null);
 
   const load = useCallback(async (fid = familyId) => {
     if (demoMode) {
-      setMeals(demoMeals.filter((meal) => mealInRange(meal, weekStart, weekEnd)));
+      setMeals(demoMeals.filter((meal) => meal.plan_date >= start && meal.plan_date <= end));
       return;
     }
     if (!fid) {
       setMeals([]);
       return;
     }
-    setLoading(true);
-    const start = formatIsoDate(weekStart);
-    const end = formatIsoDate(weekEnd);
-    const { ok, data } = await api.apiListMealPlans(fid, start, end);
-    if (ok && Array.isArray(data)) setMeals(data);
-    setLoading(false);
-  }, [familyId, demoMode, demoMeals, weekStart, weekEnd]);
+    const finish = loadStatus.begin();
+    const { ok, data } = await api.apiListMealPlans(fid, start, end).catch(() => ({ ok: false }));
+    if (finish(ok && Array.isArray(data))) setMeals(data);
+  }, [familyId, demoMode, demoMeals, start, end, loadStatus.begin]);
 
   useEffect(() => {
     load();
@@ -269,7 +265,9 @@ export function useMealPlans({ initialDate = null } = {}) {
   return {
     weekStart,
     weekEnd,
-    loading,
+    loading: loadStatus.loading,
+    failed: loadStatus.failed,
+    missing: loadStatus.missing,
     meals,
     ingredientHints,
     goPrevWeek,

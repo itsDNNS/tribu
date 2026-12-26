@@ -115,9 +115,10 @@ describe('AppProvider bootstrap', () => {
     api.apiGetShoppingLists.mockReturnValue(new Promise((resolve) => { answerLists = resolve; }));
     api.apiGetTasks.mockResolvedValue({ ok: false, status: 500, data: null });
     api.apiGetQuickCaptureInbox.mockRejectedValue(new TypeError('Failed to fetch'));
+    api.apiGetContacts.mockResolvedValue({ ok: false, status: 500 });
     render(<AppProvider><LoadProbe /></AppProvider>);
     const probe = await screen.findByRole('button', { name: /"tasks":"failed"/ });
-    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed' }));
+    await waitFor(() => expect(JSON.parse(probe.textContent)).toEqual({ notifications: 'loading', members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'loading', quickCaptureInbox: 'failed', contacts: 'failed', activity: 'ready' }));
 
     await act(async () => { answerLists({ ok: true, data: [] }); });
     let answerTasks;
@@ -522,14 +523,14 @@ describe('AppProvider bootstrap', () => {
     await waitFor(() => expect(data()).toMatchObject({
       tasks: [{ id: 1 }], shoppingLists: [{ id: 2 }], contacts: [{ id: 3 }], activity: [{ id: 4 }], quickCaptureInbox: [{ id: 5 }], summary: { upcoming_birthdays: [{ person_name: 'Grandpa' }] },
     }));
-    expect(state()).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'ready', shoppingLists: 'ready', quickCaptureInbox: 'ready', quickCaptureTotal: 73 });
+    expect(state()).toEqual({ notifications: 'loading', members: 'ready', birthdays: 'ready', tasks: 'ready', shoppingLists: 'ready', contacts: 'ready', activity: 'ready', quickCaptureInbox: 'ready', quickCaptureTotal: 73 });
 
     for (const request of [...lists, api.apiGetDashboard]) request.mockResolvedValue({ ok: false, status: 500, data: null });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Switch family' })); });
     expect(data()).toMatchObject({
       tasks: [], shoppingLists: [], contacts: [], activity: [], quickCaptureInbox: [], summary: { upcoming_birthdays: [] },
     });
-    expect(state()).toEqual({ members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'failed', quickCaptureInbox: 'failed', quickCaptureTotal: 0 });
+    expect(state()).toEqual({ notifications: 'loading', members: 'ready', birthdays: 'ready', tasks: 'failed', shoppingLists: 'failed', contacts: 'failed', activity: 'failed', quickCaptureInbox: 'failed', quickCaptureTotal: 0 });
   });
 
   test('keeps the newest answer for a list, also after a request for the last family', async () => {

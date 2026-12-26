@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import WeeklyPlanView, { buildWeeklyPlanSections, getWeekRange } from '../../components/WeeklyPlanView';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../../lib/api';
+import { buildDemoData } from '../../lib/demo-data';
 import { peekHandoff } from '../../lib/viewHandoff';
 import { ActionProviders } from '../test-utils';
 
@@ -20,7 +21,7 @@ jest.mock('../../lib/i18n', () => ({
 
 jest.mock('../../lib/api', () => ({
   apiGetEvents: jest.fn().mockResolvedValue({ data: [] }),
-  apiListMealPlans: jest.fn().mockResolvedValue({ data: { items: [] } }),
+  apiListMealPlans: jest.fn().mockResolvedValue({ data: [] }),
   apiListRecipes: jest.fn().mockResolvedValue({ data: [] }),
 }));
 
@@ -147,7 +148,7 @@ describe('Week at a glance', () => {
       shoppingLists: [{ id: 4, name: 'Groceries', item_count: 3, checked_count: 1 }],
     });
 
-    const { container } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[{ id: 5, meal_name: 'Pasta', plan_date: '2026-05-08', slot: 'evening' }]} />);
+    const { container, unmount } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialEvents={mockAppState.events} initialMeals={[{ id: 5, meal_name: 'Pasta', plan_date: '2026-05-08', slot: 'evening' }]} />);
 
     expect(screen.getByRole('heading', { name: 'Weekly plan', level: 1 })).toBeVisible();
     const friday = day(/Friday, May 8/);
@@ -168,6 +169,22 @@ describe('Week at a glance', () => {
     expect(within(printed).getByRole('region', { name: 'Events' })).toHaveTextContent('Football');
     expect(container.querySelector('.week-board')).toHaveClass('no-print');
     expect(screen.queryByRole('link', { name: /share/i })).not.toBeInTheDocument();
+
+    unmount();
+    jest.clearAllMocks();
+    const demo = buildDemoData('de');
+    mockAppState = baseApp({ messages: glanceMessages, demoMode: true, lang: 'de', events: demo.events, mealPlans: demo.mealPlans, tasks: demo.tasks, birthdays: demo.birthdays, shoppingLists: demo.shoppingLists, members: demo.members });
+    renderPlan(<WeeklyPlanView />);
+    expect(board().getByText(demo.events[0].title)).toBeVisible();
+    expect(board().getByText(demo.mealPlans[0].meal_name)).toBeVisible();
+    expect(apiGetEvents).not.toHaveBeenCalled();
+    expect(apiListMealPlans).not.toHaveBeenCalled();
+    expect(apiListRecipes).not.toHaveBeenCalled();
+    for (let i = 0; i < 5; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    expect(screen.getByRole('button', { name: /Events\s*0/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Meals\s*0/ })).toBeVisible();
+    expect(apiGetEvents).not.toHaveBeenCalled();
+    expect(apiListMealPlans).not.toHaveBeenCalled();
   });
 
   it('filters by person and kind with chips', () => {
@@ -209,10 +226,14 @@ describe('Week at a glance', () => {
     apiGetEvents.mockResolvedValueOnce({ data: [{ id: 9, title: 'Recurring training', starts_at: '2026-05-08T17:00:00' }] });
     mockAppState = baseApp({ messages: glanceMessages, events: [{ id: 1, title: 'Cached later event', starts_at: '2026-06-08T17:00:00' }] });
 
-    renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialMeals={[]} />);
+    const { rerender } = renderPlan(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialMeals={[]} />);
 
     await waitFor(() => expect(apiGetEvents).toHaveBeenCalledWith(7, new Date(2026,4,4).toISOString(), new Date(2026,4,11).toISOString()));
     expect(await board().findByText('Recurring training')).toBeVisible();
+    // The general event list arriving late keeps the loaded week.
+    mockAppState = { ...mockAppState, events: [...mockAppState.events] };
+    rerender(<WeeklyPlanView initialDate={new Date('2026-05-06T12:00:00')} initialMeals={[]} />);
+    expect(board().getByText('Recurring training')).toBeVisible();
     expect(screen.queryByText('Cached later event')).not.toBeInTheDocument();
   });
 
@@ -221,13 +242,11 @@ describe('Week at a glance', () => {
     ['de', 'sunday', '2026-12-13', '2026-12-19', ['Sunday roast', 'Leo'], ['Pumpkin soup', 'Mia']],
   ])('uses %s/%s weekStart for API range, Sunday edges, and updates on change', async (lang, weekStart, startIso, endIso, seen, hidden) => {
     apiListMealPlans.mockResolvedValueOnce({
-      data: {
-        items: [
-          { id: 1, meal_name: 'Sunday roast', plan_date: '2026-12-13', slot: 'noon' },
-          { id: 2, meal_name: 'Pancakes', plan_date: '2026-12-16', slot: 'noon' },
-          { id: 3, meal_name: 'Pumpkin soup', plan_date: '2026-12-20', slot: 'evening' },
-        ],
-      },
+      data: [
+        { id: 1, meal_name: 'Sunday roast', plan_date: '2026-12-13', slot: 'noon' },
+        { id: 2, meal_name: 'Pancakes', plan_date: '2026-12-16', slot: 'noon' },
+        { id: 3, meal_name: 'Pumpkin soup', plan_date: '2026-12-20', slot: 'evening' },
+      ],
     });
     mockAppState = baseApp({
       lang,

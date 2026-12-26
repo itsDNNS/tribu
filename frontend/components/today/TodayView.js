@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, CalendarDays, Check, ChevronDown, CircleAlert, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useUndo, useWithoutDeleted } from '../../contexts/UndoContext';
@@ -6,6 +6,7 @@ import { useCurrentShoppingLists, useFinishDeletions } from '../../hooks/useShop
 import { useTasks } from '../../hooks/useTasks';
 import { useCurrentMinute } from '../../hooks/useCurrentMinute';
 import { useDayPlan } from '../../hooks/useDayPlan';
+import { useLoadStatus } from '../../hooks/useLoadStatus';
 import { useShoppingListRefresh } from '../../hooks/useShoppingListRefresh';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { apiConvertQuickCapture, apiDismissQuickCapture, apiListMealPlans, apiListSchoolTimetables } from '../../lib/api';
@@ -200,20 +201,23 @@ export default function TodayView({ onOpenCapture } = {}) {
   const [notesOpen, setNotesOpen] = useState(false);
   const [meals, setMeals] = useState({ key: null, items: [] });
   const [school, setSchool] = useState({ key: null, plans: [] });
-  const rangeKey = `${familyId}:${today}`;
+  const mealsKey = !demoMode && !isChild && familyId && !hiddenAreas.includes('meal_plans') ? `${familyId}:${today}` : null;
+  const mealStatus = useLoadStatus(mealsKey);
   const { events: dayEvents, loading, failed, retry } = useDayPlan(today, DAYS);
   const schoolKey = isChild && !demoMode && familyId && me?.user_id != null && !hiddenAreas.includes('school_timetables')
     ? `${familyId}:${me.user_id}`
     : null;
 
-  useEffect(() => {
-    if (!familyId || demoMode) return undefined;
-    let cancelled = false;
-    apiListMealPlans(familyId, today, today).then((res) => {
-      if (!cancelled && res?.ok && Array.isArray(res.data)) setMeals({ key: rangeKey, items: res.data });
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [familyId, demoMode, today, rangeKey]);
+  const loadMeals = useCallback(async () => {
+    if (!mealsKey) return;
+    const finish = mealStatus.begin();
+    const { ok, data } = await apiListMealPlans(familyId, today, today).catch(() => ({ ok: false }));
+    const loaded = finish(ok && Array.isArray(data));
+    // Undefined for an outdated answer. A failure keeps the key, so a retry leaves the day in place.
+    if (loaded !== undefined) setMeals({ key: mealsKey, items: loaded ? data : [] });
+  }, [mealsKey, familyId, today, mealStatus.begin]);
+
+  useEffect(() => { loadMeals(); }, [loadMeals]);
 
   useEffect(() => {
     if (!schoolKey) return undefined;
@@ -230,7 +234,7 @@ export default function TodayView({ onOpenCapture } = {}) {
     return () => { cancelled = true; };
   }, [schoolKey, familyId, me?.user_id]);
 
-  const dayMeals = demoMode ? mealPlans : meals.key === rangeKey ? meals.items : [];
+  const dayMeals = demoMode ? mealPlans : meals.key === mealsKey ? meals.items : [];
   const schoolPlans = schoolKey && school.key === schoolKey ? school.plans : [];
 
   const day = useMemo(() => buildToday({
@@ -355,7 +359,14 @@ export default function TodayView({ onOpenCapture } = {}) {
     ? [day.week[0], day.week.slice(1)]
     : [null, day.week];
 
-  const placeholder = (failed || loading) && <ListPlaceholder failed={failed} onRetry={retry} messages={messages} />;
+  const barLoading = !demoMode && !isChild && (loadState.members === 'loading' || loadState.shoppingLists === 'loading');
+  const todayLoading = loading || barLoading || (mealStatus.loading && meals.key !== mealsKey);
+  const pending = todayLoading || mealStatus.loading;
+  const retryFailed = () => {
+    if (failed) retry();
+    if (mealStatus.failed) loadMeals();
+  };
+  const placeholder = (pending || failed || mealStatus.failed) && <ListPlaceholder failed={!pending} onRetry={retryFailed} messages={messages} />;
   if (isChild) {
     return (
       <KidsToday
@@ -387,31 +398,33 @@ export default function TodayView({ onOpenCapture } = {}) {
       </header>
 
       <div className="today-main">
-        <div className="today-bar">
-          <PersonFilter
-            members={members}
-            value={memberId}
-            onChange={setMemberId}
-            label={t(messages, 'module.today.filter')}
-            messages={messages}
-            compact={isMobile}
-          />
-          <button type="button" className="today-quick" onClick={() => openShopping(setActiveView)}>
-            <ShoppingCart size={18} aria-hidden="true" />
-            {t(messages, 'module.shopping.name')} {shoppingCount || ''}
-          </button>
-          <button type="button" className="today-quick" aria-expanded={notesShown} aria-controls={notesShown ? 'today-notes' : undefined} disabled={!hasNotes && !notesShown} onClick={() => setNotesOpen(!notesShown)}>
-            <Inbox size={18} aria-hidden="true" />
-            {t(messages, 'module.calendar.mockup.notes')} {notesFailed ? <CircleAlert size={18} role="img" aria-label={t(messages, 'toast.error')} /> : noteCount || ''}
-          </button>
-          {!isMobile && !hasShopper && shoppingTime && shoppingCount > 0 && (
-            <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, { trip: true })}>
-              {t(messages, 'module.today.shopping_start')}
+        {barLoading ? <div className="skeleton today-skeleton-bar" aria-hidden="true" /> : (
+          <div className="today-bar">
+            <PersonFilter
+              members={members}
+              value={memberId}
+              onChange={setMemberId}
+              label={t(messages, 'module.today.filter')}
+              messages={messages}
+              compact={isMobile}
+            />
+            <button type="button" className="today-quick" onClick={() => openShopping(setActiveView)}>
+              <ShoppingCart size={18} aria-hidden="true" />
+              {t(messages, 'module.shopping.name')} {shoppingCount || ''}
             </button>
-          )}
-        </div>
+            <button type="button" className="today-quick" aria-expanded={notesShown} aria-controls={notesShown ? 'today-notes' : undefined} disabled={!hasNotes && !notesShown} onClick={() => setNotesOpen(!notesShown)}>
+              <Inbox size={18} aria-hidden="true" />
+              {t(messages, 'module.calendar.mockup.notes')} {notesFailed ? <CircleAlert size={18} role="img" aria-label={t(messages, 'toast.error')} /> : noteCount || ''}
+            </button>
+            {!isMobile && !hasShopper && shoppingTime && shoppingCount > 0 && (
+              <button type="button" className="today-hint-action" onClick={() => openShopping(setActiveView, { trip: true })}>
+                {t(messages, 'module.today.shopping_start')}
+              </button>
+            )}
+          </div>
+        )}
 
-        {(setup.show || notesShown || hasShopper) && (
+        {!todayLoading && (setup.show || notesShown || hasShopper) && (
           <div className="today-hints">
             {notesShown && (
               <div id="today-notes">
@@ -454,7 +467,7 @@ export default function TodayView({ onOpenCapture } = {}) {
         )}
 
         {placeholder}
-        {!loading && (
+        {!todayLoading && (
           <>
             {day.overdue.length > 0 && (
               <TaskGroup
@@ -475,7 +488,7 @@ export default function TodayView({ onOpenCapture } = {}) {
               </TaskGroup>
             )}
 
-            {(!failed || day.today.length > 0) && (
+            {(!placeholder || day.today.length > 0) && (
               <section className="today-day" aria-labelledby="today-day-title">
                 <h2 id="today-day-title" className="task-group-head">{t(messages, 'module.today.title')}</h2>
                 {day.today.length > 0 ? (
@@ -512,34 +525,36 @@ export default function TodayView({ onOpenCapture } = {}) {
         )}
       </div>
 
-      <aside className="today-side">
-        {!loading && later.length > 0 && (
-          <section className="today-week" aria-labelledby="today-week-title">
-            <h2 id="today-week-title" className="task-group-head">{t(messages, 'module.today.week')}</h2>
-            <ul>
-              {later.map((entry) => {
-                const label = dayLabel(entry.date, locale);
-                return (
-                  <li key={entry.date}>
-                    <button type="button" className="today-week-day" onClick={() => openCalendarDay(setActiveView, entry.date)}>
-                      <span className="today-week-label"><strong>{label.weekday}</strong>{label.date}</span>
-                      <span className="today-week-items">
-                        {entry.items.map((item, index) => (
-                          <span key={`${item.kind}-${item.id ?? item.title}-${index}`} className={`today-week-item today-week-${item.kind}`}>
-                            {item.kind === 'birthday' ? t(messages, 'module.today.birthday').replace('{name}', item.title) : item.title}
-                            {item.time && <em>{clock(item.time, locale, timeFormat)}</em>}
-                          </span>
-                        ))}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-        {!hiddenAreas.includes('rewards') && <RewardsDashboardWidget />}
-      </aside>
+      {!todayLoading && (
+        <aside className="today-side">
+          {later.length > 0 && (
+            <section className="today-week" aria-labelledby="today-week-title">
+              <h2 id="today-week-title" className="task-group-head">{t(messages, 'module.today.week')}</h2>
+              <ul>
+                {later.map((entry) => {
+                  const label = dayLabel(entry.date, locale);
+                  return (
+                    <li key={entry.date}>
+                      <button type="button" className="today-week-day" onClick={() => openCalendarDay(setActiveView, entry.date)}>
+                        <span className="today-week-label"><strong>{label.weekday}</strong>{label.date}</span>
+                        <span className="today-week-items">
+                          {entry.items.map((item, index) => (
+                            <span key={`${item.kind}-${item.id ?? item.title}-${index}`} className={`today-week-item today-week-${item.kind}`}>
+                              {item.kind === 'birthday' ? t(messages, 'module.today.birthday').replace('{name}', item.title) : item.title}
+                              {item.time && <em>{clock(item.time, locale, timeFormat)}</em>}
+                            </span>
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {!hiddenAreas.includes('rewards') && <RewardsDashboardWidget />}
+        </aside>
+      )}
       {eventSheet && (
         <CalendarDialog
           title={t(messages, 'module.dashboard.quick_event')}

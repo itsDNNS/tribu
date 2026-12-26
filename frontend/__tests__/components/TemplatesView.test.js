@@ -102,9 +102,10 @@ describe('TemplatesView', () => {
   it('renders built-in and custom templates under their headings', async () => {
     setup();
 
-    expect(await screen.findByRole('heading', { name: 'Templates' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Templates' })).toBeInTheDocument();
     expect(apiGetHouseholdTemplates).toHaveBeenCalledWith(7);
     const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
+    expect(await screen.findByRole('heading', { name: messages['module.templates.gallery'] })).toBeInTheDocument();
     expect(section(messages['module.templates.gallery']).getByText('School morning routine')).toBeInTheDocument();
     expect(section(messages['module.templates.custom']).getByText('Weekend reset')).toBeInTheDocument();
     expect(screen.getByText('Pack bag')).toBeInTheDocument();

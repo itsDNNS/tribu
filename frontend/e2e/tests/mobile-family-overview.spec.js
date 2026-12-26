@@ -236,7 +236,8 @@ const SOURCES = [
 // A family without events or meals, so that an empty list is the whole answer.
 async function openEmpty(page) {
   await mockResponsivePlanner(page);
-  await page.route(/\/api\/(calendar\/events|meal-plans)\?/, (route) => route.fulfill({ json: { items: [] } }));
+  await page.route('**/api/calendar/events?*', (route) => route.fulfill({ json: { items: [] } }));
+  await page.route('**/api/meal-plans?*', (route) => route.fulfill({ json: [] }));
 }
 
 for (const [view, url, bar, empty, nothing] of SOURCES) {
