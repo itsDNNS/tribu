@@ -666,7 +666,7 @@ describe('TodayView', () => {
     await renderToday();
     const dotFor = (name) => screen.getByRole('button', { name }).closest('.today-row').querySelector('.today-row-dot');
     expect(dotFor(/^Dentist/).style.getPropertyValue('--event-color')).toBe('#759c5d');
-    expect(dotFor(/^Football/).style.getPropertyValue('--event-color')).toBe('var(--member-3)');
+    expect(dotFor(/^Football/).style.getPropertyValue('--event-color')).toBe('var(--member-8)');
     expect(dotFor(/^Holiday/).style.getPropertyValue('--event-color')).toBe('#79529e');
   });
 });

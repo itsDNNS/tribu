@@ -319,10 +319,3 @@ export function initials(name) {
     .slice(0, 2)
     .toUpperCase();
 }
-
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const FALLBACK_COLORS = ['#5b93c7', '#6f9a72', '#c26f80', '#c9953d', '#8b5e9f', '#4f9a9a'];
-
-export function memberColor(member, index) {
-  return HEX.test(member?.color || '') ? member.color : FALLBACK_COLORS[index % FALLBACK_COLORS.length];
-}

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, MapPin, Moon, Sun, Sunrise, Umbrella, Users, WifiOff } from 'lucide-react';
 import { Avatar, CARD_COMPONENTS, WeatherIcon } from './StageCards';
+import { getMemberColor, getMemberInk } from '../../lib/member-colors';
 import {
   addDays,
   dayPart,
   formatClock,
   looksAhead,
-  memberColor,
   normalizeStageConfig,
   activeZones,
   sameDay,
@@ -163,7 +163,8 @@ function Timeline({ dashboard, members, t, locale, now, ahead }) {
                       style={{
                         left: `${block.left}%`,
                         width: `${block.width}%`,
-                        '--block-color': lane.ref === null ? 'var(--stage-accent)' : memberColor(members[lane.ref], lane.ref),
+                        '--block-color': lane.ref === null ? 'var(--stage-accent)' : getMemberColor(members[lane.ref], lane.ref),
+                        '--block-ink': lane.ref === null ? undefined : getMemberInk(members[lane.ref], lane.ref),
                       }}
                       title={block.title}
                     >
