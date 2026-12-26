@@ -44,17 +44,18 @@ export default function DisplaysSection() {
     setExpandedDeviceId(null);
     setDeviceDrafts(({ [id]: discarded, ...others }) => others);
   };
-  // Family weather place: undefined while loading, null when none is set.
+  // Family weather place: undefined while loading, false when loading failed, null when none is set.
   const [weatherPlace, setWeatherPlace] = useState(undefined);
+  const weatherLoading = weatherPlace === undefined;
 
   useEffect(() => {
-    if (demoMode) return undefined;
+    if (demoMode || !weatherLoading) return undefined;
     let active = true;
-    api.apiGetWeatherLocation(familyId).then(({ ok, data }) => {
-      if (active && ok) setWeatherPlace(data?.name ? data : null);
+    api.apiGetWeatherLocation(familyId).catch(api.formFailure).then(({ ok, data }) => {
+      if (active) setWeatherPlace(ok && (data?.name ? data : null));
     });
     return () => { active = false; };
-  }, [familyId, demoMode]);
+  }, [familyId, demoMode, weatherLoading]);
 
   // Shown inside the editor when a weather card has no place yet.
   const weatherMissing = weatherPlace === null;
@@ -209,7 +210,7 @@ export default function DisplaysSection() {
         <strong>{t(messages, 'display_not_a_person')}</strong>
       </p>
 
-      {!demoMode && <DisplayWeatherPanel familyId={familyId} messages={messages} lang={lang} place={weatherPlace ?? null} onPlaceChange={setWeatherPlace} />}
+      {!demoMode && <DisplayWeatherPanel familyId={familyId} messages={messages} lang={lang} place={weatherPlace} onPlaceChange={setWeatherPlace} />}
 
       <div className="settings-section adm-section-gap">
         {devices.length === 0 && (

@@ -134,15 +134,7 @@ function ArrangementPicker({ value, messages, onChange }) {
   return (
     <div className="fam-arrangements" role="radiogroup" aria-label={t(messages, 'display_arrangement_label')}>
       {ARRANGEMENTS.map((key) => (
-        <button
-          key={key}
-          type="button"
-          role="radio"
-          aria-checked={value === key}
-          className={`fam-arrangement${value === key ? ' is-active' : ''}`}
-          data-testid={`display-arrangement-${key}`}
-          onClick={() => onChange(key)}
-        >
+        <label key={key} className={`fam-arrangement${value === key ? ' is-active' : ''}`}>
           <span className={`fam-mini-screen fam-mini-screen--${key}`} aria-hidden="true">
             {key === 'timetable' ? (
               <i className="fam-mini-full" />
@@ -156,8 +148,16 @@ function ArrangementPicker({ value, messages, onChange }) {
               </>
             )}
           </span>
-          <span className="fam-arrangement-name">{t(messages, `display_arrangement_${key}`)}</span>
-        </button>
+          <span className="fam-arrangement-name">
+            <input
+              type="radio"
+              name="display-arrangement"
+              checked={value === key}
+              data-testid={`display-arrangement-${key}`}
+              onChange={() => onChange(key)}
+            /> {t(messages, `display_arrangement_${key}`)}
+          </span>
+        </label>
       ))}
     </div>
   );
