@@ -132,18 +132,28 @@ export default function GiftsView() {
     ['mine', t(messages, 'module.gifts.tab_mine'), openWishCount],
   ];
 
+  const onPerson = tab === 'people' && Boolean(personKey);
+  const onMine = tab === 'mine';
+  const showHeaderWish = !onMine && !(onPerson && personKey !== 'none' && isAdult);
+
   return (
     <div className="gifts-page">
       <header className="list-header gifts-header">
         <h1>{t(messages, 'module.gifts.name')}</h1>
-        <div className="gifts-header-actions">
-          <button type="button" className="btn-secondary gifts-header-btn" onClick={() => openAdd({ kind: 'wish' })}>
-            <Heart size={16} aria-hidden="true" /> {t(messages, 'module.gifts.add_wish')}
-          </button>
-          <button type="button" className="list-header-action" onClick={() => openAdd({ kind: 'idea' })}>
-            <Plus size={17} aria-hidden="true" /> {t(messages, 'module.gifts.add_idea')}
-          </button>
-        </div>
+        {(showHeaderWish || !onPerson) && (
+          <div className="gifts-header-actions">
+            {showHeaderWish && (
+              <button type="button" className="btn-secondary gifts-header-btn" onClick={() => openAdd({ kind: 'wish' })}>
+                <Heart size={16} aria-hidden="true" /> {t(messages, 'module.gifts.add_wish')}
+              </button>
+            )}
+            {!onPerson && (
+              <button type="button" className={onMine ? 'btn-secondary gifts-header-btn' : 'list-header-action'} onClick={() => openAdd({ kind: 'idea' })}>
+                <Plus size={17} aria-hidden="true" /> {t(messages, 'module.gifts.add_idea')}
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="rewards-tabs" role="tablist" aria-label={t(messages, 'module.gifts.name')}>
@@ -223,16 +233,13 @@ export default function GiftsView() {
 /* ── Occasions ─────────────────────────────────────────────── */
 
 function Occasions({ occasions, ctx }) {
-  const { messages, onAdd } = ctx;
+  const { messages } = ctx;
   if (occasions.length === 0) {
     return (
       <div className="gifts-empty">
         <span className="gifts-empty-icon"><Gift size={30} aria-hidden="true" /></span>
         <h2>{t(messages, 'module.gifts.occasions_empty_title')}</h2>
         <p>{t(messages, 'module.gifts.occasions_empty')}</p>
-        <button type="button" className="btn-primary gifts-add-small" onClick={() => onAdd({ kind: 'idea' })}>
-          <Plus size={15} aria-hidden="true" /> {t(messages, 'module.gifts.add_idea')}
-        </button>
       </div>
     );
   }

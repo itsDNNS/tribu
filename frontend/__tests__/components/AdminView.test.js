@@ -61,10 +61,13 @@ describe('AdminView', () => {
   });
 
   test('renders admin sections as a submenu instead of one long page', async () => {
-    render(<AdminView />);
+    const { container } = render(<AdminView />);
+    const primaryButtons = () => container.querySelectorAll('.fam-button.primary, .btn-primary');
 
     const nav = screen.getByRole('navigation', { name: en.admin_sections });
     expect(within(nav).getByRole('button', { name: en.admin_tab_members })).toHaveAttribute('aria-current', 'page');
+    expect(primaryButtons()).toHaveLength(1);
+    expect(primaryButtons()[0]).toHaveAccessibleName(en.add_member);
     expect(within(nav).getByRole('button', { name: en.invite_title })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: en.admin_tab_sign_in })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: en.backup_title })).toBeInTheDocument();
@@ -78,6 +81,8 @@ describe('AdminView', () => {
 
     fireEvent.click(within(nav).getByRole('button', { name: en.invite_title }));
     expect(await screen.findByText(en.invite_no_invites)).toBeInTheDocument();
+    expect(primaryButtons()).toHaveLength(1);
+    expect(screen.getByRole('button', { name: en.add_member })).not.toHaveClass('primary');
     fireEvent.click(screen.getByRole('button', { name: en.admin_layout_expired }));
     expect(screen.getByText(en.invite_no_invites)).toBeInTheDocument();
     expect(screen.queryByText(en.invite_filter_empty)).not.toBeInTheDocument();
@@ -85,6 +90,7 @@ describe('AdminView', () => {
     fireEvent.click(within(nav).getByRole('button', { name: en.admin_tab_sign_in }));
     expect(within(nav).getByRole('button', { name: en.admin_tab_sign_in })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('SSO panel')).toBeInTheDocument();
+    expect(primaryButtons()).toHaveLength(0);
     expect(screen.queryByText(en.admin_layout_time_title)).not.toBeInTheDocument();
 
     const activeInvites = [
