@@ -117,6 +117,7 @@
   line-height: 18px;
   text-align: center;
 }
+[data-scheme="dark"] .app-header-badge { color: var(--color-bg-deep); }
 
 /* Phones: a sticky header with the area's name; it tightens on scroll.
    It reaches the page edges, whatever padding the page has. */

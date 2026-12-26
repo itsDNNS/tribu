@@ -1235,9 +1235,9 @@
   overflow: hidden;
 }
 .stage-tt-cell.is-filled { border-color: transparent; }
+.stage:not(.stage--eink) .stage-tt-cell.is-filled { background: color-mix(in srgb, var(--tt-fg) 14%, var(--stage-surface)); color: color-mix(in srgb, var(--tt-fg) 50%, var(--stage-ink)); }
 .stage-tt-cell.is-today:not(.is-filled) { background: color-mix(in srgb, var(--stage-accent-bg) 55%, var(--stage-surface)); }
 .stage-tt-cell.is-now { box-shadow: 0 0 0 0.18em var(--stage-accent); }
-.stage--dark .stage-tt-cell.is-filled { background: color-mix(in srgb, var(--tt-fg) 22%, var(--stage-surface)); color: var(--stage-ink); }
 .stage-tt-now {
   position: absolute;
   top: 0.3em;
