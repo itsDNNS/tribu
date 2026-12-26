@@ -28,7 +28,7 @@ test.describe('Family hub', () => {
     await page.locator('#main-content').waitFor({ timeout: 15000 });
     await navigateTo(page, 'Family');
 
-    const name = testUser.displayName.split(' ')[0];
+    const name = testUser.displayName;
     const card = page.getByRole('button', { name: `See ${name}'s day` });
     // The worker's user shares its family with other specs: the picnic is
     // either next or among the further events of the day.

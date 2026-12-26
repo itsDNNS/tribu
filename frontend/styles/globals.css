@@ -1236,7 +1236,9 @@ button.contact-row:hover { background: var(--surface-soft); }
 .contact-detail-field a:hover { text-decoration: underline; }
 .contact-detail-note { color: var(--text-secondary); }
 .contact-detail-multiline { white-space: pre-line; }
-.contact-birthday-row { display: grid; grid-template-columns: 0.8fr 1.4fr 1fr; gap: var(--space-sm); }
+.contact-birthday-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.contact-birthday-row .form-input { flex: 1 1 5em; min-width: 0; }
+.contact-birthday-row select.form-input { flex-basis: content; }
 .contact-duplicates-panel { max-width: 560px; }
 .contact-duplicates-hint { margin: 0 0 10px; color: var(--text-secondary); }
 .contact-duplicates-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
