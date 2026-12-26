@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { daysInMonth, hasBirthday, monthName } from './contactUtils';
@@ -41,25 +41,6 @@ export function draftPayload(draft) {
       birthday_year: hasDate && year ? Number(year) : null,
     },
   };
-}
-
-function DeleteButton({ disabled, onDelete, label, messages }) {
-  const [confirming, setConfirming] = useState(false);
-  if (confirming) {
-    return (
-      <div className="modal-delete-confirm">
-        <button type="button" className="btn-ghost modal-delete-danger" disabled={disabled} onClick={onDelete}>
-          <Trash2 size={14} /> {label}
-        </button>
-        <button type="button" data-instant className="btn-ghost" onClick={() => setConfirming(false)}>{t(messages, 'cancel')}</button>
-      </div>
-    );
-  }
-  return (
-    <button type="button" data-instant className="btn-ghost contact-delete-btn modal-delete-trigger" disabled={disabled} onClick={() => setConfirming(true)} aria-label={t(messages, 'delete')}>
-      <Trash2 size={14} />
-    </button>
-  );
 }
 
 export default function ContactFormModal({ editing, draft, setDraft, onSubmit, saving, onDelete, onClose, messages, locale }) {
@@ -116,7 +97,11 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, s
           </div>
         </div>
         <div className="modal-actions ui-sheet-actions">
-          {editing && <DeleteButton disabled={saving} onDelete={onDelete} label={t(messages, 'module.contacts.delete')} messages={messages} />}
+          {editing && (
+            <button type="button" data-instant className="btn-ghost contact-delete-btn modal-delete-trigger" onClick={onDelete} disabled={saving} aria-label={t(messages, 'module.contacts.delete')}>
+              <Trash2 size={14} aria-hidden="true" />
+            </button>
+          )}
           <button type="button" className="btn-ghost" onClick={requestClose} disabled={saving}>{t(messages, 'cancel')}</button>
           <button type="submit" disabled={saving} className="btn-primary">{t(messages, 'module.contacts.save')}</button>
         </div>

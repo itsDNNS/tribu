@@ -943,7 +943,6 @@ export default function CalendarView(props) {
           : undefined;
         return (
           <CalendarDialog
-            className={isDelete ? '' : 'tc-edit-scope'}
             title={
               !isDelete
                 ? t(messages, 'module.calendar.edit_event')

@@ -137,7 +137,7 @@ export default function MealPlanDialog({
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <form className="meal-form" onSubmit={handleSubmit}><div className="ui-meal-form-body">
+      <form className="meal-form ui-sheet-form" onSubmit={handleSubmit}><div className="ui-sheet-body">
         {!isEditing && !form.meal_name && suggestions.length > 0 && (
           <div className="meal-suggestions" role="group" aria-label={t(messages, 'module.meal_plans.suggestions')}>
             <span className="meal-suggestions-label" aria-hidden="true">{t(messages, 'module.meal_plans.suggestions')}</span>
@@ -337,7 +337,7 @@ export default function MealPlanDialog({
           </div>
         ))}
 
-        </div><div className="meal-form-actions">
+        </div><div className="meal-form-actions ui-sheet-actions">
           {isEditing && onDelete && (
             <button
               type="button"

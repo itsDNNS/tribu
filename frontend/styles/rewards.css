@@ -190,17 +190,16 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-history-amount.plus { color: var(--text-primary); }
 
 /* Dialogs */
-.rewards-dialog { width: min(92vw, 520px); max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--surface-paper); box-shadow: var(--shadow-lg); }
+.rewards-dialog { border: 1px solid var(--border-subtle); background: var(--surface-paper); box-shadow: var(--shadow-lg); }
 .rewards-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rewards-dialog-title { margin: 0; font-size: 1.12rem; font-weight: 820; color: var(--text-primary); }
 .rewards-dialog-close { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .rewards-dialog-close:hover { background: var(--surface-soft); color: var(--text-primary); }
-.rewards-dialog-form { display: flex; flex-direction: column; gap: 16px; }
 .rewards-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rewards-dialog-actions .rewards-delete-trigger, .rewards-dialog-actions .rewards-danger { margin-right: auto; }
 .rewards-danger { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); border-color: var(--danger); }
 .rewards-dialog-copy { margin: 0; color: var(--text-secondary); line-height: 1.5; }
-.rewards-field { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.rewards-field { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .rewards-field legend, .rewards-field > label, .rewards-field-label { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 650; color: var(--text-primary); }
 .rewards-field .form-input { width: 100%; }
 .rewards-field-hint { color: var(--text-muted); font-size: 0.8rem; }
@@ -249,10 +248,6 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 }
 @media (prefers-reduced-motion: reduce) {
   .rewards-bar-fill, .rewards-family-share { transition: none; }
-}
-@media (max-width: 768px) {
-  .rewards-dialog { padding: 0; gap: 0; }
-  .rewards-dialog-header { padding: 14px 12px 6px 16px; }
 }
 
 /* The rewards card on Today */
