@@ -136,8 +136,6 @@ export default function TribuApp({ Component, pageProps }) {
             </Head>
             <DisplayModeRootFlag />
             <SkipLink />
-            <div className="mesh-bg" aria-hidden="true" />
-            <div className="grain" aria-hidden="true" />
             <PWABanners />
             <UndoProvider>
               <Component {...pageProps} />
