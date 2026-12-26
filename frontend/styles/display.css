@@ -255,14 +255,15 @@
   display: inline-grid;
   place-items: center;
   flex: none;
+  width: calc(1em / 0.42);
+  height: calc(1em / 0.42);
+  font-size: calc(var(--stage-avatar, var(--avatar, 36px)) * 0.42);
   border-radius: 50%;
   color: #fff;
   font-weight: 700;
   object-fit: cover;
 }
 .stage-avatar--all {
-  width: 1.9em;
-  height: 1.9em;
   background: var(--stage-accent-bg);
   color: var(--stage-accent);
 }
@@ -271,21 +272,21 @@
 .stage-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 17em);
-  gap: 1.6em;
-  background: linear-gradient(120deg, var(--stage-surface) 45%, var(--stage-accent-bg));
+  gap: 1.4em;
+  padding: 1.05em 1.35em;
 }
 .stage-hero-main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.65em;
+  gap: 0.45em;
   min-width: 0;
 }
 .stage-hero-when {
   color: var(--stage-accent);
 }
 .stage-hero-title {
-  font-size: 3.4em;
+  font-size: 3.1em;
   font-weight: 760;
   letter-spacing: -0.04em;
   line-height: 1.02;
@@ -313,6 +314,7 @@
 }
 .stage-hero-people {
   display: flex;
+  --stage-avatar: 2.1em;
 }
 .stage-hero-people .stage-avatar + .stage-avatar {
   margin-left: -0.5em;
@@ -323,7 +325,7 @@
   align-items: center;
   align-self: flex-start;
   gap: 0.5em;
-  padding: 0.5em 0.85em;
+  padding: 0.4em 0.8em;
   border-radius: 0.85em;
   background: var(--stage-accent-bg);
   color: var(--stage-accent);
@@ -334,21 +336,22 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.55em;
-  padding-left: 1.4em;
+  gap: 0.4em;
+  padding-left: 1.3em;
   border-left: 1px solid var(--stage-line);
   min-width: 0;
 }
 .stage-next-row {
   display: flex;
   align-items: center;
-  gap: 0.7em;
-  padding: 0.55em 0.75em;
-  border-radius: 0.9em;
+  gap: 0.6em;
+  padding: 0.35em 0.65em;
+  border-radius: 0.85em;
   background: var(--stage-surface);
   border: 1px solid var(--stage-line);
-  font-size: 1.05em;
+  font-size: 1em;
   min-width: 0;
+  --stage-avatar: 1.85em;
 }
 .stage-next-row b {
   font-variant-numeric: tabular-nums;
@@ -440,12 +443,16 @@
   align-items: center;
   height: 2.3em;
   max-height: 2.8em;
+  min-height: 0;
   flex: 1;
 }
 .stage-lane-who {
   position: absolute;
-  left: -3.2em;
+  inset: 0 100% 0 -3.2em;
   display: flex;
+  align-items: center;
+  container-type: size;
+  --stage-avatar: min(1.85em, 100cqh);
 }
 .stage-lane-track {
   position: relative;
@@ -487,9 +494,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.2em;
-  padding: 1.3em 1.45em 1.4em;
+  padding: 1.05em 1.25em 1.1em;
   min-height: 0;
   flex: 1;
+}
+.stage-zone:has(.stage-dots) .stage-label {
+  padding-right: 3.4em;
 }
 /* Overflowing content is cut at the bottom; titles never shrink away. */
 .stage-card-body > *,
@@ -498,12 +508,12 @@
   flex-shrink: 0;
 }
 .stage-zone--d .stage-zone-card {
-  padding: 1.1em 1.2em 1.2em;
+  padding: 0.75em 1em 0.85em;
 }
 .stage-dots {
   position: absolute;
-  top: 1.35em;
-  right: 1.3em;
+  top: 1.1em;
+  right: 1.15em;
   display: flex;
   gap: 0.3em;
   z-index: 4;
@@ -630,27 +640,22 @@
   border-radius: 0.3em;
   border: 2px solid color-mix(in srgb, var(--stage-muted) 60%, transparent);
 }
-@media (max-width: 560px) and (orientation: portrait) {
-  .stage-zone[data-card="shopping"] .stage-card-body { padding: 1em 0.8em 0.8em; }
-  .stage-checklist { margin-top: 0.35em; gap: 0.25em 0.45em; font-size: 0.88em; }
-  .stage-checklist i { display: none; }
-}
 .stage-more {
   color: var(--stage-muted);
   font-size: 0.9em;
 }
 .stage-hours {
-  margin-top: 0.8em;
+  margin-top: 0.65em;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35em;
+  gap: 0.3em;
 }
 .stage-hours div {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35em;
-  padding: 0.6em 0;
+  gap: 0.3em;
+  padding: 0.55em 0.15em;
   border-radius: 0.85em;
   background: var(--stage-raised);
   font-size: 0.85em;
@@ -658,6 +663,9 @@
 }
 .stage-hours div span {
   color: var(--stage-text);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .stage-hours div b {
   font-size: 1.25em;
@@ -667,15 +675,12 @@
   background: var(--stage-rain-bg);
   color: var(--stage-rain);
 }
-.stage-tip {
-  margin-top: 0.7em;
-  font-size: 0.95em;
-}
 .stage-rows {
-  margin-top: 0.8em;
+  margin-top: 0.55em;
   display: flex;
   flex-direction: column;
-  gap: 0.65em;
+  gap: 0.4em;
+  --stage-avatar: 1.85em;
 }
 .stage-rows li {
   display: flex;
@@ -748,15 +753,15 @@
   padding-left: 4.9em;
 }
 .stage-countdowns {
-  margin-top: 0.7em;
+  margin-top: 0.5em;
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
+  gap: 0.45em;
 }
 .stage-countdowns li {
   display: flex;
   align-items: center;
-  gap: 0.85em;
+  gap: 0.75em;
   min-width: 0;
 }
 .stage-countdowns li > span:last-child {
@@ -774,8 +779,8 @@
   color: var(--stage-text);
 }
 .stage-count {
-  width: 3.4em;
-  height: 3.4em;
+  width: 2.9em;
+  height: 2.9em;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -847,8 +852,8 @@
 .stage-person {
   display: flex;
   flex-direction: column;
-  gap: 0.55em;
-  padding: 0.9em 1em;
+  gap: 0.3em;
+  padding: 0.65em 0.85em;
   border-radius: 1.1em;
   background: var(--stage-raised);
   min-width: 0;
@@ -857,11 +862,12 @@
 .stage-person-top {
   display: flex;
   align-items: center;
-  gap: 0.6em;
+  gap: 0.55em;
   min-width: 0;
+  --stage-avatar: 2.15em;
 }
 .stage-person-top b {
-  font-size: 1.15em;
+  font-size: 1.1em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -879,9 +885,9 @@
   font-weight: 700;
 }
 .stage-person-next {
-  font-size: 0.92em;
+  font-size: 0.88em;
   color: var(--stage-text);
-  line-height: 1.35;
+  line-height: 1.25;
   min-width: 0;
 }
 .stage-person-next span {
@@ -898,16 +904,18 @@
   margin-top: auto;
   display: flex;
   align-items: center;
-  gap: 0.6em;
+  gap: 0.45em;
+  min-width: 0;
   color: var(--stage-accent);
 }
 .stage-person-progress small {
-  font-size: 0.85em;
+  font-size: 0.84em;
+  line-height: 1.15;
   color: var(--stage-text);
 }
 .stage-ring {
-  width: 2.5em;
-  height: 2.5em;
+  width: 1.9em;
+  height: 1.9em;
 }
 .stage-ring circle {
   fill: none;
@@ -982,15 +990,15 @@
     font-size: clamp(12px, calc(1.05vw + 0.45vh), 24px);
   }
   .stage-head {
-    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1em;
   }
   .stage-weather {
-    grid-column: 1 / -1;
-    justify-self: start;
+    padding: 0.55em 0.85em;
+    gap: 0.6em;
   }
   .stage-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 0.6fr) minmax(0, 0.75fr);
+    grid-template-rows: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 0.7fr) minmax(0, 0.75fr);
     grid-template-areas:
       'hero hero'
       'timeline timeline'
@@ -1307,6 +1315,33 @@
 
 /* ---- The school week as a card in a large zone ------------------------------------ */
 .stage-card-body.stage-timetable-card { gap: 0.5em; }
-.stage-card-body.stage-timetable-card > .stage-timetable { flex: 1 1 0; min-height: 0; font-size: 0.78em; gap: 0.25em; }
+.stage-card-body.stage-timetable-card > .stage-timetable { flex: 1; min-height: 0; font-size: 0.78em; gap: 0.25em; }
 .stage-timetable-card .stage-tt-cell { font-size: 1.1em; border-radius: 0.55em; }
 .stage-timetable-card .stage-tt-period b { font-size: 1.1em; }
+
+/* ---- Phone portrait and small low windows (200% zoom): single column, natural card heights, vertical scroll ---- */
+@media (max-width: 560px) and (orientation: portrait), (max-width: 720px) and (max-height: 450px) {
+  .display-root--stage { overflow-y: auto; }
+  .stage { height: auto; min-height: 100dvh; padding: 1em; gap: 0.8em; }
+  .stage-head { grid-template-columns: auto minmax(0, 1fr); gap: 0.75em 1em; }
+  .stage-greeting strong { font-size: 1.45em; }
+  .stage-weather { grid-column: 1 / -1; justify-self: start; }
+  .stage-grid { display: flex; flex-direction: column; gap: 0.8em; }
+  .stage-hero-title { font-size: 2.1em; }
+  .stage-lane { min-height: 2.2em; }
+  .stage-meal-photo { height: 7.5em; }
+  .stage-zone[data-card="shopping"] .stage-card-body { padding: 1em 0.8em 0.8em; }
+  .stage-checklist { margin-top: 0.35em; gap: 0.25em 0.45em; font-size: 0.88em; }
+  .stage-checklist i { display: none; }
+  .stage-zone--d .stage-timetable-card { padding-inline: 0; }
+  .stage-timetable,
+  .stage-card-body.stage-timetable-card > .stage-timetable { --tt-time-col: min-content; --tt-rows: none; column-gap: 1px; }
+  .stage-tt-day,
+  .stage-tt-cell { padding-inline: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .stage-tt-day:not(.is-today) span { display: none; }
+  .stage-tt-period,
+  .stage-tt-time { padding: 0 0 0 0.35em; }
+  .stage-tt-cell { flex-direction: column; }
+  .stage-tt-now { position: static; }
+  .stage-updated { position: static; text-align: right; }
+}
