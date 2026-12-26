@@ -39,7 +39,7 @@
 }
 /* What is needed most often: whose day, the lists and the notes. */
 .today-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.today-bar .person-filter { min-width: 0; }
+.today-bar .person-filter { flex-wrap: wrap; min-width: 0; }
 .today-quick { justify-content: center; gap: 6px; }
 .today-quick svg { flex: none; color: var(--color-accent); }
 .today-quick:hover:not(:disabled) { background: var(--color-surface-hover); }
@@ -321,13 +321,14 @@
 }
 .today-week-label strong { color: var(--color-text-secondary); font-weight: 650; }
 .today-week-items {
+  display: grid;
+  gap: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--color-text);
   font-size: var(--type-body-small-size);
   line-height: var(--type-body-small-line);
 }
-.today-week-item + .today-week-item::before { content: ' · '; color: var(--color-text-muted); }
 .today-week-item em {
   margin-left: var(--space-1);
   color: var(--color-text-muted);

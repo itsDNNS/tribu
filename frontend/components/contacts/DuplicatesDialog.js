@@ -4,7 +4,7 @@ import { t } from '../../lib/i18n';
 import MemberAvatar from '../MemberAvatar';
 import ModalDialog from '../ModalDialog';
 import { inBody } from '../inBody';
-import { avatarColor, birthdayDate, channels, initials } from './contactUtils';
+import { avatarStyle, birthdayDate, channels, initials } from './contactUtils';
 
 // Goes through the possible duplicates one group at a time: pick the
 // contact to keep and merge, or say they are different people. A contact
@@ -59,7 +59,7 @@ export default function DuplicatesDialog({ groups, contacts, members: familyList
             return (
               <label key={contact.id} className={`contact-duplicate-option${checked ? ' selected' : ''}`}>
                 <input type="radio" name="contact-keep" checked={checked} onChange={() => setKeepId(contact.id)} />
-                <span className="contact-list-avatar" style={{ background: avatarColor(contact.full_name) }} aria-hidden="true">{initials(contact.full_name)}</span>
+                <span className="contact-list-avatar" style={avatarStyle(contact.full_name, familyMembers.find((m) => m.user_id === contact.member_user_id))} aria-hidden="true">{initials(contact.full_name)}</span>
                 <span className="contact-duplicate-text">
                   <strong>{contact.full_name}</strong>
                   {[...phones, ...emails].map((value) => <span key={value}>{value}</span>)}
@@ -130,7 +130,7 @@ function MemberMatch({ onClose, messages, locale, group, contact, member, index,
           </div>
           <span className="contact-member-link" aria-hidden="true"><Link2 size={16} /></span>
           <div className="contact-member-card">
-            <span className="contact-list-avatar" style={{ background: avatarColor(contact.full_name) }} aria-hidden="true">{initials(contact.full_name)}</span>
+            <span className="contact-list-avatar" style={avatarStyle(contact.full_name)} aria-hidden="true">{initials(contact.full_name)}</span>
             <span className="contact-duplicate-text">
               <strong>{contact.full_name}</strong>
               {contact.synced && <span className="contact-member-kind">{t(messages, 'module.contacts.synced')}</span>}

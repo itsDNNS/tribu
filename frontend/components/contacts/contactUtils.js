@@ -1,16 +1,12 @@
+import { getMemberColor, getMemberInk } from '../../lib/member-colors';
+
 // Helpers for the contacts view: every person is a contact, and the
 // birthday is part of it; family members' own birthdays come from their
 // profiles.
 
-const AVATAR_COLORS = [
-  'var(--member-1)', 'var(--member-2)', 'var(--member-3)', 'var(--member-4)',
-  'var(--success)', 'var(--sapphire)', 'var(--warning)',
-];
-
-export function avatarColor(name) {
-  let hash = 0;
-  for (let i = 0; i < (name || '').length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+export function avatarStyle(name, member) {
+  const person = member || { display_name: name };
+  return { background: getMemberColor(person), color: getMemberInk(person) };
 }
 
 export function initials(name) {
@@ -122,7 +118,6 @@ export function birthdayPeople({ contacts = [], members = [] }) {
       month: Number(match[2]),
       day: Number(match[3]),
       year: Number(match[1]),
-      color: member.color,
     });
   }
   return people;
