@@ -2299,6 +2299,7 @@
   "display.stage.tomorrow_morning": "Holnap reggel",
   "display.stage.updated": "Frissítve: {time}",
   "display.stage.weather_empty": "Az időjárás ki van kapcsolva. Az adminok a kijelző beállításaiban választhatnak helyet.",
+  "display.stage.weather_unavailable": "Az időjárás most nem érhető el.",
   "display.stage.weather_rain_from": "Eső {time}-tól",
   "display.stage.weather_title": "Időjárás",
   "display.stage.weather_tomorrow": "Holnap {min}°–{max}°",

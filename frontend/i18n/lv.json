@@ -2301,6 +2301,7 @@
   "display.stage.tomorrow_morning": "Rīt no rīta",
   "display.stage.updated": "Atjaunināts {time}",
   "display.stage.weather_empty": "Laikapstākļi ir izslēgti. Administrators var izvēlēties vietu ekrāna iestatījumos.",
+  "display.stage.weather_unavailable": "Laikapstākļi pašlaik nav pieejami.",
   "display.stage.weather_rain_from": "Lietus no {time}",
   "display.stage.weather_title": "Laikapstākļi",
   "display.stage.weather_tomorrow": "Rīt {min}° līdz {max}°",

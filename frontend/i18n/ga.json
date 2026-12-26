@@ -2299,6 +2299,7 @@
   "display.stage.tomorrow_morning": "Maidin amárach",
   "display.stage.updated": "Nuashonraithe {time}",
   "display.stage.weather_empty": "Tá an aimsir múchta. Is féidir le riarthóir áit a roghnú i socruithe an scáileáin.",
+  "display.stage.weather_unavailable": "Níl an aimsir ar fáil faoi láthair.",
   "display.stage.weather_rain_from": "Báisteach ó {time}",
   "display.stage.weather_title": "Aimsir",
   "display.stage.weather_tomorrow": "Amárach {min}° go {max}°",

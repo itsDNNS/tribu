@@ -1193,15 +1193,22 @@ class TestDisplayWeather:
 
         monkeypatch.setattr(weather, "_fetch_json", broken)
         admin_token, _, family_id = _seed_member_with_pat("wxFail", role="admin", is_adult=True)
+        token = _mint_display_token(family_id, "Offline Wall")
+        off = client.get("/display/dashboard", headers=auth(token))
+        assert off.status_code == 200
+        assert off.json()["weather"] is None
+        assert off.json()["weather_configured"] is False
+
         client.put(
             f"/families/{family_id}/weather-location",
             json={"name": "Nowhere", "latitude": 1, "longitude": 2},
             headers=auth(admin_token),
         )
-        token = _mint_display_token(family_id, "Offline Wall")
         resp = client.get("/display/dashboard", headers=auth(token))
         assert resp.status_code == 200
         assert resp.json()["weather"] is None
+        assert resp.json()["weather_configured"] is True
+        assert "latitude" not in resp.text and "longitude" not in resp.text
 
     def test_place_search_is_admin_only_and_reports_geocoder_errors(self, monkeypatch):
         from app.core import weather

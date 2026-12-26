@@ -2312,6 +2312,7 @@
   "display.stage.tomorrow_morning": "Mañana temprano",
   "display.stage.updated": "Actualizado {time}",
   "display.stage.weather_empty": "El tiempo está desactivado. Un admin puede elegir un lugar en los ajustes de la pantalla.",
+  "display.stage.weather_unavailable": "El tiempo no está disponible en este momento.",
   "display.stage.weather_rain_from": "Lluvia desde las {time}",
   "display.stage.weather_title": "Tiempo",
   "display.stage.weather_tomorrow": "Mañana {min}° a {max}°",

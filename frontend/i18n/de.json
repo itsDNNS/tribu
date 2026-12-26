@@ -2310,6 +2310,7 @@
   "display.stage.tomorrow_morning": "Morgen früh",
   "display.stage.updated": "Aktualisiert {time}",
   "display.stage.weather_empty": "Wetter ist aus. Admins können in den Display-Einstellungen einen Ort wählen.",
+  "display.stage.weather_unavailable": "Wetter gerade nicht abrufbar.",
   "display.stage.weather_rain_from": "Regen ab {time}",
   "display.stage.weather_title": "Wetter",
   "display.stage.weather_tomorrow": "Morgen {min}° bis {max}°",

@@ -2301,6 +2301,7 @@
   "display.stage.tomorrow_morning": "Sutra ujutro",
   "display.stage.updated": "Ažurirano u {time}",
   "display.stage.weather_empty": "Vrijeme je isključeno. Administrator može odabrati mjesto u postavkama zaslona.",
+  "display.stage.weather_unavailable": "Vrijeme trenutačno nije dostupno.",
   "display.stage.weather_rain_from": "Kiša od {time}",
   "display.stage.weather_title": "Vrijeme",
   "display.stage.weather_tomorrow": "Sutra {min}° do {max}°",

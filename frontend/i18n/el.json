@@ -2305,6 +2305,7 @@
   "display.stage.tomorrow_morning": "Αύριο το πρωί",
   "display.stage.updated": "Ενημέρωση {time}",
   "display.stage.weather_empty": "Ο καιρός είναι απενεργοποιημένος. Ένας διαχειριστής μπορεί να επιλέξει τοποθεσία στις ρυθμίσεις οθόνης.",
+  "display.stage.weather_unavailable": "Ο καιρός δεν είναι διαθέσιμος αυτή τη στιγμή.",
   "display.stage.weather_rain_from": "Βροχή από {time}",
   "display.stage.weather_title": "Καιρός",
   "display.stage.weather_tomorrow": "Αύριο {min}° έως {max}°",

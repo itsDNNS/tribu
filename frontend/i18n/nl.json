@@ -2311,6 +2311,7 @@
   "display.stage.tomorrow_morning": "Morgenochtend",
   "display.stage.updated": "Bijgewerkt {time}",
   "display.stage.weather_empty": "Weer staat uit. Beheerders kunnen een plaats kiezen in de scherminstellingen.",
+  "display.stage.weather_unavailable": "Het weer is op dit moment niet beschikbaar.",
   "display.stage.weather_rain_from": "Regen vanaf {time}",
   "display.stage.weather_title": "Weer",
   "display.stage.weather_tomorrow": "Morgen {min}° tot {max}°",

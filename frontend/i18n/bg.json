@@ -2307,6 +2307,7 @@
   "display.stage.tomorrow_morning": "Утре сутрин",
   "display.stage.updated": "Обновено в {time}",
   "display.stage.weather_empty": "Времето е изключено. Админ може да избере място в настройките на екрана.",
+  "display.stage.weather_unavailable": "Времето не е налично в момента.",
   "display.stage.weather_rain_from": "Дъжд от {time}",
   "display.stage.weather_title": "Време",
   "display.stage.weather_tomorrow": "Утре {min}° до {max}°",
