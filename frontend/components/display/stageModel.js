@@ -89,9 +89,9 @@ export function normalizeStageConfig(config) {
   };
 }
 
-export function resolveLanguage(configured, preferred = [], supported = []) {
+export function resolveLanguage(configured, preferred = [], supported = [], fallback = null) {
   const available = new Set(supported);
-  const candidates = configured && configured !== 'auto' ? [configured] : preferred;
+  const candidates = configured && configured !== 'auto' ? [configured] : [...preferred, fallback];
   for (const candidate of candidates) {
     const code = String(candidate || '').toLowerCase().split('-')[0];
     if (available.has(code)) return code;

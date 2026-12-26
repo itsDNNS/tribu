@@ -82,7 +82,7 @@ export default async function handler(req, res) {
 
   const dashboard = await upstream.json();
   const config = normalizeStageConfig(dashboard.config);
-  const language = resolveLanguage(typeof req.query.lang === 'string' ? req.query.lang : config.language, preferredLanguages(req), SUPPORTED_LANGUAGES);
+  const language = resolveLanguage(typeof req.query.lang === 'string' ? req.query.lang : config.language, preferredLanguages(req), SUPPORTED_LANGUAGES, dashboard.default_language);
   await loadLocale(language);
   const messages = buildMessages(language);
   const format = requestedFormat || config.einkFormat;

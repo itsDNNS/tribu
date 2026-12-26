@@ -50,6 +50,7 @@ from app.models import (
     ShoppingList,
     Task,
     User,
+    UserNavOrder,
 )
 from app.schemas import (
     AUTH_RESPONSES,
@@ -85,6 +86,7 @@ from app.schemas import (
     sanitize_profile_image_data_url,
 )
 from app.core.utils import get_setting
+from app.modules.nav_router import KNOWN_UI_LANGUAGES
 from app.modules.rewards_router import _compute_balance
 from app.security import generate_display_token
 
@@ -846,6 +848,7 @@ def display_dashboard(
     ]
 
     timetables = _load_school_timetables(db, family_id, member_id)
+    language = db.query(UserNavOrder.ui_language).filter(UserNavOrder.user_id == device.created_by_user_id).scalar() if device.created_by_user_id else None
     return DisplayDashboardResponse(
         family_id=family_id,
         family_name=family.name if family else "",
@@ -858,6 +861,7 @@ def display_dashboard(
         tomorrow_school_timetables=_school_timetables_for(timetables, today + timedelta(days=1), membership_by_user_id),
         generated_at=now,
         time_format="12h" if get_setting(db, "time_format", "24h") == "12h" else "24h",
+        default_language=language if language in KNOWN_UI_LANGUAGES else None,
         today_events=[_event_projection(row, colors, refs) for row in _occurrences_overlapping(db, family_id, today_start, tomorrow_start, member_id)],
         tomorrow_events=[
             _event_projection(row, colors, refs)

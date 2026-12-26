@@ -2746,6 +2746,7 @@ class DisplayDashboardResponse(BaseModel):
     tomorrow_school_timetables: list[DisplaySchoolTimetableGroup] = Field(default_factory=list, description="School timetable groups for tomorrow (evening preview)")
     generated_at: Optional[datetime] = Field(None, description="Local wall time the payload was built")
     time_format: str = Field("24h", description="Instance clock format: 24h or 12h")
+    default_language: Optional[str] = Field(None, description="Fallback UI language code when the display is set to auto")
     today_events: list[DisplayDashboardEvent] = Field(default_factory=list, description="Events overlapping today")
     tomorrow_events: list[DisplayDashboardEvent] = Field(default_factory=list, description="Events overlapping tomorrow")
     week_events: list[DisplayDashboardEvent] = Field(default_factory=list, description="Events of the current Monday-based week")

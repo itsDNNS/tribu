@@ -165,8 +165,8 @@ export default function DisplayPage() {
     setDeviceLanguages(navigator.languages?.length ? [...navigator.languages] : [navigator.language]);
   }, []);
   const language = useMemo(
-    () => resolveLanguage(config.language, deviceLanguages, SUPPORTED_LANGUAGES),
-    [config.language, deviceLanguages]
+    () => resolveLanguage(config.language, deviceLanguages, SUPPORTED_LANGUAGES, dashboard?.default_language),
+    [config.language, deviceLanguages, dashboard?.default_language]
   );
   const { messages, ready: localeReady } = useLocaleMessages(language);
   // Nothing shows until the wall's language is here, so it never starts in English first.

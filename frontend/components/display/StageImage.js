@@ -30,6 +30,7 @@ export const IMAGE_FORMATS = {
 const BLACK = '#000';
 // Satori lays fragments out as rows, so card content uses explicit columns.
 const COLUMN = { display: 'flex', flexDirection: 'column', width: '100%' };
+const ELLIPSIS = { lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const WHITE = '#fff';
 
 // Which card each zone shows: one page per refresh, like the e-ink browser
@@ -123,14 +124,14 @@ function Initial({ s, member, filled = true, size = 22 }) {
 
 function Line({ s, children, bold = false, size = 14 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', fontSize: size * s, fontWeight: bold ? 700 : 400, marginBottom: 5 * s, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', alignItems: 'center', fontSize: size * s, fontWeight: bold ? 700 : 400, marginBottom: 5 * s, ...ELLIPSIS }}>
       {children}
     </div>
   );
 }
 
 function CardContent({ card, ctx }) {
-  const { dashboard, members, t, locale, timeFormat, now, ahead, s } = ctx;
+  const { dashboard, members, t, locale, timeFormat, now, ahead, s, short } = ctx;
   const clock = (date) => formatClock(date, locale, timeFormat);
   switch (card) {
     case 'dinner': {
@@ -148,8 +149,7 @@ function CardContent({ card, ctx }) {
     }
     case 'shopping': {
       const shopping = dashboard.shopping || { open_count: 0, lists: [] };
-      const items = shoppingItems(shopping.lists, 6);
-      const ellipsis = { lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+      const items = shoppingItems(shopping.lists, short ? 4 : 6);
       return (
         <div style={COLUMN}>
           <Label s={s}>{t('display.stage.shopping_title').replace('{count}', shopping.open_count)}</Label>
@@ -158,8 +158,8 @@ function CardContent({ card, ctx }) {
               <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', width: '50%', paddingRight: 6 * s, marginBottom: 4 * s, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', width: 12 * s, height: 12 * s, marginTop: 2 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 3 * s, marginRight: 6 * s, flexShrink: 0 }} />
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1, overflow: 'hidden' }}>
-                  <span style={{ ...ellipsis, fontSize: 13 * s }}>{item.label}</span>
-                  {item.listName && <span style={{ ...ellipsis, fontSize: 10 * s }}>{item.listName}</span>}
+                  <span style={{ ...ELLIPSIS, fontSize: 13 * s }}>{item.label}</span>
+                  {item.listName && <span style={{ ...ELLIPSIS, fontSize: 10 * s }}>{item.listName}</span>}
                 </div>
               </div>
             ))}
@@ -193,17 +193,17 @@ function CardContent({ card, ctx }) {
       );
     }
     case 'reminders': {
-      const tasks = (dashboard.due_tasks || []).slice(0, 4);
+      const tasks = (dashboard.due_tasks || []).slice(0, short ? 2 : 3);
       return (
         <div style={COLUMN}>
           <Label s={s}>{t(ahead ? 'display.stage.reminders_open' : 'display.stage.reminders_title')}</Label>
           {tasks.length === 0 && <Line s={s} size={13}>{t('display.stage.reminders_empty')}</Line>}
           {tasks.map((task, index) => (
-            <div key={`${task.title}-${index}`} style={{ display: 'flex', alignItems: 'flex-start', marginBottom: 6 * s }}>
+            <div key={`${task.title}-${index}`} style={{ display: 'flex', alignItems: 'flex-start', marginBottom: 5 * s }}>
               <div style={{ display: 'flex', width: 13 * s, height: 13 * s, marginTop: 2 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 3 * s, marginRight: 7 * s, flexShrink: 0 }} />
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 14 * s }}>{task.title}</span>
-                <span style={{ fontSize: 11 * s, textDecoration: task.due_state === 'overdue' ? 'underline' : 'none' }}>{t(`display.stage.due_${task.due_state || 'today'}`)}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                <span style={{ ...ELLIPSIS, fontSize: 14 * s }}>{task.title}</span>
+                <span style={{ ...ELLIPSIS, fontSize: 11 * s, textDecoration: task.due_state === 'overdue' ? 'underline' : 'none' }}>{t(`display.stage.due_${task.due_state || 'today'}`)}</span>
               </div>
             </div>
           ))}
@@ -217,7 +217,7 @@ function CardContent({ card, ctx }) {
           <Label s={s}>{t(ahead ? 'display.stage.school_tomorrow' : 'display.stage.school_today')}</Label>
           {!group && <Line s={s} size={13}>{t('display.stage.school_empty')}</Line>}
           {group && <Line s={s} bold size={14}>{[group.children.map((child) => child.display_name).join(' & '), group.class_label].filter(Boolean).join(' · ')}</Line>}
-          {group && group.lessons.filter((lesson) => lesson.kind !== 'break').slice(0, 6).map((lesson, index) => (
+          {group && group.lessons.filter((lesson) => lesson.kind !== 'break').slice(0, short ? 2 : 4).map((lesson, index) => (
             <Line key={index} s={s} size={13}>{`${lesson.start_time.slice(0, 5)}  ${lesson.subject || ''}`}</Line>
           ))}
         </div>
@@ -225,19 +225,20 @@ function CardContent({ card, ctx }) {
     }
     case 'soon':
     case 'birthdays': {
+      const limit = short ? 2 : 3;
       const items = card === 'soon'
-        ? soonItems(dashboard).slice(0, 3)
-        : (dashboard.upcoming_birthdays || []).slice(0, 4).map((item) => ({ kind: 'birthday', title: item.person_name, days: item.days_until }));
+        ? soonItems(dashboard).slice(0, limit)
+        : (dashboard.upcoming_birthdays || []).slice(0, limit).map((item) => ({ kind: 'birthday', title: item.person_name, days: item.days_until }));
       return (
         <div style={COLUMN}>
           <Label s={s}>{t(card === 'soon' ? 'display.stage.soon_title' : 'display.stage.birthdays_title')}</Label>
           {items.length === 0 && <Line s={s} size={13}>{t(card === 'soon' ? 'display.stage.soon_empty' : 'display.stage.birthdays_empty')}</Line>}
           {items.map((item) => (
             <div key={`${item.title}-${item.days}`} style={{ display: 'flex', alignItems: 'center', marginBottom: 6 * s }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36 * s, height: 30 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 6 * s, fontSize: 16 * s, fontWeight: 700, marginRight: 8 * s }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36 * s, height: 30 * s, border: `${2 * s}px solid ${BLACK}`, borderRadius: 6 * s, fontSize: 16 * s, fontWeight: 700, marginRight: 8 * s, flexShrink: 0 }}>
                 {String(Math.max(0, item.days))}
               </div>
-              <span style={{ fontSize: 14 * s, fontWeight: 700 }}>
+              <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0, fontSize: 14 * s, fontWeight: 700 }}>
                 {item.kind === 'birthday' ? t('display.stage.birthday_of').replace('{name}', item.title) : item.title}
               </span>
             </div>
@@ -251,12 +252,12 @@ function CardContent({ card, ctx }) {
         <div style={COLUMN}>
           <Label s={s}>{dashboard.rewards?.currency_name || t('display.stage.stars_title')}</Label>
           {rows.length === 0 && <Line s={s} size={13}>{t('display.stage.stars_empty')}</Line>}
-          {rows.slice(0, 3).map((row) => {
+          {rows.slice(0, short ? 2 : 3).map((row) => {
             const cost = row.next_reward_cost || 0;
             const filled = cost ? Math.min(10, Math.round((row.balance / cost) * 10)) : 0;
             return (
               <div key={row.member_ref} style={{ display: 'flex', flexDirection: 'column', marginBottom: 6 * s }}>
-                <span style={{ fontSize: 13 * s, fontWeight: 700 }}>{`${members[row.member_ref]?.display_name || ''} · ${row.balance}${cost ? ` / ${cost}` : ''}${row.next_reward_name ? ` · ${row.next_reward_name}` : ''}`}</span>
+                <span style={{ ...ELLIPSIS, fontSize: 13 * s, fontWeight: 700 }}>{`${members[row.member_ref]?.display_name || ''} · ${row.balance}${cost ? ` / ${cost}` : ''}${row.next_reward_name ? ` · ${row.next_reward_name}` : ''}`}</span>
                 {cost > 0 && (
                   <div style={{ display: 'flex', marginTop: 3 * s }}>
                     {Array.from({ length: 10 }, (_, index) => (
@@ -305,10 +306,10 @@ function CardContent({ card, ctx }) {
               const events = (dashboard.week_events || []).filter((event) => sameDay(parseLocal(event.starts_at), day));
               const today = sameDay(day, now);
               return (
-                <div key={day.toISOString()} style={{ display: 'flex', flexDirection: 'column', flex: 1, marginRight: 4 * s, padding: 5 * s, border: `${1.5 * s}px solid ${BLACK}`, borderRadius: 6 * s, background: today ? BLACK : WHITE, color: today ? WHITE : BLACK }}>
+                <div key={day.toISOString()} style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, marginRight: 4 * s, padding: 5 * s, border: `${1.5 * s}px solid ${BLACK}`, borderRadius: 6 * s, background: today ? BLACK : WHITE, color: today ? WHITE : BLACK }}>
                   <span style={{ fontSize: 12 * s, fontWeight: 700 }}>{`${weekday.format(day)} ${day.getDate()}`}</span>
                   {events.slice(0, 3).map((event, index) => (
-                    <span key={index} style={{ fontSize: 10 * s }}>{event.title}</span>
+                    <span key={index} style={{ ...ELLIPSIS, fontSize: 10 * s }}>{event.title}</span>
                   ))}
                 </div>
               );
@@ -376,8 +377,7 @@ function Timeline({ ctx, style }) {
                       color: WHITE,
                       fontSize: 11 * s,
                       fontWeight: 700,
-                      overflow: 'hidden',
-                      whiteSpace: 'nowrap',
+                      ...ELLIPSIS,
                     }}
                   >
                     {block.title}
@@ -511,7 +511,7 @@ export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
   const zone = (name, style) => (
     <Box s={s} style={style}>
       <div style={{ display: 'flex', flexDirection: 'column', width: '100%', flex: 1 }}>
-        <CardContent card={cards[name]} ctx={{ ...ctx, round: rounds[name] || 0 }} />
+        <CardContent card={cards[name]} ctx={{ ...ctx, round: rounds[name] || 0, short: name === 'c' }} />
       </div>
     </Box>
   );
@@ -549,15 +549,15 @@ export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
             <Label s={s}>{heroLabel}</Label>
             {hero ? (
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 30 * s, fontWeight: 700, marginRight: 10 * s }}>{clock(hero.start)}</span>
-                  <span style={{ fontSize: 28 * s, fontWeight: 700 }}>{hero.title}</span>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: 30 * s, fontWeight: 700, lineHeight: 1.15, whiteSpace: 'nowrap', flexShrink: 0, marginRight: 12 * s }}>{clock(hero.start)}</span>
+                  <span style={{ fontSize: 28 * s, fontWeight: 700, lineHeight: 1.15, display: 'block', lineClamp: 3, flex: 1, minWidth: 0 }}>{hero.title}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', marginTop: 4 * s, fontSize: 14 * s }}>
                   {(hero.member_refs || []).slice(0, 3).map((ref) => (
                     <div key={ref} style={{ display: 'flex', marginRight: 4 * s }}><Initial s={s} member={members[ref]} /></div>
                   ))}
-                  <span style={{ marginLeft: 4 * s }}>{[(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(', '), hero.location].filter(Boolean).join(' · ')}</span>
+                  <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0, marginLeft: 4 * s }}>{[(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(', '), hero.location].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
             ) : (
