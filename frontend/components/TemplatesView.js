@@ -198,7 +198,7 @@ export default function TemplatesView() {
           </div>
         </div>
         <div className="template-actions">
-          <button className="btn-primary small" disabled={applying} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
+          <button className="btn-ghost small" disabled={applying} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
             <Sparkles size={15} aria-hidden="true" /> {t(messages, 'module.templates.apply')}
           </button>
           {!template.is_builtin && (

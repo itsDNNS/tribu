@@ -203,7 +203,7 @@ function AdminPage(props) {
               {copy("invite")}
             </button>
             <button
-              className="fam-button primary"
+              className={`fam-button${activeTab === "members" ? " primary" : ""}`}
               disabled={demoMode}
               onClick={() => setEditor(null)}
             >
