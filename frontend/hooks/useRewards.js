@@ -5,6 +5,7 @@ import { useUndo, useWithoutDeleted } from '../contexts/UndoContext';
 import { t } from '../lib/i18n';
 import { errorText } from '../lib/helpers';
 import * as api from '../lib/api';
+import { useLoadStatus } from './useLoadStatus';
 
 const DEMO_REWARDS = {
   en: {
@@ -102,9 +103,9 @@ export function useRewards() {
   const [rules, setRules] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [praise, setPraise] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const loadStatus = useLoadStatus(!demoMode && familyId ? String(familyId) : null);
 
-  const loadAll = useCallback(async (quiet = false) => {
+  const loadAll = useCallback(async () => {
     if (demoMode) {
       const state = demoState(demoCopy(lang), members, familyId, me);
       setCurrency(state.currency);
@@ -113,10 +114,10 @@ export function useRewards() {
       setRules(state.rules);
       setTransactions(state.transactions);
       setPraise(state.praise);
-      setLoading(false);
       return;
     }
-    if (!quiet) setLoading(true);
+    if (!familyId) return;
+    const finish = loadStatus.begin();
     // Without a network the rewards keep what they last showed.
     const failed = { ok: false };
     const [cRes, bRes, catRes, rRes, tRes, pRes] = await Promise.all([
@@ -127,16 +128,17 @@ export function useRewards() {
       api.apiGetRewardTransactions(familyId, null, 50, 0),
       api.apiGetPraise(familyId),
     ].map((load) => load.catch(() => failed)));
+    // Undefined means a newer load or another family took over.
+    if (finish([cRes, bRes, catRes, rRes, tRes, pRes].every((res) => res.ok)) === undefined) return;
     // Lists stay lists even when a server answers with something else.
     const list = (value) => (Array.isArray(value) ? value : []);
-    if (cRes.ok && cRes.data?.id) setCurrency(cRes.data);
+    if (cRes.data?.id) setCurrency(cRes.data);
     if (bRes.ok) setBalances(list(bRes.data?.balances));
     if (catRes.ok) setCatalog(list(catRes.data));
     if (rRes.ok) setRules(list(rRes.data));
     if (tRes.ok) setTransactions(list(tRes.data?.items));
     if (pRes.ok) setPraise(list(pRes.data));
-    setLoading(false);
-  }, [familyId, demoMode, members, me, lang]);
+  }, [familyId, demoMode, members, me, lang, loadStatus.begin]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -197,14 +199,14 @@ export function useRewards() {
   }
   const shownPraise = useWithoutDeleted('praise', praise, ({ row }) => {
     setPraise((prev) => prev.filter((entry) => entry.id !== row.id));
-    if (!demoMode) loadAll(true);
+    if (!demoMode) loadAll();
     else if (row.amount > 0) adjustBalance(row.to_user_id, -row.amount);
   });
   const shownRules = useWithoutDeleted('praise_preset', rules, ({ id }) => setRules((prev) => prev.filter((rule) => rule.id !== id)));
   useEffect(() => onResult((entry, ok) => {
     if (entry.type !== 'reward_txn') return;
     if (ok) setTransactions((prev) => prev.map((tx) => tx.id === entry.id ? { ...tx, status: entry.value } : tx));
-    else if (!demoMode) return loadAll(true);
+    else if (!demoMode) return loadAll();
   }), [onResult, loadAll, demoMode]);
   const shownTransactions = transactions.map((tx) => (
     pendingFor('reward_txn', tx) ? { ...tx, status: 'rejected' } : tx
@@ -304,7 +306,8 @@ export function useRewards() {
   }
 
   return {
-    currency, balances, catalog, rules: shownRules, transactions: shownTransactions, praise: shownPraise, loading,
+    currency, balances, catalog, rules: shownRules, transactions: shownTransactions, praise: shownPraise,
+    loading: loadStatus.loading, failed: loadStatus.failed, missing: loadStatus.missing,
     myBalance, pendingTxns, pendingCount,
     sendPraise, deletePraise, setGoal, giveToGoal, achieveGoal,
     redeem, confirmTxn, rejectTxn, fulfillTxn,

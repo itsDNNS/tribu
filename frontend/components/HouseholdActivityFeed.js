@@ -1,6 +1,7 @@
 import { Activity, MessagesSquare, CalendarDays, CheckCircle, ShoppingCart, ClipboardCheck } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { DashboardCardHeading, DashboardBadge } from './DashboardDetails';
+import ListPlaceholder from './ListPlaceholder';
 import { parseServerInstant } from '../lib/helpers';
 import { activitySentence } from '../lib/activity/activitySentence';
 
@@ -15,16 +16,19 @@ function formatActivityTime(value, lang = 'en') {
   });
 }
 
-export default function HouseholdActivityFeed({ activity = [], messages = {}, lang = 'en', limit = 5, dashboard = false, bare = false }) {
+export default function HouseholdActivityFeed({ activity = [], messages = {}, lang = 'en', limit = 5, dashboard = false, bare = false, loadStatus, onRetry }) {
   const allEntries = Array.isArray(activity) ? activity : [];
   const entries = limit ? allEntries.slice(0, limit) : allEntries;
+  const missing = entries.length === 0 && ['loading', 'failed'].includes(loadStatus);
   const title = t(messages, dashboard ? 'module.dashboard.feed_title' : 'module.dashboard.activity_title');
   const unknownActor = t(messages, 'module.dashboard.activity_unknown_actor');
 
   return (
     <div className={`bento-card bento-activity${bare ? ' bento-activity-bare' : ''}`} role="region" aria-label={title}>
       {bare ? null : dashboard ? <DashboardCardHeading title={title} icon={MessagesSquare} /> : <div className="bento-card-header"><h2 className="bento-card-title"><Activity size={16} aria-hidden="true" /> {title}</h2></div>}
-      {entries.length === 0 ? (
+      {missing ? (
+        <ListPlaceholder failed={loadStatus === 'failed'} onRetry={onRetry} messages={messages} />
+      ) : entries.length === 0 ? (
         <div className="bento-empty">{t(messages, 'module.dashboard.activity_empty')}</div>
       ) : (
         <div className="activity-feed-list">

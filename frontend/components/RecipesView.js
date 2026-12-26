@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { useFinishDeletions } from '../hooks/useShopping';
 import * as api from '../lib/api';
 import { errorText, isImeComposing } from '../lib/helpers';
@@ -21,6 +22,7 @@ import { t, tc } from '../lib/i18n';
 import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient, formatIngredientAmount, safeHttpUrl, recipeDraftToForm, recipeToForm } from '../lib/recipes';
 import ConfirmDialog from './ConfirmDialog';
 import IngredientFields from './recipes/IngredientFields';
+import ListPlaceholder from './ListPlaceholder';
 import RecipeDetail from './recipes/RecipeDetail';
 import { inBody } from './inBody';
 import ModalDialog, { requestClose } from './ModalDialog';
@@ -351,8 +353,7 @@ export default function RecipesView() {
   const { success: toastSuccess, error: toastError } = useToast();
   const finishDeletions = useFinishDeletions();
   const [recipeItems, setRecipeItems] = useState([]);
-  const [loading, setLoading] = useState(Boolean(familyId && !demoMode));
-  const [loadedFamily, setLoadedFamily] = useState(null);
+  const loadStatus = useLoadStatus(!demoMode && familyId ? String(familyId) : null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => createEmptyRecipeForm());
@@ -369,17 +370,12 @@ export default function RecipesView() {
   const loadRecipes = useCallback(async (fid = familyId) => {
     if (!fid || demoMode) {
       setRecipeItems([]);
-      setLoadedFamily(null);
       return;
     }
-    setLoading(true);
-    const { ok, data } = await api.apiListRecipes(fid);
-    if (ok && Array.isArray(data)) {
-      setRecipeItems(data);
-      setLoadedFamily(fid);
-    }
-    setLoading(false);
-  }, [familyId, demoMode]);
+    const finish = loadStatus.begin();
+    const { ok, data } = await api.apiListRecipes(fid).catch(() => ({ ok: false }));
+    if (finish(Boolean(ok && Array.isArray(data)))) setRecipeItems(data);
+  }, [familyId, demoMode, loadStatus.begin]);
 
   useEffect(() => {
     loadRecipes();
@@ -468,7 +464,6 @@ export default function RecipesView() {
 
   const recipes = {
     recipes: recipeItems,
-    loading,
     ingredientHints,
     reload: loadRecipes,
     createRecipe,
@@ -483,8 +478,8 @@ export default function RecipesView() {
 
   const openRecipe = openId != null ? recipeItems.find((recipe) => recipe.id === openId) || null : null;
   useEffect(() => {
-    if (openId != null && !loading && (demoMode || loadedFamily === familyId) && !openRecipe) setOpenParam(null, { closeDetail: true });
-  }, [openId, loading, loadedFamily, demoMode, familyId, openRecipe, setOpenParam]);
+    if (openId != null && !loadStatus.missing && (demoMode || familyId) && !openRecipe) setOpenParam(null, { closeDetail: true });
+  }, [openId, loadStatus.missing, demoMode, familyId, openRecipe, setOpenParam]);
 
   const filteredRecipes = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -606,7 +601,7 @@ export default function RecipesView() {
           </button>
         )}
       </header>
-      {openRecipe ? (
+      {!loadStatus.missing && openRecipe ? (
         <RecipeDetail
           key={openRecipe.id}
           recipe={openRecipe}
@@ -630,9 +625,9 @@ export default function RecipesView() {
         </label>
       )}
 
-      {recipes.loading && <p className="recipe-loading">{t(messages, 'module.recipes.loading')}</p>}
-
-      {!hasRecipes ? !recipes.loading && (
+      {loadStatus.missing ? (
+        <ListPlaceholder failed={loadStatus.failed} onRetry={() => loadRecipes()} messages={messages} />
+      ) : !hasRecipes ? (
         <div className="recipe-empty-rich">
           <div className="recipe-empty-icon-wrap">
             <BookOpen size={34} aria-hidden="true" />

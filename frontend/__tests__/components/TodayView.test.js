@@ -111,6 +111,7 @@ describe('TodayView', () => {
     ];
     apiGetEvents.mockImplementation(() => Promise.resolve({ ok: true, data: events }));
     apiListSchoolTimetables.mockImplementation(() => Promise.resolve({ ok: true, data: [] }));
+    apiListMealPlans.mockImplementation(() => Promise.resolve({ ok: true, data: [] }));
   });
 
   it('shows the day in time order with a now marker', async () => {
@@ -170,20 +171,26 @@ describe('TodayView', () => {
   it.each([
     ['tasks', { loadState: { tasks: 'failed' } }],
     ['events', {}],
+    ['meals', {}],
   ])('says so when the %s could not be loaded, and tries again', async (what, overrides) => {
     mockTasks = [];
-    apiGetEvents.mockResolvedValue(what === 'events' ? { ok: false, status: 500 } : { ok: true, data: [] });
+    const request = what === 'meals' ? apiListMealPlans : apiGetEvents;
+    apiGetEvents.mockResolvedValue({ ok: true, data: [] });
+    if (what !== 'tasks') request.mockResolvedValue({ ok: false, status: 500 });
     await renderToday(overrides);
     expect(screen.queryByText('Nothing planned for today.')).not.toBeInTheDocument();
     let answer;
-    apiGetEvents.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    request.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
-    if (what === 'events') {
+    if (what !== 'tasks') {
       expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText('Nothing planned for today.')).not.toBeInTheDocument();
     }
-    await act(async () => { answer({ ok: true, data: events }); });
-    expect(screen.getByText('Dentist')).toBeInTheDocument();
+    // Only the meals load again, so the rest of the day stays.
+    if (what === 'meals') expect(screen.getByTestId('rewards-widget')).toBeInTheDocument();
+    await act(async () => { answer({ ok: true, data: what === 'meals' ? [] : events }); });
+    expect(screen.getByText(what === 'meals' ? 'Nothing planned for today.' : 'Dentist')).toBeInTheDocument();
     expect(mockApp.loadTasks).toHaveBeenCalledTimes(what === 'tasks' ? 1 : 0);
   });
 
@@ -294,6 +301,7 @@ describe('TodayView', () => {
       expect(screen.queryByRole('group', { name: messages['module.today.filter'] })).not.toBeInTheDocument();
       expect(screen.getByText('6')).toBeInTheDocument();
       expect(screen.getByText('4 more for Cinema')).toBeInTheDocument();
+      expect(apiListMealPlans).not.toHaveBeenCalled();
       expect(screen.getByRole('progressbar', { name: 'Cinema' })).toHaveAttribute('aria-valuenow', '6');
       expect(screen.queryByRole('region', { name: /School/ })).not.toBeInTheDocument();
     });

@@ -117,7 +117,7 @@ function BirthdayRow({ birthday, giftsKnown, ctx }) {
 export default function FamilyHub() {
   const {
     members = [], birthdays = [], activity = [], familyId, messages, lang, timeFormat, isChild, loadState = {},
-    demoMode, setActiveView, loadMembers, loadBirthdays, hiddenAreas = NO_HIDDEN_AREAS,
+    demoMode, setActiveView, loadMembers, loadBirthdays, loadActivity, hiddenAreas = NO_HIDDEN_AREAS,
   } = useApp();
   const tasks = useCurrentTasks();
   const rewards = useRewards();
@@ -219,7 +219,7 @@ export default function FamilyHub() {
                   </button>
                 )}
               </div>
-              <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={5} dashboard bare />
+              <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={5} dashboard bare loadStatus={loadState.activity} onRetry={() => loadActivity?.()} />
             </section>
           </div>
         </>

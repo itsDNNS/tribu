@@ -176,7 +176,8 @@ describe('MealPlansView', () => {
       families: [],
     });
     const { container } = render(<MealPlansView />);
-    await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', start, end));
+    await waitFor(() => expect(container.querySelector('.meal-grid-day-header')).not.toBeNull());
+    expect(apiListMealPlans).toHaveBeenCalledWith('1', start, end);
 
     const firstHeader = container.querySelector('.meal-grid-day-header');
     expect(firstHeader.querySelector('.meal-grid-day-name')).toHaveTextContent(dayName);
@@ -292,9 +293,9 @@ describe('MealPlansView', () => {
 
     const { container } = render(<MealPlansView />);
     await waitFor(() => expect(apiListMealPlans).toHaveBeenCalledWith('1', start, end));
+    expect(await screen.findByText(lang === 'de' ? '2 Zutaten aus 2 Mahlzeiten' : '2 ingredients from 2 meals')).toBeInTheDocument();
     const dayNames = [...container.querySelectorAll('.meal-grid-day-name')].map((el) => el.textContent);
     expect([dayNames[0], dayNames[6]]).toEqual(edges);
-    expect(await screen.findByText(lang === 'de' ? '2 Zutaten aus 2 Mahlzeiten' : '2 ingredients from 2 meals')).toBeInTheDocument();
 
     const reviewButton = screen.getByRole('button', { name: weekMessages['module.meal_plans.week_ingredients_review'] });
     const openSheet = () => {

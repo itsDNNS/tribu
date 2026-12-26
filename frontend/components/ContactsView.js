@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Cake, Copy, Plus, Search, UserPlus } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../contexts/ToastContext';
 import { useUndo } from '../contexts/UndoContext';
@@ -14,6 +15,7 @@ import ConfirmDialog from './ConfirmDialog';
 import ContactDetail from './contacts/ContactDetail';
 import ContactFormModal, { draftFrom, draftPayload, emptyDraft } from './contacts/ContactFormModal';
 import DuplicatesDialog from './contacts/DuplicatesDialog';
+import ListPlaceholder from './ListPlaceholder';
 import {
   avatarColor,
   birthdayDate,
@@ -49,7 +51,7 @@ export default function ContactsView() {
     loadMembers,
     viewParam,
     setViewParam,
-    contactsReady,
+    loadState = {},
   } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const { defer, cancel, settled, pendingFor, scopeGuard } = useUndo();
@@ -67,13 +69,18 @@ export default function ContactsView() {
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const duplicatesFamily = !demoMode && canEdit ? familyId : null;
+  const { missing: duplicatesMissing, begin: beginDuplicates } = useLoadStatus(duplicatesFamily);
   const loadDuplicates = useCallback(async () => {
-    if (demoMode || !canEdit || !familyId) return;
-    const { ok, data } = await api.apiGetContactDuplicates(Number(familyId));
-    if (ok && Array.isArray(data)) setDuplicates(data);
-  }, [demoMode, canEdit, familyId]);
+    if (!duplicatesFamily) return;
+    const finish = beginDuplicates();
+    const { ok, data } = await api.apiGetContactDuplicates(Number(duplicatesFamily)).catch(() => ({ ok: false }));
+    if (finish(ok && Array.isArray(data))) setDuplicates(data);
+  }, [duplicatesFamily, beginDuplicates]);
 
-  useEffect(() => { loadDuplicates(); }, [loadDuplicates, contacts]);
+  useEffect(() => {
+    if (!['loading', 'failed'].includes(loadState.contacts)) loadDuplicates();
+  }, [loadDuplicates, contacts, loadState.contacts]);
 
   const refresh = useCallback(async () => {
     await Promise.all([loadContacts(), loadBirthdays(), loadDashboard()]);
@@ -92,8 +99,8 @@ export default function ContactsView() {
   const coming = useMemo(() => upcoming(people), [people]);
   const selected = shown.find((contact) => contact.id === selectedId) || null;
   useEffect(() => {
-    if (selectedId != null && (contactsReady || demoMode) && !selected) setSelectedId(null, { closeDetail: true });
-  }, [selectedId, contactsReady, demoMode, selected, setSelectedId]);
+    if (selectedId != null && (loadState.contacts === 'ready' || demoMode) && !selected) setSelectedId(null, { closeDetail: true });
+  }, [selectedId, loadState.contacts, demoMode, selected, setSelectedId]);
 
   function openCreate() {
     setDraft(emptyDraft());
@@ -178,7 +185,6 @@ export default function ContactsView() {
     setBusy(false);
     if (!ok) return toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
     await Promise.all([refresh(), loadMembers?.()]);
-    await loadDuplicates();
     toastSuccess(t(messages, 'module.contacts.toast_linked'));
   }
 
@@ -216,13 +222,25 @@ export default function ContactsView() {
     }
   }, [selectedId]);
 
+  const duplicateList = duplicatesMissing ? [] : duplicates;
   useEffect(() => {
-    if (showDuplicates && duplicates.length === 0) setShowDuplicates(false);
-  }, [showDuplicates, duplicates.length]);
+    if (showDuplicates && duplicateList.length === 0) setShowDuplicates(false);
+  }, [showDuplicates, duplicateList.length]);
 
   const birthdayList = filter === 'birthdays'
     ? groupByMonth(people.filter((person) => (person.contact ? matchesQuery(person.contact, query) : matchesQuery({ full_name: person.name }, query))))
     : [];
+  const contactsFailed = loadState.contacts === 'failed';
+  const birthdaysLoading = [loadState.contacts, loadState.members].includes('loading');
+  // Only a family's first load replaces the page; a retry keeps search and filter in place.
+  const [openedFamily, setOpenedFamily] = useState(null);
+  if (!birthdaysLoading && openedFamily !== familyId) setOpenedFamily(familyId);
+  const birthdaysFailed = !birthdaysLoading && (contactsFailed || loadState.members === 'failed');
+  const retryBirthdays = () => Promise.all([
+    contactsFailed && loadContacts(),
+    loadState.members === 'failed' && loadMembers?.(),
+  ]);
+  const bodyLoading = !demoMode && birthdaysLoading && openedFamily !== familyId;
 
   const renderRow = (contact, extra) => {
     const { emails, phones } = channels(contact);
@@ -264,158 +282,171 @@ export default function ContactsView() {
         )}
       </header>
 
-      {coming.length > 0 && (
-        <section className="contacts-upcoming" aria-labelledby="contacts-upcoming-title">
-          <h2 id="contacts-upcoming-title" className="contacts-section-title">{t(messages, 'module.contacts.upcoming')}</h2>
-          <ul className="contacts-upcoming-list">
-            {coming.map((person) => {
-              const turns = turningAge(person.year, person.month, person.day);
-              const content = (
-                <>
-                  <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
-                    {initials(person.name)}
-                  </span>
-                  <span className="contacts-upcoming-text">
-                    <span className="contacts-upcoming-name">{person.name}</span>
-                    <span className="contacts-upcoming-date">
-                      {birthdayDate(person.month, person.day, locale)}
-                      {turns !== null && ` · ${t(messages, 'module.contacts.turns').replace('{age}', turns)}`}
-                    </span>
-                  </span>
-                  <span className={`contacts-upcoming-when${person.days === 0 ? ' today' : ''}`}>
-                    {person.days === 0 ? t(messages, 'module.birthdays.today') : t(messages, 'module.birthdays.days_until').replace('{days}', person.days)}
-                  </span>
-                </>
-              );
-              return (
-                <li key={person.key}>
-                  {person.contact ? (
-                    <button type="button" className="contacts-upcoming-card" onClick={() => { setFilter('all'); setSelectedId(person.contact.id, { push: true }); }}>
-                      {content}
+      {bodyLoading ? (
+        <ListPlaceholder messages={messages} />
+      ) : (
+        <>
+          {coming.length > 0 && (
+            <section className="contacts-upcoming" aria-labelledby="contacts-upcoming-title">
+              <h2 id="contacts-upcoming-title" className="contacts-section-title">{t(messages, 'module.contacts.upcoming')}</h2>
+              <ul className="contacts-upcoming-list">
+                {coming.map((person) => {
+                  const turns = turningAge(person.year, person.month, person.day);
+                  const content = (
+                    <>
+                      <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
+                        {initials(person.name)}
+                      </span>
+                      <span className="contacts-upcoming-text">
+                        <span className="contacts-upcoming-name">{person.name}</span>
+                        <span className="contacts-upcoming-date">
+                          {birthdayDate(person.month, person.day, locale)}
+                          {turns !== null && ` · ${t(messages, 'module.contacts.turns').replace('{age}', turns)}`}
+                        </span>
+                      </span>
+                      <span className={`contacts-upcoming-when${person.days === 0 ? ' today' : ''}`}>
+                        {person.days === 0 ? t(messages, 'module.birthdays.today') : t(messages, 'module.birthdays.days_until').replace('{days}', person.days)}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={person.key}>
+                      {person.contact ? (
+                        <button type="button" className="contacts-upcoming-card" onClick={() => { setFilter('all'); setSelectedId(person.contact.id, { push: true }); }}>
+                          {content}
+                        </button>
+                      ) : (
+                        <div className="contacts-upcoming-card member" title={t(messages, 'module.birthdays.member_tag')}>{content}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <div className="contacts-layout">
+            <div className="contacts-list-pane">
+              <div className="contacts-toolbar">
+                <label className="contacts-search">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t(messages, 'module.contacts.search')}
+                    aria-label={t(messages, 'module.contacts.search')}
+                  />
+                </label>
+                <div className="contacts-filter" role="group" aria-label={t(messages, 'contacts')}>
+                  {[['all', 'contacts_tab_contacts'], ['birthdays', 'contacts_tab_birthdays']].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`contacts-filter-chip${filter === key ? ' active' : ''}`}
+                      aria-pressed={filter === key}
+                      onClick={() => setFilter(key)}
+                    >
+                      {key === 'birthdays' && <Cake size={14} aria-hidden="true" />}
+                      {t(messages, label)}
                     </button>
-                  ) : (
-                    <div className="contacts-upcoming-card member" title={t(messages, 'module.birthdays.member_tag')}>{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+                  ))}
+                </div>
+              </div>
 
-      {canEdit && duplicates.length > 0 && (
-        <div className="contacts-duplicates-banner" role="status">
-          <Copy size={16} aria-hidden="true" />
-          <span>{t(messages, 'module.contacts.duplicates').replace('{count}', duplicates.length)}</span>
-          <button type="button" className="btn-secondary" onClick={() => setShowDuplicates(true)}>
-            {t(messages, 'module.contacts.review')}
-          </button>
-        </div>
-      )}
+              {filter === 'all' ? (
+                visible.length > 0 ? (
+                  groupByLetter(visible, locale).map(([letter, group]) => (
+                    <section key={letter} className="contacts-group" aria-label={letter}>
+                      <h3 className="contacts-section-letter">{letter}</h3>
+                      <ul className="contacts-list">{group.map((contact) => renderRow(contact))}</ul>
+                    </section>
+                  ))
+                ) : (contacts || []).length > 0 ? (
+                  <p className="contacts-empty-text contacts-no-match">{t(messages, 'module.contacts.no_match')}</p>
+                ) : contactsFailed || loadState.contacts === 'loading' ? (
+                  <ListPlaceholder failed={contactsFailed} onRetry={() => loadContacts()} messages={messages} />
+                ) : (
+                  <div className="contacts-empty">
+                    <div className="contacts-empty-text">{t(messages, 'module.contacts.no_contacts')}</div>
+                    {!demoMode && canEdit && (
+                      <div className="contacts-empty-actions">
+                        <button type="button" className="btn-primary" onClick={openCreate}>
+                          <Plus size={15} /> {t(messages, 'module.contacts.add')}
+                        </button>
+                        <button type="button" className="btn-ghost" onClick={() => setActiveView('settings')}>
+                          <UserPlus size={15} /> {t(messages, 'module.contacts.import_cta')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : birthdayList.length > 0 ? (
+                birthdayList.map(([month, group]) => (
+                  <section key={month} className="contacts-group" aria-label={monthName(month, locale)}>
+                    <h3 className="contacts-section-letter">{monthName(month, locale)}</h3>
+                    <ul className="contacts-list">
+                      {group.map((person) => {
+                        const when = `${birthdayDate(person.month, person.day, locale)}${person.year ? ` ${person.year}` : ''}`;
+                        return person.contact ? renderRow(person.contact, when) : (
+                          <li key={person.key}>
+                            <div className="contact-row member">
+                              <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
+                                {initials(person.name)}
+                              </span>
+                              <span className="contact-row-text">
+                                <span className="contact-row-name">{person.name} <span className="contact-row-tag">{t(messages, 'module.birthdays.member_tag')}</span></span>
+                                <span className="contact-row-sub">{when}</span>
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))
+              ) : birthdaysLoading || birthdaysFailed ? (
+                <ListPlaceholder failed={birthdaysFailed} onRetry={retryBirthdays} messages={messages} />
+              ) : (
+                <div className="contacts-empty">
+                  <div className="contacts-empty-text">{t(messages, 'module.birthdays.no_birthdays')}</div>
+                  <div className="contacts-empty-hint">{t(messages, 'module.birthdays.member_hint')}</div>
+                </div>
+              )}
+              {filter === 'birthdays' && birthdaysFailed && birthdayList.length > 0 && (
+                <ListPlaceholder failed onRetry={retryBirthdays} messages={messages} />
+              )}
+            </div>
 
-      <div className="contacts-layout">
-        <div className="contacts-list-pane">
-          <div className="contacts-toolbar">
-            <label className="contacts-search">
-              <Search size={15} aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t(messages, 'module.contacts.search')}
-                aria-label={t(messages, 'module.contacts.search')}
-              />
-            </label>
-            <div className="contacts-filter" role="group" aria-label={t(messages, 'contacts')}>
-              {[['all', 'contacts_tab_contacts'], ['birthdays', 'contacts_tab_birthdays']].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`contacts-filter-chip${filter === key ? ' active' : ''}`}
-                  aria-pressed={filter === key}
-                  onClick={() => setFilter(key)}
-                >
-                  {key === 'birthdays' && <Cake size={14} aria-hidden="true" />}
-                  {t(messages, label)}
-                </button>
-              ))}
+            <div className="contacts-detail-pane-wrap">
+              {selected ? (
+                <ContactDetail
+                  contact={selected}
+                  messages={messages}
+                  locale={locale}
+                  canEdit={canEdit}
+                  member={(members || []).find((m) => m.user_id === selected.member_user_id) || null}
+                  onUnlink={() => unlink(selected)}
+                  onEdit={openEdit}
+                  onBack={() => setSelectedId(null, { closeDetail: true })}
+                />
+              ) : (
+                <p className="contacts-select-hint">{t(messages, 'module.contacts.select_hint')}</p>
+              )}
             </div>
           </div>
 
-          {filter === 'all' ? (
-            visible.length > 0 ? (
-              groupByLetter(visible, locale).map(([letter, group]) => (
-                <section key={letter} className="contacts-group" aria-label={letter}>
-                  <h3 className="contacts-section-letter">{letter}</h3>
-                  <ul className="contacts-list">{group.map((contact) => renderRow(contact))}</ul>
-                </section>
-              ))
-            ) : (contacts || []).length > 0 ? (
-              <p className="contacts-empty-text contacts-no-match">{t(messages, 'module.contacts.no_match')}</p>
-            ) : (
-              <div className="contacts-empty">
-                <div className="contacts-empty-text">{t(messages, 'module.contacts.no_contacts')}</div>
-                {!demoMode && canEdit && (
-                  <div className="contacts-empty-actions">
-                    <button type="button" className="btn-primary" onClick={openCreate}>
-                      <Plus size={15} /> {t(messages, 'module.contacts.add')}
-                    </button>
-                    <button type="button" className="btn-ghost" onClick={() => setActiveView('settings')}>
-                      <UserPlus size={15} /> {t(messages, 'module.contacts.import_cta')}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )
-          ) : birthdayList.length > 0 ? (
-            birthdayList.map(([month, group]) => (
-              <section key={month} className="contacts-group" aria-label={monthName(month, locale)}>
-                <h3 className="contacts-section-letter">{monthName(month, locale)}</h3>
-                <ul className="contacts-list">
-                  {group.map((person) => {
-                    const when = `${birthdayDate(person.month, person.day, locale)}${person.year ? ` ${person.year}` : ''}`;
-                    return person.contact ? renderRow(person.contact, when) : (
-                      <li key={person.key}>
-                        <div className="contact-row member">
-                          <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
-                            {initials(person.name)}
-                          </span>
-                          <span className="contact-row-text">
-                            <span className="contact-row-name">{person.name} <span className="contact-row-tag">{t(messages, 'module.birthdays.member_tag')}</span></span>
-                            <span className="contact-row-sub">{when}</span>
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))
-          ) : (
-            <div className="contacts-empty">
-              <div className="contacts-empty-text">{t(messages, 'module.birthdays.no_birthdays')}</div>
-              <div className="contacts-empty-hint">{t(messages, 'module.birthdays.member_hint')}</div>
+          {canEdit && !contactsFailed && duplicateList.length > 0 && (
+            <div className="contacts-duplicates-banner" role="status">
+              <Copy size={16} aria-hidden="true" />
+              <span>{t(messages, 'module.contacts.duplicates').replace('{count}', duplicateList.length)}</span>
+              <button type="button" className="btn-secondary" onClick={() => setShowDuplicates(true)}>
+                {t(messages, 'module.contacts.review')}
+              </button>
             </div>
           )}
-        </div>
-
-        <div className="contacts-detail-pane-wrap">
-          {selected ? (
-            <ContactDetail
-              contact={selected}
-              messages={messages}
-              locale={locale}
-              canEdit={canEdit}
-              member={(members || []).find((m) => m.user_id === selected.member_user_id) || null}
-              onUnlink={() => unlink(selected)}
-              onEdit={openEdit}
-              onBack={() => setSelectedId(null, { closeDetail: true })}
-            />
-          ) : (
-            <p className="contacts-select-hint">{t(messages, 'module.contacts.select_hint')}</p>
-          )}
-        </div>
-      </div>
+        </>
+      )}
 
       {form && !form.deleting && (
         <ContactFormModal
@@ -445,7 +476,7 @@ export default function ContactsView() {
 
       {showDuplicates && (
         <DuplicatesDialog
-          groups={duplicates}
+          groups={duplicateList}
           contacts={contacts || []}
           members={members || []}
           onLink={link}

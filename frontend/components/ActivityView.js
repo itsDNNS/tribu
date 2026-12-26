@@ -3,7 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 
 export default function ActivityView() {
-  const { activity, messages, lang } = useApp();
+  const { activity, messages, lang, loadState = {}, loadActivity } = useApp();
 
   return (
     <div className="activity-page">
@@ -12,7 +12,7 @@ export default function ActivityView() {
       </header>
 
       <div className="activity-history-layout">
-        <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={0} />
+        <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={0} loadStatus={loadState.activity} onRetry={() => loadActivity()} />
       </div>
     </div>
   );

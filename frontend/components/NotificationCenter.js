@@ -9,6 +9,7 @@ import { parseServerInstant, serverTimeAgo } from '../lib/helpers';
 import { notificationLinkView } from '../lib/notificationLinks';
 import { isNotificationExpired } from '../lib/notificationExpiry';
 import { eventReminderTarget, reminderMuteToastKey, setReminderMute } from '../lib/reminderMute';
+import ListPlaceholder from './ListPlaceholder';
 
 const TYPE_ICONS = {
   event_reminder: CalendarDays,
@@ -61,7 +62,7 @@ export function renderNotificationBody(notif, messages) {
 export { isNotificationExpired };
 
 export default function NotificationCenter({ onClose } = {}) {
-  const { messages, lang, me, notifications, setNotifications, setUnreadCount, loadNotifications, setActiveView, setPendingEventLink, isAdmin, isChild, demoMode } = useApp();
+  const { messages, lang, me, notifications, setNotifications, setUnreadCount, loadNotifications, loadState = {}, setActiveView, setPendingEventLink, isAdmin, isChild, demoMode } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const { defer } = useUndo();
   const closeBtnRef = useRef(null);
@@ -348,12 +349,14 @@ export default function NotificationCenter({ onClose } = {}) {
       )}
 
       <div className="notif-list">
-        {shown.length === 0 && (
+        {shown.length === 0 && (['loading', 'failed'].includes(loadState.notifications) ? (
+          <ListPlaceholder failed={loadState.notifications === 'failed'} onRetry={() => loadNotifications()} messages={messages} />
+        ) : (
           <div className="notif-empty">
             <Bell size={32} className="notif-empty-icon" />
             <p>{t(messages, 'notifications_empty')}</p>
           </div>
-        )}
+        ))}
 
         {groups.map(group => (
           <div key={group.label}>

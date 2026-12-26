@@ -12,7 +12,7 @@ import { getTheme, isKnownTheme, lastThemeFor, listThemes, rememberTheme, themeS
 
 export const DEFAULT_NAV_ORDER = ['dashboard', 'calendar', 'weekly_plan', 'shopping', 'tasks', 'duties', 'activity', 'templates', 'meal_plans', 'school_timetables', 'recipes', 'family', 'rewards', 'gifts', 'contacts', 'notifications', 'settings', 'admin'];
 
-const LISTS_LOADING = { members: 'loading', birthdays: 'loading', tasks: 'loading', shoppingLists: 'loading', quickCaptureInbox: 'loading' };
+const familyLoading = ({ notifications = 'loading' }) => ({ notifications, members: 'loading', birthdays: 'loading', tasks: 'loading', shoppingLists: 'loading', contacts: 'loading', activity: 'loading', quickCaptureInbox: 'loading' });
 
 const AppContext = createContext(null);
 
@@ -56,7 +56,6 @@ export function AppProvider({ children }) {
     setEvents(data);
   }, []);
   const [contacts, setContacts] = useState([]);
-  const [contactsReady, setContactsReady] = useState(false);
   const [birthdays, setBirthdays] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [shoppingLists, setShoppingLists] = useState([]);
@@ -194,29 +193,25 @@ export function AppProvider({ children }) {
     ) setEvents(data);
   }, []);
 
-  const loadContacts = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetContacts(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) {
-      setContacts(data);
-      setContactsReady(true);
-    }
-  }, []);
-
   // A failed first load is remembered, so its view offers a retry instead of
   // an empty list. Once something is there, a failed refresh keeps it. Only
   // the newest request for the open family counts.
   const listRequests = useRef({});
   const loadList = useCallback(async (key, fid, request, apply) => {
-    const isActive = () => String(activeFamilyRef.current) === String(fid);
+    const isActive = () => fid == null || String(activeFamilyRef.current) === String(fid);
     if (isActive()) {
       listRequests.current[key] = request;
-      setLoadState((current) => (current[key] === 'failed' ? { ...current, [key]: 'loading' } : current));
+      setLoadState((current) => (current[key] === 'ready' || current[key] === 'loading' ? current : { ...current, [key]: 'loading' }));
     }
     const { ok, data } = await request.catch(() => ({ ok: false }));
     if (!isActive() || listRequests.current[key] !== request) return;
     if (ok) apply(data);
     setLoadState((current) => ({ ...current, [key]: ok || current[key] === 'ready' ? 'ready' : 'failed' }));
   }, []);
+
+  const loadContacts = useCallback((fid) => (
+    loadList('contacts', fid, api.apiGetContacts(fid), setContacts)
+  ), [loadList]);
 
   const loadMembers = useCallback((fid) => (
     loadList('members', fid, api.apiGetMembers(fid), setMembers)
@@ -234,10 +229,12 @@ export function AppProvider({ children }) {
     loadList('shoppingLists', fid, api.apiGetShoppingLists(fid), setShoppingLists)
   ), [loadList]);
 
-  const loadActivity = useCallback(async (fid) => {
-    const { ok, data } = await api.apiGetActivity(fid, 10, 0);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setActivity(Array.isArray(data?.items) ? data.items : []);
-  }, []);
+  const loadActivity = useCallback((fid) => loadList(
+    'activity',
+    fid,
+    api.apiGetActivity(fid, 10, 0),
+    (data) => setActivity(Array.isArray(data?.items) ? data.items : []),
+  ), [loadList]);
 
   const loadQuickCaptureInbox = useCallback((fid) => loadList(
     'quickCaptureInbox',
@@ -249,23 +246,25 @@ export function AppProvider({ children }) {
     },
   ), [loadList]);
 
-  const loadNotifications = useCallback(async () => {
-    const { ok, data } = await api.apiGetNotifications(50, 0);
-    if (ok) {
-      setNotifications(data);
-      setUnreadCount(data.filter((n) => !n.read).length);
-      if (data.length) {
-        lastEventIdRef.current = Math.max(lastEventIdRef.current, data[0].id);
+  const loadNotifications = useCallback(() => loadList(
+    'notifications',
+    null,
+    api.apiGetNotifications(50, 0),
+    (data) => {
+      const items = Array.isArray(data) ? data : [];
+      setNotifications(items);
+      setUnreadCount(items.filter((n) => !n.read).length);
+      if (items.length) {
+        lastEventIdRef.current = Math.max(lastEventIdRef.current, items[0].id);
       }
-    }
-  }, []);
+    },
+  ), [loadList]);
 
   const resetFamilyData = useCallback(() => {
     setMembers([]);
     setEvents([]);
     setSummary({ next_events: [], upcoming_birthdays: [] });
     setContacts([]);
-    setContactsReady(false);
     setBirthdays([]);
     setTasks([]);
     setShoppingLists([]);
@@ -276,6 +275,7 @@ export function AppProvider({ children }) {
   }, []);
 
   const resetData = useCallback(() => {
+    listRequests.current = {};
     resetFamilyData();
     setNotifications([]);
     setUnreadCount(0);
@@ -344,7 +344,7 @@ export function AppProvider({ children }) {
 
   const switchFamily = useCallback(async (fid) => {
     setLoading(true);
-    setLoadState(LISTS_LOADING);
+    setLoadState(familyLoading);
     activeFamilyRef.current = fid;
     setFamilyId(fid);
     resetFamilyData();
@@ -363,7 +363,7 @@ export function AppProvider({ children }) {
   }, [families, resetFamilyData, restoreView, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
 
   const loadFamilyDataInBackground = useCallback((fid) => {
-    setLoadState(LISTS_LOADING);
+    setLoadState(familyLoading);
     void Promise.allSettled([
       loadDashboard(fid),
       loadEvents(fid, rangeEventsVersionRef.current),
@@ -383,6 +383,7 @@ export function AppProvider({ children }) {
 
   const enterDemo = useCallback(() => {
     const demo = buildDemoData(lang);
+    listRequests.current = {};
     setDemoMode(true);
     setLoadState({});
     setMe(demo.me);
@@ -398,7 +399,6 @@ export function AppProvider({ children }) {
     setActivity(demo.activity || []);
     setQuickCaptureInbox(demo.quickCaptureInbox || []);
     setContacts(demo.contacts);
-    setContactsReady(true);
     setBirthdays(demo.birthdays);
     setSummary(demo.summary);
     setNeedsSetup(false);
@@ -424,6 +424,7 @@ export function AppProvider({ children }) {
     setDemoMode(false);
     setLoggedIn(false);
     setMe(null);
+    setLoadState({});
     resetData();
     if (routeRef.current.param) restoreView(routeRef.current.view, null);
     setFamilies([]);
@@ -652,10 +653,10 @@ export function AppProvider({ children }) {
     let backoff = 1000;
 
     (async () => {
-      const { ok: countOk, data: countData } = await api.apiGetUnreadCount();
-      if (!cancelled && countOk) setUnreadCount(countData.count);
+      const { ok: countOk, data: countData } = await api.apiGetUnreadCount().catch(() => ({ ok: false }));
+      if (!cancelled && countOk && countData) setUnreadCount(countData.count);
 
-      const { ok: listOk, data: listData } = await api.apiGetNotifications(1, 0);
+      const { ok: listOk, data: listData } = await api.apiGetNotifications(1, 0).catch(() => ({ ok: false }));
       if (!cancelled && listOk && listData?.length) {
         lastEventIdRef.current = listData[0].id;
       }
@@ -685,8 +686,8 @@ export function AppProvider({ children }) {
         es.close();
         if (!pollInterval && !cancelled) {
           pollInterval = setInterval(async () => {
-            const { ok, data: countData } = await api.apiGetUnreadCount();
-            if (!cancelled && ok) setUnreadCount(countData.count);
+            const { ok, data: countData } = await api.apiGetUnreadCount().catch(() => ({ ok: false }));
+            if (!cancelled && ok && countData) setUnreadCount(countData.count);
             if (!cancelled) await loadNotificationsWrapped();
           }, 30000);
         }
@@ -725,7 +726,7 @@ export function AppProvider({ children }) {
     // Data
     summary, setSummary,
     events, setEvents, setRangeEvents,
-    contacts, setContacts, contactsReady,
+    contacts, setContacts,
     birthdays, setBirthdays,
     tasks, setTasks,
     shoppingLists, setShoppingLists,

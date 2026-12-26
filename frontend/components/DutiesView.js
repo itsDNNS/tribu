@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import * as api from '../lib/api';
 import { localeForLang, startOfWeek, weekStartIndex } from '../lib/dates';
 import { formatDutyTime, isoDate, orderedWeekdays, weekdayName } from '../lib/duties';
 import { errorText } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import ConfirmDialog from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 import MemberAvatar from './MemberAvatar';
 import BottomSheet from './responsive/BottomSheet';
 import DutyDialog from './duties/DutyDialog';
@@ -37,7 +39,7 @@ export default function DutiesView() {
   const locale = localeForLang(lang);
   const firstDay = weekStartIndex(weekStart);
   const [weekOf, setWeekOf] = useState(() => startOfWeek(new Date(), firstDay));
-  const [duties, setDuties] = useState(null);
+  const [duties, setDuties] = useState([]);
   const [week, setWeek] = useState([]);
   const [editing, setEditing] = useState(null);
   const [picking, setPicking] = useState(null);
@@ -45,20 +47,24 @@ export default function DutiesView() {
   const [pausing, setPausing] = useState(null);
   const startIso = isoDate(weekOf);
   const todayIso = isoDate(new Date());
-  const shownWeek = useRef(startIso);
-  shownWeek.current = startIso;
+  const loadStatus = useLoadStatus(familyId ? `${familyId}:${startIso}` : null);
 
   useEffect(() => { setWeekOf(startOfWeek(new Date(), firstDay)); }, [firstDay]);
 
   const reload = useCallback(async () => {
     if (!familyId) return;
-    const [list, days] = await Promise.all([api.apiListDuties(familyId), api.apiGetDutyWeek(familyId, startIso)]);
-    if (list.ok) setDuties(list.data);
-    else toastError(t(messages, 'toast.error'));
-    // Paging quickly can bring an earlier week's answer in last.
-    if (days.ok && shownWeek.current === startIso) setWeek(days.data);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familyId, startIso]);
+    const finish = loadStatus.begin();
+    const [list, days] = await Promise.all([
+      api.apiListDuties(familyId).catch(() => ({ ok: false })),
+      api.apiGetDutyWeek(familyId, startIso).catch(() => ({ ok: false })),
+    ]);
+    const loaded = finish(Boolean(list.ok && days.ok));
+    if (loaded) {
+      setDuties(list.data);
+      setWeek(days.data);
+    }
+    return loaded;
+  }, [familyId, startIso, loadStatus.begin]);
 
   useEffect(() => { reload(); }, [reload]);
 
@@ -68,7 +74,7 @@ export default function DutiesView() {
       return;
     }
     if (doneKey) toastSuccess(t(messages, doneKey));
-    await reload();
+    if (await reload() === false) toastError(t(messages, 'toast.error'));
     loadTasks();
   };
 
@@ -189,27 +195,31 @@ export default function DutiesView() {
         )}
       </header>
 
-      {duties === null ? null : duties.length === 0 ? (
+      {duties.length > 0 && (
+        <div className="duty-week-nav">
+          <button type="button" className="btn btn-ghost" aria-label={t(messages, 'module.weekly_plan.previous_week')} onClick={() => setWeekOf(addDays(weekOf, -7))}>
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            aria-label={`${weekRange}, ${t(messages, 'module.weekly_plan.this_week')}`}
+            onClick={() => setWeekOf(startOfWeek(new Date(), firstDay))}
+          >
+            {weekRange}
+          </button>
+          <button type="button" className="btn btn-ghost" aria-label={t(messages, 'module.weekly_plan.next_week')} onClick={() => setWeekOf(addDays(weekOf, 7))}>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {loadStatus.missing ? (
+        <ListPlaceholder failed={loadStatus.failed} onRetry={reload} messages={messages} />
+      ) : duties.length === 0 ? (
         <p className="tasks-empty">{t(messages, 'module.duties.empty')}</p>
       ) : (
         <>
-          <div className="duty-week-nav">
-            <button type="button" className="btn btn-ghost" aria-label={t(messages, 'module.weekly_plan.previous_week')} onClick={() => setWeekOf(addDays(weekOf, -7))}>
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              aria-label={`${weekRange}, ${t(messages, 'module.weekly_plan.this_week')}`}
-              onClick={() => setWeekOf(startOfWeek(new Date(), firstDay))}
-            >
-              {weekRange}
-            </button>
-            <button type="button" className="btn btn-ghost" aria-label={t(messages, 'module.weekly_plan.next_week')} onClick={() => setWeekOf(addDays(weekOf, 7))}>
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-
           {Array.from({ length: 7 }, (_, i) => addDays(weekOf, i)).map((day) => {
             const iso = isoDate(day);
             const items = week.filter((occ) => occ.date === iso);

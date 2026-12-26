@@ -4,6 +4,7 @@ import { useToast } from '../contexts/ToastContext';
 import { t } from '../lib/i18n';
 import { errorText } from '../lib/helpers';
 import * as api from '../lib/api';
+import { useLoadStatus } from './useLoadStatus';
 import {
   buildOccasions, isoDate, nextBirthday, nextHoliday, recipientLinks, recipientMember, startOfToday, viewFor,
 } from '../lib/gifts';
@@ -75,7 +76,7 @@ export function useGifts() {
 
   const [gifts, setGifts] = useState([]);
   const [occasions, setOccasions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const loadStatus = useLoadStatus(!demoMode && familyId ? String(familyId) : null);
   const demo = useRef(null);
 
   const demoRefresh = useCallback(() => {
@@ -91,18 +92,21 @@ export function useGifts() {
     if (demoMode) {
       if (!demo.current) demo.current = demoState(DEMO_GIFTS[lang] || DEMO_GIFTS.en, members, birthdays, me, familyId);
       demoRefresh();
-      setLoading(false);
       return;
     }
     if (!familyId) return;
+    const finish = loadStatus.begin();
     const [listRes, occasionRes] = await Promise.all([
       api.apiGetGifts(familyId, { limit: 200 }).catch(() => ({ ok: false })),
       api.apiGetGiftOccasions(familyId).catch(() => ({ ok: false })),
     ]);
-    if (listRes.ok && Array.isArray(listRes.data?.items)) setGifts(listRes.data.items);
-    if (occasionRes.ok && Array.isArray(occasionRes.data?.items)) setOccasions(occasionRes.data.items);
-    setLoading(false);
-  }, [demoMode, familyId, lang, members, birthdays, me, demoRefresh]);
+    const listOk = Boolean(listRes.ok && Array.isArray(listRes.data?.items));
+    const occasionOk = Boolean(occasionRes.ok && Array.isArray(occasionRes.data?.items));
+    // Undefined means a newer load or another family took over.
+    if (finish(listOk && occasionOk) === undefined) return;
+    if (listOk) setGifts(listRes.data.items);
+    if (occasionOk) setOccasions(occasionRes.data.items);
+  }, [demoMode, familyId, lang, members, birthdays, me, demoRefresh, loadStatus.begin]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -226,7 +230,7 @@ export function useGifts() {
   );
 
   return {
-    loading, gifts, giftsById, occasions, myWishes, isAdult, meId,
+    loading: loadStatus.loading, failed: loadStatus.failed, missing: loadStatus.missing, gifts, giftsById, occasions, myWishes, isAdult, meId,
     save, remove, claim, unclaim, setStatus, setBudget, preview, reload: load,
   };
 }

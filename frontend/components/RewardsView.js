@@ -17,6 +17,7 @@ import {
   openFamilyGoals, personalWishes, transactionSign, waitingForAdults,
 } from '../lib/rewards';
 import ConfirmDialog from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 import MemberAvatar from './MemberAvatar';
 import { GiveDialog, PraiseDialog, StarsDialog, WishDialog } from './rewards/dialogs';
 import { Progress, SectionTitle, Stars, WishIcon } from './rewards/parts';
@@ -54,14 +55,11 @@ export default function RewardsView() {
   const waiting = isAdult ? waitingForAdults(rw.transactions) : { wishes: [], earnings: [], toGive: [], count: 0 };
   const stars = (amount, sign = '') => <Stars currency={rw.currency} name={starsName} amount={amount} sign={sign} />;
 
-  if (rw.loading) {
+  if (rw.missing) {
     return (
       <div className="rewards-page">
         <header className="list-header"><h1>{t(messages, 'module.rewards.name')}</h1></header>
-        <section className="rewards-card">
-          <div className="skeleton skeleton-text rewards-widget-skeleton-line" />
-          <div className="skeleton skeleton-text rewards-widget-skeleton-line short" />
-        </section>
+        <ListPlaceholder failed={rw.failed} onRetry={rw.loadAll} messages={messages} />
       </div>
     );
   }

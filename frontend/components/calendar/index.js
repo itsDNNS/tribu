@@ -483,14 +483,7 @@ export default function CalendarView(props) {
         )}
       </div>
       {!compact && personFilter}
-      {cal.rangeError && (
-        <p role="alert">
-          {copy('load_error')}{' '}
-          <button className="tc-btn" onClick={cal.loadEventsForRange}>
-            {copy('retry')}
-          </button>
-        </p>
-      )}
+      {cal.rangeError && <ListPlaceholder failed error="module.calendar.mockup.load_error" onRetry={cal.loadEventsForRange} messages={messages} />}
       {!cal.rangeError &&
         (compact ? (
           <>

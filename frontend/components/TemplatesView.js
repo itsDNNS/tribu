@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { t } from '../lib/i18n';
 import { errorText, showFormError } from '../lib/helpers';
 import { ConfirmDelete } from './ConfirmDialog';
+import ListPlaceholder from './ListPlaceholder';
 import {
   apiApplyHouseholdTemplate,
   apiCreateHouseholdTemplate,
@@ -42,7 +44,7 @@ export default function TemplatesView() {
   const [saving, save] = useSubmitLock(saveTemplate);
   const [applying, apply] = useSubmitLock(applyTemplate);
   const [templates, setTemplates] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const loadStatus = useLoadStatus(familyId && !isChild ? String(familyId) : null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [deleting, setDeleting] = useState(null);
@@ -54,18 +56,15 @@ export default function TemplatesView() {
   const [targetDate, setTargetDate] = useState(todayIso());
   const [shoppingListName, setShoppingListName] = useState('');
 
-  const loadTemplates = useCallback(async () => {
+  const loadTemplates = useCallback(async (refresh) => {
     if (!familyId || isChild) return;
-    setLoading(true);
+    const finish = loadStatus.begin();
     setError('');
-    const res = await apiGetHouseholdTemplates(familyId);
-    if (res.ok) {
-      setTemplates((res.data || []).map(normalizeTemplate));
-    } else {
-      setError(t(messages, 'module.templates.error'));
-    }
-    setLoading(false);
-  }, [familyId, isChild, messages]);
+    const { ok, data } = await apiGetHouseholdTemplates(familyId).catch(() => ({ ok: false }));
+    const loaded = finish(Boolean(ok && Array.isArray(data)));
+    if (loaded) setTemplates(data.map(normalizeTemplate));
+    else if (loaded === false && refresh === true) setError(t(messages, 'module.templates.error'));
+  }, [familyId, isChild, loadStatus.begin, messages]);
 
   useEffect(() => {
     loadTemplates();
@@ -137,7 +136,7 @@ export default function TemplatesView() {
       setStatus(t(messages, 'module.templates.created'));
       setFormOpen(false);
       setEditingTemplate(null);
-      await loadTemplates();
+      await loadTemplates(true);
     } else {
       setError(errorText(res.data?.detail, t(messages, 'module.templates.error'), messages));
     }
@@ -164,7 +163,7 @@ export default function TemplatesView() {
     setDeleting(null);
     if (res.ok) {
       setStatus(t(messages, 'module.templates.deleted'));
-      await loadTemplates();
+      await loadTemplates(true);
     } else {
       setError(t(messages, 'toast.delete_failed').replace('{name}', () => deleting.name));
     }
@@ -284,7 +283,9 @@ export default function TemplatesView() {
         </form>
       )}
 
-      {loading ? <div className="glass loading-card">{t(messages, 'module.templates.loading')}</div> : (
+      {loadStatus.missing ? (
+        <ListPlaceholder failed={loadStatus.failed} onRetry={loadTemplates} messages={messages} />
+      ) : (
         <>
           <section className="templates-section">
             <div className="section-title"><h2>{t(messages, 'module.templates.gallery')}</h2></div>

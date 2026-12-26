@@ -1,3 +1,4 @@
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { usePlannerLayout } from '../hooks/useResponsiveUI';
 import { useCurrentShoppingLists } from '../hooks/useShopping';
 import { useCurrentTasks } from '../hooks/useTasks';
@@ -8,7 +9,7 @@ import {
 } from './responsive/PlannerUI';
 import { eventOccursOn } from '../lib/calendar-dates';
 import { calendarEventStyle } from '../lib/calendar-colors';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -22,14 +23,13 @@ import {
   Plus,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import ListPlaceholder from './ListPlaceholder';
 import PersonFilter from './PersonFilter';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../lib/api';
 import { handOff, handoffDate } from '../lib/viewHandoff';
 import { startOfWeek, weekStartIndex } from '../lib/dates';
 import { parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function toIsoDate(date) {
   const d = parseDate(date);
@@ -323,6 +323,7 @@ export default function WeeklyPlanView({
   const shoppingLists = useCurrentShoppingLists();
   const {
     events = [],
+    mealPlans = [],
     birthdays = [],
     members = [],
     familyId,
@@ -332,9 +333,15 @@ export default function WeeklyPlanView({
     timeFormat,
     setActiveView,
     isChild,
+    demoMode,
     hiddenAreas = [],
     viewParam,
     setViewParam,
+    loadState = {},
+    loadMembers,
+    loadTasks,
+    loadBirthdays,
+    loadShoppingLists,
   } = useApp();
   const locale = lang === 'de' ? 'de-DE' : 'en-US';
   const [selectedDay, setSelectedDay] = useState(() => handoffDate(viewParam) || initialDate || new Date());
@@ -353,72 +360,47 @@ export default function WeeklyPlanView({
   const { ref: plannerRef, compact } = usePlannerLayout();
   const addMenuId = useId();
   const [presentation, setPresentation] = useState('day');
-  const [meals, setMeals] = useState(initialMeals || []);
-  const [weeklyEvents, setWeeklyEvents] = useState(initialEvents || events);
+  const [loadedMeals, setMeals] = useState([]);
+  const meals = initialMeals ?? (demoMode ? mealPlans : loadedMeals);
+  const [loadedEvents, setWeeklyEvents] = useState(events);
+  const weeklyEvents = initialEvents ?? (demoMode ? events : loadedEvents);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [recipes, setRecipes] = useState([]);
   const [visibleSections, setVisibleSections] = useState(
     () => new Set(SECTION_CONFIG.map((section) => section.key)),
   );
   const range = useMemo(() => getWeekRange(anchor, weekStart), [anchor, weekStart]);
+  const rangeStartIso = range.start.toISOString();
+  const rangeEndIso = new Date(range.end.getTime() + 1).toISOString();
+  const needEvents = !demoMode && initialEvents === null && !hiddenAreas.includes('calendar');
+  const needMeals = !demoMode && initialMeals === null && !hiddenAreas.includes('meal_plans');
+  const weekScope = familyId && (needEvents || needMeals) ? `${familyId}:${range.startIso}:${range.endIso}` : null;
+  const weekLoad = useLoadStatus(weekScope);
+
+  const loadWeek = useCallback(async () => {
+    if (!weekScope) return;
+    const finish = weekLoad.begin();
+    const [evRes, mealRes] = await Promise.all([
+      needEvents ? apiGetEvents(familyId, rangeStartIso, rangeEndIso).catch(() => ({ ok: false })) : null,
+      needMeals ? apiListMealPlans(familyId, range.startIso, range.endIso).catch(() => ({ ok: false })) : null,
+    ]);
+    const evOk = !needEvents || (evRes.ok !== false && Array.isArray(evRes.data));
+    const mealOk = !needMeals || (mealRes.ok !== false && Array.isArray(mealRes.data));
+    if (finish(evOk && mealOk)) {
+      if (needEvents) setWeeklyEvents(evRes.data);
+      if (needMeals) setMeals(mealRes.data);
+    }
+  }, [weekScope, needEvents, needMeals, familyId, rangeStartIso, rangeEndIso, range.startIso, range.endIso, weekLoad.begin]);
 
   useEffect(() => {
-    if (initialEvents !== null) return;
-    setWeeklyEvents(events);
-  }, [events, initialEvents]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (initialEvents !== null || !familyId)
-      return () => {
-        cancelled = true;
-      };
-    apiGetEvents(
-      familyId,
-      range.start.toISOString(),
-      new Date(range.end.getTime() + 1).toISOString(),
-    )
-      .then((res) => {
-        if (cancelled) return;
-        setWeeklyEvents(Array.isArray(res?.data) ? res.data : []);
-      })
-      .catch(() => {
-        if (!cancelled) setWeeklyEvents([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [familyId, initialEvents, range.startIso, range.endIso]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (initialMeals || !familyId)
-      return () => {
-        cancelled = true;
-      };
-    apiListMealPlans(familyId, range.startIso, range.endIso)
-      .then((res) => {
-        if (cancelled) return;
-        const items = Array.isArray(res?.data?.items)
-          ? res.data.items
-          : Array.isArray(res?.data)
-            ? res.data
-            : [];
-        setMeals(items);
-      })
-      .catch(() => {
-        if (!cancelled) setMeals([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [familyId, initialMeals, range.startIso, range.endIso]);
+    loadWeek();
+  }, [loadWeek]);
 
   // Meals named like a family recipe link to it.
   const recipesShown = !hiddenAreas.includes('recipes');
   useEffect(() => {
     let cancelled = false;
-    if (!familyId || !recipesShown) return undefined;
+    if (!familyId || !recipesShown || demoMode) return undefined;
     apiListRecipes(familyId)
       .then((res) => {
         if (!cancelled && Array.isArray(res?.data)) setRecipes(res.data);
@@ -427,7 +409,7 @@ export default function WeeklyPlanView({
     return () => {
       cancelled = true;
     };
-  }, [familyId, recipesShown]);
+  }, [familyId, recipesShown, demoMode]);
   const recipeFor = (meal) => {
     const name = String(meal?.meal_name || meal?.title || '').trim().toLowerCase();
     return name ? recipes.find((recipe) => String(recipe.title || '').trim().toLowerCase() === name) : null;
@@ -645,6 +627,22 @@ export default function WeeklyPlanView({
     />
   );
 
+  const contextKeys = demoMode ? [] : ['members', 'tasks', 'birthdays', 'shopping'].filter((key) => (
+    key === 'members' || (visibleSections.has(key) && !hiddenAreas.includes(key === 'birthdays' ? 'contacts' : key))
+  )).map((key) => key === 'shopping' ? 'shoppingLists' : key);
+  const contextLoading = contextKeys.some((key) => loadState[key] === 'loading');
+  const failedKeys = contextKeys.filter((key) => loadState[key] === 'failed');
+  const contextFailed = failedKeys.length > 0;
+  const loadFailed = !weekLoad.loading && !contextLoading && (weekLoad.failed || contextFailed);
+  const loadMissing = weekLoad.missing || contextLoading || contextFailed;
+  const retryWeek = () => {
+    if (weekLoad.failed) loadWeek();
+    if (failedKeys.includes('members')) loadMembers?.();
+    if (failedKeys.includes('tasks')) loadTasks?.();
+    if (failedKeys.includes('birthdays')) loadBirthdays?.();
+    if (failedKeys.includes('shoppingLists')) loadShoppingLists?.();
+  };
+
   return (
     <div
       ref={plannerRef}
@@ -679,6 +677,7 @@ export default function WeeklyPlanView({
           <button
             type="button"
             className="btn-secondary weekly-plan-icon-btn weekly-plan-print-btn no-print"
+            disabled={loadMissing}
             onClick={() => window.print()}
             aria-label={t(messages, 'module.weekly_plan.print')}
             title={t(messages, 'module.weekly_plan.print')}
@@ -688,7 +687,9 @@ export default function WeeklyPlanView({
         </div>
       </header>
 
-      <div className="week-glance-filters no-print">
+      {loadMissing && <ListPlaceholder failed={loadFailed} onRetry={retryWeek} messages={messages} />}
+
+      {!loadMissing && <div className="week-glance-filters no-print">
         {memberChips}
         <div className="week-glance-kinds" role="group" aria-label={t(messages, 'module.weekly_plan.filter_sections')}>
           {SECTION_CONFIG.map((section) => {
@@ -708,9 +709,9 @@ export default function WeeklyPlanView({
             );
           })}
         </div>
-      </div>
+      </div>}
 
-      {compact ? (
+      {!loadMissing && (compact ? (
         <div className="ui-weekly-compact no-print">
           <DayStrip days={days} selected={anchor} onSelect={setSelectedDay} locale={locale} messages={messages} />
           <WeekPresentation value={presentation} onChange={setPresentation} messages={messages} />
@@ -720,9 +721,9 @@ export default function WeeklyPlanView({
         </div>
       ) : (
         <div className="week-board no-print">{days.map((date) => dayColumn(date))}</div>
-      )}
+      ))}
 
-      {visibleSections.has('shopping') && sections.shopping.length > 0 && (
+      {!loadMissing && visibleSections.has('shopping') && sections.shopping.length > 0 && (
         <section className="week-glance-shopping no-print" aria-label={t(messages, 'module.weekly_plan.shopping')}>
           <span className="week-glance-shopping-label">
             <ShoppingCart size={15} aria-hidden="true" /> {t(messages, 'module.weekly_plan.shopping')}
@@ -737,7 +738,7 @@ export default function WeeklyPlanView({
       )}
 
       {/* Printing keeps the whole week per section. */}
-      <div className="weekly-plan-grid ui-print-only">
+      {!loadMissing && <div className="weekly-plan-grid ui-print-only">
         {visibleSections.has('events') && (
           <Section
             sectionKey="events"
@@ -833,7 +834,7 @@ export default function WeeklyPlanView({
             )}
           />
         )}
-      </div>
+      </div>}
     </div>
   );
 }
