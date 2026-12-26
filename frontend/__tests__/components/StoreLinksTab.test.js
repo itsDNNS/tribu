@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import StoreLinksTab from '../../components/settings/StoreLinksTab';
 import { buildMessages } from '../../lib/i18n';
@@ -7,6 +7,7 @@ import * as api from '../../lib/api';
 let mockAppState = {};
 const toastSuccess = jest.fn();
 const toastError = jest.fn();
+const market = { id: 7, name: 'Market', url_template: 'https://example.com/?q={query}' };
 
 jest.mock('../../lib/api');
 jest.mock('../../contexts/AppContext', () => ({ useApp: () => mockAppState }));
@@ -69,9 +70,7 @@ describe('StoreLinksTab', () => {
   });
 
   it('prefills and updates an existing row', async () => {
-    api.apiGetShoppingStoreLinks.mockResolvedValue({ ok: true, data: [
-      { id: 7, name: 'Market', url_template: 'https://example.com/?q={query}' },
-    ] });
+    api.apiGetShoppingStoreLinks.mockResolvedValue({ ok: true, data: [market] });
     render(<StoreLinksTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(screen.getByLabelText('Store name')).toHaveValue('Market');
@@ -84,13 +83,13 @@ describe('StoreLinksTab', () => {
   });
 
   it('asks before deleting and stops when declined', async () => {
-    api.apiGetShoppingStoreLinks.mockResolvedValue({ ok: true, data: [
-      { id: 7, name: 'Market', url_template: 'https://example.com/?q={query}' },
-    ] });
-    jest.spyOn(window, 'confirm').mockReturnValue(false);
+    api.apiGetShoppingStoreLinks.mockResolvedValue({ ok: true, data: [market] });
     render(<StoreLinksTab />);
     fireEvent.click(await screen.findByLabelText('Delete Market'));
-    expect(window.confirm).toHaveBeenCalledWith('Delete store Market?');
+    const dialog = screen.getByRole('dialog', { name: 'Delete Market' });
+    expect(dialog).toHaveTextContent('Delete store “Market”?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(dialog).not.toBeInTheDocument();
     expect(api.apiDeleteShoppingStoreLink).not.toHaveBeenCalled();
   });
 

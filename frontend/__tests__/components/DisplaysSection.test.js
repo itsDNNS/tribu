@@ -52,6 +52,7 @@ const messages = {
   display_status_active: 'Active',
   display_status_revoked: 'Revoked',
   display_revoke: 'Remove',
+  confirm_remove_named: 'Remove {name}',
   display_revoke_confirm: 'Remove "{name}"?',
   display_last_used: 'Last used: {when}',
   display_never_used: 'Never used',
@@ -265,7 +266,7 @@ describe('DisplaysSection', () => {
     expect(row.outerHTML).not.toMatch(/token_hash/);
 
     fireEvent.click(within(row).getByTestId('display-revoke-42'));
-    const dialog = await screen.findByRole('dialog', { name: 'Remove' });
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Hallway' });
     expect(dialog).toHaveTextContent('Remove "Hallway"?');
 
     await act(async () => {

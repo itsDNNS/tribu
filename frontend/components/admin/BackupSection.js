@@ -3,6 +3,7 @@ import { Archive } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { downloadBlob, errorText, parseServerInstant } from '../../lib/helpers';
+import { localeForLang } from '../../lib/dates';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import ConfirmDialog from '../ConfirmDialog';
@@ -28,7 +29,7 @@ function backupDocsHref(runbook) {
 }
 
 export default function BackupSection() {
-  const { messages } = useApp();
+  const { messages, lang } = useApp();
   const { error: toastError } = useToast();
   const [config, setConfig] = useState(null);
   const [status, setStatus] = useState(null);
@@ -117,21 +118,23 @@ export default function BackupSection() {
     downloadBlob(blob, filename);
   }
 
-  async function handleDelete(filename) {
+  function handleDelete(backup) {
+    const created = parseServerInstant(backup.created_at)?.toLocaleString(localeForLang(lang));
+    const label = created ? `${backup.filename} (${created})` : backup.filename;
     setConfirmAction({
-      title: t(messages, 'backup_delete'),
-      message: t(messages, 'backup_delete_confirm'),
-      danger: true,
-      action: async () => {
-        const { ok, data } = await api.apiDeleteBackup(filename);
+      title: t(messages, 'backup_delete_title'),
+      message: t(messages, 'backup_delete_confirm').replace('{name}', () => label),
+      confirmDanger: true,
+      onConfirm: async () => {
+        const { ok, data } = await api.apiDeleteBackup(backup.filename);
         if (!ok) {
           toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-        } else {
-          await loadConfig();
-          const nextBackups = (await loadBackups()) || backups;
-          await loadStatus({ fallbackBackups: nextBackups });
+          return;
         }
         setConfirmAction(null);
+        await loadConfig();
+        const nextBackups = (await loadBackups()) || backups;
+        await loadStatus({ fallbackBackups: nextBackups });
       },
     });
   }
@@ -145,16 +148,7 @@ export default function BackupSection() {
 
   return (
     <div className="admin-subpage admin-subpage-backups">
-      {confirmAction && (
-        <ConfirmDialog
-          title={confirmAction.title}
-          message={confirmAction.message}
-          confirmDanger={confirmAction.danger}
-          onConfirm={confirmAction.action}
-          onCancel={() => setConfirmAction(null)}
-          messages={messages}
-        />
-      )}
+      {confirmAction && <ConfirmDialog {...confirmAction} onCancel={() => setConfirmAction(null)} messages={messages} />}
       <div className="view-header adm-section-header admin-subpage-header">
         <div className="admin-subpage-title-block">
           <span className="admin-subpage-icon" aria-hidden="true">
@@ -285,7 +279,7 @@ export default function BackupSection() {
               <button className="btn-ghost" onClick={() => handleDownload(b.filename)}>
                 {t(messages, 'backup_download')}
               </button>
-              <button className="btn-ghost" onClick={() => handleDelete(b.filename)}>
+              <button className="btn-ghost" onClick={() => handleDelete(b)}>
                 {t(messages, 'backup_delete')}
               </button>
             </div>

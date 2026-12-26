@@ -6,6 +6,7 @@ import * as api from "../../lib/api";
 import { isNetworkFailure } from "../../lib/offline";
 import { errorText } from "../../lib/helpers";
 import { t } from "../../lib/i18n";
+import ConfirmDialog from "../ConfirmDialog";
 import MemberAvatar from "../MemberAvatar";
 import AdminDialog from "./AdminDialog";
 import { requestClose } from '../ModalDialog';
@@ -18,7 +19,7 @@ export default function MemberEditor({
   onPassword,
 }) {
   const { familyId, members, me, messages, demoMode } = useApp();
-  const { success: toastSuccess } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
   const member = members.find((m) => m.user_id === memberId);
   const creating = memberId === null;
   const own = memberId === me?.user_id;
@@ -37,6 +38,7 @@ export default function MemberEditor({
   const permissionChange = creating
     ? role === "admin"
     : member && (adult !== member.is_adult || role !== member.role);
+  const birthdayChange = birthday !== (member?.date_of_birth || "");
 
   async function request(promise) {
     const { ok, data } = await promise;
@@ -75,7 +77,7 @@ export default function MemberEditor({
         }
         if (!protectedRole && role !== savedRole)
           await request(api.apiSetRole(familyId, memberId, role));
-        if (birthday !== (member.date_of_birth || ""))
+        if (birthdayChange)
           await request(
             api.apiSetMemberBirthdate(familyId, memberId, birthday || null),
           );
@@ -112,7 +114,9 @@ export default function MemberEditor({
       await onChanged();
       onClose();
     } catch (err) {
-      setError(err.message || t(messages, "toast.error"));
+      const msg = err.message || t(messages, "toast.error");
+      setError(msg);
+      toastError(msg);
     } finally {
       setBusy(false);
     }
@@ -138,6 +142,27 @@ export default function MemberEditor({
     reader.readAsDataURL(file);
   }
 
+  if (dangerAction && member) {
+    const memberName = member.display_name || member.email || "";
+    const label = dangerAction === "remove"
+      ? t(messages, "confirm_remove_named").replace("{name}", () => memberName)
+      : t(messages, dangerAction === "reset_mfa" ? "reset_mfa" : "reset_password");
+    const message = (dangerAction === "remove"
+      ? t(messages, "remove_member_confirm")
+      : copy(dangerAction === "reset_mfa" ? "reset_mfa_confirm" : "reset_confirm")
+    ).replace("{name}", () => memberName);
+    return (
+      <ConfirmDialog
+        title={label}
+        message={message}
+        confirmDanger
+        onConfirm={runDangerAction}
+        onCancel={() => setDangerAction(null)}
+        messages={messages}
+      />
+    );
+  }
+
   return (
     <AdminDialog
       title={creating ? t(messages, "add_member") : copy("edit_member")}
@@ -160,7 +185,12 @@ export default function MemberEditor({
         </>
       }
     >
-      <form id="admin-member-form" onSubmit={save} className="fam-editor">
+      <form
+        id="admin-member-form"
+        onSubmit={save}
+        className="fam-editor"
+        data-unsaved={permissionChange || birthdayChange || avatar !== undefined || undefined}
+      >
         <fieldset disabled={busy || demoMode}>
           {!creating && (
             <div className="fam-editor-person">
@@ -294,37 +324,6 @@ export default function MemberEditor({
               >
                 <Trash2 size={14} />
                 {t(messages, "remove_member")}
-              </button>
-            </div>
-          )}
-          {dangerAction && (
-            <div
-              className="fam-confirm"
-              role="group"
-              aria-label={copy("confirm_action")}
-            >
-              <p>
-                {dangerAction === "remove"
-                  ? t(messages, "remove_member_confirm")
-                  : copy(
-                      dangerAction === "reset_mfa"
-                        ? "reset_mfa_confirm"
-                        : "reset_confirm",
-                    )}
-              </p>
-              <button
-                type="button"
-                className="fam-button danger"
-                onClick={runDangerAction}
-              >
-                {copy("confirm_action")}
-              </button>
-              <button
-                type="button"
-                className="fam-button"
-                onClick={() => setDangerAction(null)}
-              >
-                {t(messages, "cancel")}
               </button>
             </div>
           )}

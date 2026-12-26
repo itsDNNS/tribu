@@ -15,6 +15,7 @@ import {
   achievedFamilyGoals, currencyName, familyGoalProgress, goalFor, groupByDay,
   openFamilyGoals, personalWishes, transactionSign, waitingForAdults,
 } from '../lib/rewards';
+import ConfirmDialog from './ConfirmDialog';
 import MemberAvatar from './MemberAvatar';
 import { GiveDialog, PraiseDialog, StarsDialog, WishDialog } from './rewards/dialogs';
 import { Progress, SectionTitle, Stars, WishIcon } from './rewards/parts';
@@ -136,10 +137,21 @@ export default function RewardsView() {
           messages={messages}
           kind={dialog.kind}
           reward={dialog.reward}
+          initialDraft={dialog.draft}
           starsName={starsName}
           onSave={rw.saveReward}
-          onDelete={rw.deleteReward}
+          onRequestDelete={(draft) => setDialog({ ...dialog, type: 'delete-wish', draft })}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.type === 'delete-wish' && (
+        <ConfirmDialog
+          title={t(messages, dialog.kind === 'family' ? 'module.rewards.delete_family_goal' : 'module.gifts.delete_wish_title')}
+          message={t(messages, 'module.rewards.delete_confirm').replace('{name}', () => dialog.reward.name)}
+          confirmDanger
+          onConfirm={async () => { if (await rw.deleteReward(dialog.reward.id)) setDialog(null); }}
+          onCancel={() => setDialog({ ...dialog, type: 'wish' })}
+          messages={messages}
         />
       )}
       {dialog?.type === 'give' && (

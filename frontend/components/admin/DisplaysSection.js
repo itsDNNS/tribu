@@ -162,18 +162,18 @@ export default function DisplaysSection() {
 
   function handleRevoke(device) {
     setConfirmAction({
-      title: t(messages, 'display_revoke'),
-      message: t(messages, 'display_revoke_confirm').replace('{name}', device.name),
-      danger: true,
-      action: async () => {
+      title: t(messages, 'confirm_remove_named').replace('{name}', () => device.name),
+      message: t(messages, 'display_revoke_confirm').replace('{name}', () => device.name),
+      confirmDanger: true,
+      onConfirm: async () => {
         const { ok, data } = await api.apiRevokeDisplayDevice(familyId, device.id);
         if (!ok) {
           toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
-        } else {
-          if (expandedDeviceId === device.id) setExpandedDeviceId(null);
-          await load();
+          return;
         }
         setConfirmAction(null);
+        if (expandedDeviceId === device.id) setExpandedDeviceId(null);
+        await load();
       },
     });
   }
@@ -192,16 +192,7 @@ export default function DisplaysSection() {
 
   return (
     <div className="admin-subpage admin-subpage-displays">
-      {confirmAction && (
-        <ConfirmDialog
-          title={confirmAction.title}
-          message={confirmAction.message}
-          confirmDanger={confirmAction.danger}
-          onConfirm={confirmAction.action}
-          onCancel={() => setConfirmAction(null)}
-          messages={messages}
-        />
-      )}
+      {confirmAction && <ConfirmDialog {...confirmAction} onCancel={() => setConfirmAction(null)} messages={messages} />}
 
       <div className="view-header adm-section-header admin-subpage-header">
         <div className="admin-subpage-title-block">

@@ -4,6 +4,7 @@ import { useApp } from '../../contexts/AppContext';
 import { copyTextToClipboard } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
+import ConfirmDialog from '../ConfirmDialog';
 
 
 const DAV_SCOPES = ['calendar:read', 'calendar:write', 'contacts:read', 'contacts:write', 'tasks:read', 'tasks:write'];
@@ -106,6 +107,7 @@ export default function PhoneSyncTab() {
   const serverUrl = buildDavServerUrl();
   const [tokens, setTokens] = useState([]);
   const [createdToken, setCreatedToken] = useState(null);
+  const [revoking, setRevoking] = useState(null);
   const [loadingTokens, setLoadingTokens] = useState(false);
   const [tokenError, setTokenError] = useState(false);
 
@@ -175,13 +177,13 @@ export default function PhoneSyncTab() {
     }
   }
 
-  async function handleRevoke(token) {
-    if (!confirm(t(messages, 'phone_sync_disable_confirm'))) return;
+  async function confirmRevoke() {
     setTokenError(false);
     try {
-      const res = await api.apiRevokeToken(token.id);
+      const res = await api.apiRevokeToken(revoking.id);
       if (res.ok) {
-        setTokens(prev => prev.filter(item => item.id !== token.id));
+        setRevoking(null);
+        setTokens(prev => prev.filter(item => item.id !== revoking.id));
       } else {
         setTokenError(true);
       }
@@ -206,6 +208,17 @@ export default function PhoneSyncTab() {
 
   return (
     <div className="settings-grid">
+      {revoking && (
+        <ConfirmDialog
+          title={t(messages, 'phone_sync_disable_token')}
+          message={<>{t(messages, 'phone_sync_disable_confirm').replace('{name}', () => revoking.name)}
+            {tokenError && <span role="alert"> {t(messages, 'phone_sync_health_error')}</span>}</>}
+          confirmDanger
+          onConfirm={confirmRevoke}
+          onCancel={() => setRevoking(null)}
+          messages={messages}
+        />
+      )}
       <div className="settings-section">
         <div className="settings-section-title">
           <Smartphone size={16} />
@@ -277,7 +290,7 @@ export default function PhoneSyncTab() {
                 messages={messages}
                 lang={lang}
                 onRenew={handleRenew}
-                onRevoke={handleRevoke}
+                onRevoke={(token) => { setTokenError(false); setRevoking(token); }}
               />
             ))}
           </div>

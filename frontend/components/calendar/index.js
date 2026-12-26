@@ -36,6 +36,7 @@ import PersonFilter from '../PersonFilter';
 import BottomSheet from '../responsive/BottomSheet';
 import { weekStartIndex } from '../../lib/dates';
 import CalendarDialog from './CalendarDialog';
+import ConfirmDialog from '../ConfirmDialog';
 import { requestClose } from '../ModalDialog';
 import EventEditor from './EventEditor';
 import { calendarEventStyle } from '../../lib/calendar-colors';
@@ -74,9 +75,6 @@ export default function CalendarView(props) {
   };
   const [modal, setModal] = useState(null);
   const [memberFilter, setMemberFilter] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const deletePending = useRef(false);
   const reminderRef = useRef(null);
   // An event to open from a link, with its reminder choice in focus: the
   // "Don't remind me" push button of a series asks there. Read while
@@ -101,7 +99,6 @@ export default function CalendarView(props) {
     setModal(null);
     cal.cancelEdit();
     cal.cancelDuplicate();
-    setError('');
   };
   const patchSelectedEvent = (target, patch) =>
     setModal((current) =>
@@ -197,18 +194,10 @@ export default function CalendarView(props) {
     setModal({ kind: 'create' });
   };
   const remove = async (occurrence) => {
-    if (deletePending.current) return;
-    deletePending.current = true;
-    setBusy(true);
-    setError('');
     try {
       if (await cal.performDelete(modal.event.id, occurrence)) close();
-      else setError(t(messages, 'toast.error'));
     } catch {
-      setError(t(messages, 'toast.error'));
-    } finally {
-      deletePending.current = false;
-      setBusy(false);
+      toastError(t(messages, 'toast.error'));
     }
   };
   const first = new Date(
@@ -929,9 +918,7 @@ export default function CalendarView(props) {
         />
       )}
       {(modal?.kind === 'delete' || modal?.kind === 'edit-scope') && (() => {
-        const isDelete = modal.kind === 'delete';
-        const showBoth = !isDelete || selectedEvent.is_recurring;
-        const startDate = !isDelete ? parseDate(selectedEvent.starts_at) : null;
+        const startDate = parseDate(selectedEvent.starts_at);
         const scopeDate = startDate
           ? `${startDate.toLocaleDateString(locale, {
               weekday: 'long',
@@ -940,52 +927,45 @@ export default function CalendarView(props) {
               year: 'numeric',
             })}${selectedEvent.all_day ? '' : ` · ${time(selectedEvent.starts_at)}`}`
           : undefined;
+        const recurring = selectedEvent.is_recurring;
+        if (modal.kind === 'delete') return (
+          <ConfirmDialog
+            title={recurring ? t(messages, 'module.calendar.delete_recurring_question') : copy('delete')}
+            message={recurring && scopeDate
+              ? t(messages, 'module.calendar.delete_recurring_hint')
+                .replace('{title}', () => selectedEvent.title)
+                .replace('{date}', () => scopeDate)
+              : `${selectedEvent.title}${scopeDate ? ` (${scopeDate})` : ''}: ${copy('delete_hint')}`}
+            secondaryLabel={recurring && t(messages, 'module.calendar.delete_this_only')}
+            onSecondary={() => remove(selectedEvent.occurrence_date || dateKey(startDate))}
+            confirmLabel={t(messages, recurring ? 'module.calendar.delete_all' : 'module.calendar.delete_action')}
+            confirmDanger
+            onConfirm={() => remove(null)}
+            onCancel={close}
+            messages={messages}
+          />
+        );
         return (
           <CalendarDialog
-            title={
-              !isDelete
-                ? t(messages, 'module.calendar.edit_event')
-                : selectedEvent.is_recurring
-                  ? t(messages, 'module.calendar.delete_recurring_question')
-                  : copy('delete')
-            }
+            title={t(messages, 'module.calendar.edit_event')}
             subtitle={scopeDate}
             messages={messages}
-            busy={busy}
             onClose={close}
             actions={
               <>
-                <button type="button" className="tc-btn" disabled={busy} onClick={close}>
+                <button type="button" className="tc-btn" onClick={close}>
                   {t(messages, 'cancel')}
                 </button>
-                {showBoth && (
-                  <button
-                    type="button"
-                    className={`tc-btn ${isDelete ? 'danger' : 'primary'}`}
-                    disabled={busy}
-                    onClick={() =>
-                      isDelete
-                        ? remove(selectedEvent.occurrence_date || dateKey(parseDate(selectedEvent.starts_at)))
-                        : openEdit(selectedEvent, 'occurrence')
-                    }
-                  >
-                    {t(messages, 'module.calendar.delete_this_only')}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={isDelete ? 'tc-btn danger' : 'tc-btn'}
-                  disabled={busy}
-                  onClick={() => (isDelete ? remove(null) : openEdit(selectedEvent, 'series'))}
-                >
-                  {showBoth ? t(messages, 'module.calendar.delete_all') : copy('remove')}
+                <button type="button" className="tc-btn primary" onClick={() => openEdit(selectedEvent, 'occurrence')}>
+                  {t(messages, 'module.calendar.delete_this_only')}
+                </button>
+                <button type="button" className="tc-btn" onClick={() => openEdit(selectedEvent, 'series')}>
+                  {t(messages, 'module.calendar.delete_all')}
                 </button>
               </>
             }
           >
             <h3 className="tc-detail-title">{selectedEvent.title}</h3>
-            {isDelete && <p>{copy('delete_hint')}</p>}
-            {isDelete && error && <p role="alert" className="tc-error">{error}</p>}
           </CalendarDialog>
         );
       })()}

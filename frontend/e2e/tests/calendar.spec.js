@@ -168,7 +168,7 @@ test.describe('Mockup calendar', () => {
       await expect(page.getByRole('dialog')).toHaveAccessibleName(
         'Delete this event?',
       );
-      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await page.getByRole('button', { name: 'Delete event', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.reload();
       await openEvent(page, 22, 'Independent plan');

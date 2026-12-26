@@ -149,5 +149,16 @@ describe('ApiTokensTab', () => {
     expect(await screen.findByText('Aufgaben: Lesen · Einkauf: Lesen, Schreiben')).toBeInTheDocument();
     expect(screen.getByText('Vollzugriff')).toBeInTheDocument();
     expect(screen.queryByText(/shopping:read/)).not.toBeInTheDocument();
+
+    api.apiRevokeToken.mockResolvedValue({ ok: true });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Widerrufen' })[0]);
+    const dialog = screen.getByRole('dialog', { name: 'Token widerrufen' });
+    expect(dialog).toHaveTextContent('Ollama');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(api.apiRevokeToken).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Widerrufen' })[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Token widerrufen' })).getByRole('button', { name: 'Token widerrufen' }));
+    await waitFor(() => expect(api.apiRevokeToken).toHaveBeenCalledWith(1));
   });
 });
