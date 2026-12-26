@@ -49,7 +49,14 @@ describe('SearchOverlay', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(api.apiSearch).toHaveBeenLastCalledWith(3, 'Pfann');
-    fireEvent.click(await screen.findByRole('button', { name: 'Pfannkuchen' }));
+    const recipe = await screen.findByRole('button', { name: 'Pfannkuchen' });
+    const input = screen.getByRole('textbox');
+    ['shiftKey', 'altKey', 'ctrlKey', 'metaKey'].forEach((modifier) => {
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown', [modifier]: true })).toBe(true);
+    });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(recipe).toHaveFocus();
+    fireEvent.click(recipe);
     expect(takeHandoff('tribu_recipe_open')).toBe('19');
     expect(appState.setActiveView).toHaveBeenCalledWith('recipes');
     expect(appState.setPendingEventLink).not.toHaveBeenCalled();

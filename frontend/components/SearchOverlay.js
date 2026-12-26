@@ -72,6 +72,16 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
     onClose();
   };
 
+  function moveFocus(event) {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key) || isImeComposing(event)
+      || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const items = [...event.currentTarget.querySelectorAll('.search-input, .search-result-item')];
+    const index = items.indexOf(event.target);
+    if (index < 0 || items.length === 1) return;
+    event.preventDefault();
+    items.at((index + (event.key === 'ArrowDown' ? 1 : -1)) % items.length).focus();
+  }
+
   if (!open) return null;
 
   const needle = normalize(query.trim());
@@ -84,7 +94,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
   const noResults = Boolean(results) && !hasResults && query.length >= 2 && foundAreas.length === 0;
 
   return (
-    <ModalDialog className="ui-modal search-panel" aria-label={t(messages, 'search.placeholder')} onClose={onClose} guardInput={false} initialFocusRef={inputRef}>
+    <ModalDialog className="ui-modal search-panel" aria-label={t(messages, 'search.placeholder')} onClose={onClose} guardInput={false} initialFocusRef={inputRef} onKeyDown={moveFocus}>
       <div className="search-header">
         <Search size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
         <input
