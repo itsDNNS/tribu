@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import NotificationDestinationsTab from '../../components/settings/NotificationDestinationsTab';
 import { buildMessages } from '../../lib/i18n';
@@ -7,6 +7,17 @@ import * as api from '../../lib/api';
 let mockAppState = {};
 const toastSuccess = jest.fn();
 const toastError = jest.fn();
+const householdGotify = {
+  id: 9,
+  name: 'Household Gotify',
+  provider: 'apprise',
+  url_redacted: 'gotify://[redacted]',
+  events: ['calendar.reminder'],
+  active: true,
+  respect_quiet_hours: true,
+  has_secret: true,
+  last_status: 'never',
+};
 
 jest.mock('../../lib/api');
 jest.mock('../../contexts/AppContext', () => ({
@@ -73,20 +84,7 @@ describe('NotificationDestinationsTab', () => {
     expect(api.apiCreateNotificationDestination.mock.calls[0][0].events).not.toContain('shopping.list.changed');
     expect(toastSuccess).toHaveBeenCalledWith('Notification destination saved');
 
-    api.apiListNotificationDestinations.mockResolvedValue({
-      ok: true,
-      data: [{
-        id: 9,
-        name: 'Household Gotify',
-        provider: 'apprise',
-        url_redacted: 'gotify://[redacted]',
-        events: ['calendar.reminder'],
-        active: true,
-        respect_quiet_hours: true,
-        has_secret: true,
-        last_status: 'never',
-      }],
-    });
+    api.apiListNotificationDestinations.mockResolvedValue({ ok: true, data: [householdGotify] });
     render(<NotificationDestinationsTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'Send test' }));
 
@@ -113,20 +111,7 @@ describe('NotificationDestinationsTab', () => {
 
   it('disables test sends while the provider is unavailable', async () => {
     api.apiGetNotificationDestinationProviderStatus.mockResolvedValue({ ok: true, data: { available: false } });
-    api.apiListNotificationDestinations.mockResolvedValue({
-      ok: true,
-      data: [{
-        id: 9,
-        name: 'Household Gotify',
-        provider: 'apprise',
-        url_redacted: 'gotify://[redacted]',
-        events: ['calendar.reminder'],
-        active: true,
-        respect_quiet_hours: true,
-        has_secret: true,
-        last_status: 'never',
-      }],
-    });
+    api.apiListNotificationDestinations.mockResolvedValue({ ok: true, data: [householdGotify] });
 
     render(<NotificationDestinationsTab />);
 
@@ -135,20 +120,7 @@ describe('NotificationDestinationsTab', () => {
   });
 
   it('shows failed test notifications as errors instead of success toasts', async () => {
-    api.apiListNotificationDestinations.mockResolvedValue({
-      ok: true,
-      data: [{
-        id: 9,
-        name: 'Household Gotify',
-        provider: 'apprise',
-        url_redacted: 'gotify://[redacted]',
-        events: ['calendar.reminder'],
-        active: true,
-        respect_quiet_hours: true,
-        has_secret: true,
-        last_status: 'never',
-      }],
-    });
+    api.apiListNotificationDestinations.mockResolvedValue({ ok: true, data: [householdGotify] });
     api.apiTestNotificationDestination.mockResolvedValue({ ok: true, data: { status: 'failed', error: 'send_failed' } });
 
     render(<NotificationDestinationsTab />);
@@ -159,27 +131,14 @@ describe('NotificationDestinationsTab', () => {
   });
 
   it('asks for confirmation before deleting a destination', async () => {
-    api.apiListNotificationDestinations.mockResolvedValue({
-      ok: true,
-      data: [{
-        id: 9,
-        name: 'Household Gotify',
-        provider: 'apprise',
-        url_redacted: 'gotify://[redacted]',
-        events: ['calendar.reminder'],
-        active: true,
-        respect_quiet_hours: true,
-        has_secret: true,
-        last_status: 'never',
-      }],
-    });
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
-
+    api.apiListNotificationDestinations.mockResolvedValue({ ok: true, data: [householdGotify] });
     render(<NotificationDestinationsTab />);
     fireEvent.click(await screen.findByLabelText('Delete Household Gotify'));
 
-    expect(confirmSpy).toHaveBeenCalledWith('Delete notification destination Household Gotify?');
+    const dialog = screen.getByRole('dialog', { name: 'Delete Household Gotify' });
+    expect(dialog).toHaveTextContent('Delete notification destination “Household Gotify”?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(dialog).not.toBeInTheDocument();
     expect(api.apiDeleteNotificationDestination).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 });

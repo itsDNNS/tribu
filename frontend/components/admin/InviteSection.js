@@ -7,6 +7,7 @@ import {
   errorText,
   parseServerInstant,
 } from "../../lib/helpers";
+import { localeForLang } from "../../lib/dates";
 import { t } from "../../lib/i18n";
 import * as api from "../../lib/api";
 import ConfirmDialog from "../ConfirmDialog";
@@ -19,7 +20,7 @@ export default function InviteSection({
   onCreateConsumed,
   onChanged,
 } = {}) {
-  const { familyId, messages, demoMode } = useApp();
+  const { familyId, messages, demoMode, lang } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const copy = (key) => adminText(messages, key);
   const [filter, setFilter] = useState("all");
@@ -103,22 +104,25 @@ export default function InviteSection({
     }
   }
 
-  async function handleRevoke(inviteId) {
+  function handleRevoke(inv) {
+    const roleLabel = t(messages, inv.role_preset === "admin" ? "admin" : "member");
+    const expires = parseServerInstant(inv.expires_at)?.toLocaleDateString(localeForLang(lang));
+    const label = expires ? `${roleLabel} (${expires})` : roleLabel;
     setConfirmAction({
-      title: t(messages, "invite_revoke"),
-      message: t(messages, "invite_revoke_confirm"),
-      danger: true,
-      action: async () => {
-        const { ok, data } = await api.apiRevokeInvitation(familyId, inviteId);
+      title: t(messages, "invite_revoke_title"),
+      message: t(messages, "invite_revoke_confirm").replace("{name}", () => label),
+      confirmDanger: true,
+      onConfirm: async () => {
+        const { ok, data } = await api.apiRevokeInvitation(familyId, inv.id);
         if (!ok) {
           toastError(
             errorText(data?.detail, t(messages, "toast.error"), messages),
           );
-        } else {
-          await loadInvites();
-          onChanged?.();
+          return;
         }
         setConfirmAction(null);
+        await loadInvites();
+        onChanged?.();
       },
     });
   }
@@ -144,16 +148,7 @@ export default function InviteSection({
 
   return (
     <div className="admin-subpage admin-subpage-invites">
-      {confirmAction && (
-        <ConfirmDialog
-          title={confirmAction.title}
-          message={confirmAction.message}
-          confirmDanger={confirmAction.danger}
-          onConfirm={confirmAction.action}
-          onCancel={() => setConfirmAction(null)}
-          messages={messages}
-        />
-      )}
+      {confirmAction && <ConfirmDialog {...confirmAction} onCancel={() => setConfirmAction(null)} messages={messages} />}
       <div className="fam-invite-heading">
         <div>
           <h2>
@@ -265,7 +260,7 @@ export default function InviteSection({
                 {invitationState(inv) === "active" && (
                   <button
                     className="fam-button"
-                    onClick={() => handleRevoke(inv.id)}
+                    onClick={() => handleRevoke(inv)}
                   >
                     <Trash2 size={14} />
                     {t(messages, "invite_revoke")}

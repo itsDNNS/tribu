@@ -13,13 +13,6 @@ jest.mock('../../contexts/ToastContext', () => ({
   useToast: () => ({ error: toastError }),
 }));
 
-jest.mock('../../components/ConfirmDialog', () => ({ onConfirm }) => (
-  <div role="dialog">
-    Confirm dialog
-    <button type="button" onClick={onConfirm}>Confirm delete</button>
-  </div>
-));
-
 jest.mock('../../lib/helpers', () => {
   const actual = jest.requireActual('../../lib/helpers');
   return {
@@ -70,7 +63,8 @@ const messages = {
   backup_no_backups: 'No backups yet.',
   backup_download: 'Download',
   backup_delete: 'Delete',
-  backup_delete_confirm: 'Really delete this backup?',
+  backup_delete_title: 'Delete backup',
+  backup_delete_confirm: 'Permanently delete backup {name}?',
   backup_last: 'Last backup',
   backup_volume_hint: 'Backups are stored in the configured backup volume. Use external storage for safer retention.',
   backup_confidence_title: 'Backup confidence',
@@ -215,7 +209,9 @@ describe('BackupSection confidence panel', () => {
 
     await waitFor(() => expect(screen.getAllByText('tribu-backup-2026-04-29-090000.tar.gz').length).toBeGreaterThan(0));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete backup' });
+    expect(dialog).toHaveTextContent('tribu-backup-2026-04-29-090000.tar.gz');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete backup' }));
 
     await waitFor(() => expect(api.apiDeleteBackup).toHaveBeenCalledWith('tribu-backup-2026-04-29-090000.tar.gz'));
     expect(await screen.findByText('Backup status is temporarily unavailable.')).toBeInTheDocument();

@@ -4,6 +4,7 @@ import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
+import ConfirmDialog from '../ConfirmDialog';
 
 const DESTINATION_EVENTS = [
   ['calendar.reminder', 'notification_destinations_event_calendar'],
@@ -27,6 +28,7 @@ export default function NotificationDestinationsTab() {
   const [destinations, setDestinations] = useState([]);
   const [providerStatus, setProviderStatus] = useState({ available: null });
   const [form, setForm] = useState(emptyForm);
+  const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const loadDestinations = useCallback(async () => {
@@ -86,13 +88,14 @@ export default function NotificationDestinationsTab() {
     if (res.ok) await loadDestinations();
   }
 
-  async function handleDelete(destination) {
-    const message = t(messages, 'notification_destinations_delete_confirm').replace('{name}', destination.name);
-    if (!window.confirm(message)) return;
-    const res = await api.apiDeleteNotificationDestination(destination.id);
+  async function confirmDelete() {
+    const res = await api.apiDeleteNotificationDestination(deleting.id);
     if (res.ok) {
+      setDeleting(null);
       toastSuccess(t(messages, 'notification_destinations_deleted'));
       await loadDestinations();
+    } else {
+      toastError(t(messages, 'toast.error'));
     }
   }
 
@@ -113,6 +116,16 @@ export default function NotificationDestinationsTab() {
 
   return (
     <div className="settings-grid">
+      {deleting && (
+        <ConfirmDialog
+          title={t(messages, 'notification_destinations_delete_label').replace('{name}', () => deleting.name)}
+          message={t(messages, 'notification_destinations_delete_confirm').replace('{name}', () => deleting.name)}
+          confirmDanger
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
+          messages={messages}
+        />
+      )}
       <div className="settings-section">
         <div className="settings-section-title"><BellRing size={16} /> {t(messages, 'notification_destinations_title')}</div>
         <p className="settings-help">{t(messages, 'notification_destinations_help')}</p>
@@ -214,7 +227,7 @@ export default function NotificationDestinationsTab() {
                   <button
                     className="btn-ghost"
                     aria-label={t(messages, 'notification_destinations_delete_label').replace('{name}', destination.name)}
-                    onClick={() => handleDelete(destination)}
+                    onClick={() => setDeleting(destination)}
                   >
                     <Trash2 size={16} />
                   </button>

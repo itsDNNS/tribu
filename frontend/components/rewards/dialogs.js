@@ -121,12 +121,19 @@ export function PraiseDialog({ messages, members, me, canAddStars, presets = [],
 }
 
 /** Add or change a wish or a family goal. */
-export function WishDialog({ messages, kind, reward, starsName, onSave, onDelete, onClose }) {
-  const [name, setName] = useState(reward?.name || '');
-  const [cost, setCost] = useState(reward?.cost || (kind === 'family' ? 30 : 10));
-  const [icon, setIcon] = useState(reward?.icon || (kind === 'family' ? 'ferris' : 'gift'));
-  const [active, setActive] = useState(reward ? reward.is_active !== false : true);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+export function WishDialog({ messages, kind, reward, initialDraft, starsName, onSave, onRequestDelete, onClose }) {
+  const saved = {
+    name: reward?.name ?? '',
+    cost: reward?.cost ?? (kind === 'family' ? 30 : 10),
+    icon: reward?.icon || (kind === 'family' ? 'ferris' : 'gift'),
+    is_active: reward?.is_active !== false,
+  };
+  const initial = initialDraft ?? saved;
+  const unsaved = Object.keys(saved).some((key) => initial[key] !== saved[key]);
+  const [name, setName] = useState(initial.name);
+  const [cost, setCost] = useState(initial.cost);
+  const [icon, setIcon] = useState(initial.icon);
+  const [active, setActive] = useState(initial.is_active);
   const nameRef = useRef(null);
   const [saving, save] = useSubmitLock(submit);
   const family = kind === 'family';
@@ -158,19 +165,22 @@ export function WishDialog({ messages, kind, reward, starsName, onSave, onDelete
           submitLabel={t(messages, 'module.rewards.save')}
           busy={saving}
           disabled={!name.trim() || saving}
-          extra={reward && (confirmDelete ? (
-            <button type="button" data-instant disabled={saving} className="btn-ghost rewards-danger" onClick={async () => { if (await onDelete(reward.id)) onClose(); }}>
-              <Trash2 size={14} aria-hidden="true" /> {t(messages, 'module.rewards.delete_confirm')}
-            </button>
-          ) : (
-            <button type="button" data-instant disabled={saving} className="btn-ghost rewards-delete-trigger" onClick={() => setConfirmDelete(true)} aria-label={t(messages, 'delete')}>
+          extra={reward && (
+            <button
+              type="button"
+              data-instant
+              disabled={saving}
+              className="btn-ghost rewards-delete-trigger"
+              onClick={() => onRequestDelete({ name, cost, icon, is_active: active })}
+              aria-label={t(messages, family ? 'module.rewards.delete_family_goal' : 'module.gifts.delete_wish_title')}
+            >
               <Trash2 size={16} aria-hidden="true" />
             </button>
-          ))}
+          )}
         />
       )}
     >
-      <div className="rewards-field">
+      <div className="rewards-field" data-unsaved={unsaved || undefined}>
         <label htmlFor="rewards-wish-name">{t(messages, family ? 'module.rewards.family_goal_name' : 'module.rewards.wish_name')}</label>
         <input
           ref={nameRef}

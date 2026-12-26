@@ -82,6 +82,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
         onSubmit={tk.creating ? tk.createTask : tk.updateTask}
         title={tk.creating ? t(messages, 'module.tasks.new_task') : undefined}
         submitLabel={tk.creating ? t(messages, 'module.tasks.add') : undefined}
+        showRecurrenceScope={Boolean(tk.editingTask && tk.editingTask.status !== 'done' && (tk.editForm.recurrence || tk.editingTask.recurrence))}
       />
 
       {actionTask && (
@@ -110,7 +111,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
             </button>
             <button type="button" className="task-action danger" onClick={() => { const task = actionTask; setActionTask(null); tk.deleteTask(task); }}>
               <Trash2 size={18} aria-hidden="true" />
-              {t(messages, 'module.tasks.delete_task')}
+              {t(messages, actionTask.recurrence && actionTask.status !== 'done' ? 'module.tasks.delete_recurring_task' : 'module.tasks.delete_task')}
             </button>
           </div>
         </BottomSheet>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import PhoneSyncTab from '../../components/settings/PhoneSyncTab';
 import { buildMessages } from '../../lib/i18n';
@@ -141,7 +141,6 @@ test('renews and disables DAV tokens from the health view', async () => {
     }],
   });
   mockAppState = baseState();
-  global.confirm = jest.fn(() => true);
 
   render(<PhoneSyncTab />);
 
@@ -153,6 +152,9 @@ test('renews and disables DAV tokens from the health view', async () => {
   expect(await screen.findByText('tribu_pat_new')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: /Token deaktivieren/i }));
+  const dialog = screen.getByRole('dialog', { name: 'Token deaktivieren' });
+  expect(dialog).toHaveTextContent('DAVx5');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Token deaktivieren' }));
   await waitFor(() => expect(api.apiRevokeToken).toHaveBeenCalledWith(7));
 });
 

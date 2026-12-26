@@ -32,6 +32,7 @@ jest.mock('../../contexts/AppContext', () => ({
       'module.tasks.actions': 'Aktionen für {title}',
       'module.tasks.edit': 'Bearbeiten',
       'module.tasks.delete_task': 'Aufgabe löschen',
+      'module.tasks.delete_recurring_task': 'Aufgabe und künftige Wiederholungen löschen',
       'module.tasks.filter_assignee': 'Nach Person filtern',
       'module.tasks.since': 'Seit {date}',
       'module.tasks.more': '{count} weitere Aufgaben',
@@ -137,6 +138,8 @@ describe('TasksView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Buy milk' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Aufgabe löschen/ }));
     expect(mockDeleteTask).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Late one' }));
+    expect(screen.getByRole('button', { name: 'Aufgabe und künftige Wiederholungen löschen' })).toBeVisible();
   });
 
   it('filters by person and creates tasks from one button', () => {

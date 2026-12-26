@@ -134,7 +134,6 @@ export default function DutiesView() {
         <ConfirmDialog
           title={t(messages, 'module.duties.delete')}
           message={t(messages, 'module.duties.delete_confirm').replace('{title}', deleting.title)}
-          confirmLabel={t(messages, 'module.duties.delete')}
           confirmDanger
           messages={messages}
           onCancel={() => setDeleting(null)}

@@ -427,7 +427,7 @@ describe('MealPlansView', () => {
     expect(screen.getByRole('dialog', { name: 'Mahlzeit löschen' })).toBeInTheDocument();
     expect(screen.getByText('Delete Pasta wirklich löschen?')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mahlzeit löschen' }));
     await waitFor(() => expect(apiDeleteMealPlan).toHaveBeenCalledWith(7));
   });
 });

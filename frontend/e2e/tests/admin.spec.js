@@ -96,7 +96,7 @@ test('member dialog persists creation, role changes and removal through the API'
   dialog = await reopen();
   await expect(dialog.getByRole('combobox', { name: 'Role', exact: true })).toHaveValue('member');
   await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Confirm change', exact: true }).click();
+  await dialog.getByRole('button', { name: `Remove ${name}`, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.fam-member-name', { hasText: name })).toHaveCount(0);
 });

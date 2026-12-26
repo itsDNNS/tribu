@@ -1,22 +1,17 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { t } from '../lib/i18n';
 import { inBody } from './inBody';
 import ModalDialog from './ModalDialog';
 
-export default function ConfirmDialog({ title, message, confirmLabel, confirmDanger, onConfirm, onCancel, messages, guardInput = false }) {
+export default function ConfirmDialog({
+  title, message, confirmLabel, confirmDanger, onConfirm, onCancel, messages,
+  secondaryLabel, onSecondary, guardInput = false,
+}) {
   const id = useId();
   const confirmBtnRef = useRef(null);
   const cancelBtnRef = useRef(null);
-  const [loading, setLoading] = useState(false);
-
-  async function handleConfirm() {
-    setLoading(true);
-    try {
-      await onConfirm();
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [loading, run] = useSubmitLock((action) => action());
 
   // A destructive confirmation starts on the safe choice.
   return inBody(
@@ -32,10 +27,15 @@ export default function ConfirmDialog({ title, message, confirmLabel, confirmDan
       <div id={`${id}-title`} className="cal-dialog-title">{title}</div>
       {message && <div id={`${id}-desc`} className="cal-dialog-subtitle">{message}</div>}
       <div className="cal-dialog-actions">
-        <button ref={confirmBtnRef} className={`btn-sm${confirmDanger ? ' cal-dialog-delete-all' : ''}`} onClick={handleConfirm} disabled={loading}>
-          {confirmLabel || t(messages, 'confirm')}
+        {secondaryLabel && onSecondary && (
+          <button type="button" className={`btn-sm${confirmDanger ? ' cal-dialog-delete-all' : ''}`} onClick={() => run(onSecondary)} disabled={loading}>
+            {secondaryLabel}
+          </button>
+        )}
+        <button type="button" ref={confirmBtnRef} className={`btn-sm${confirmDanger ? ' cal-dialog-delete-all' : ''}`} onClick={() => run(onConfirm)} disabled={loading}>
+          {confirmLabel || title}
         </button>
-        <button ref={cancelBtnRef} className="btn-sm cal-dialog-cancel" onClick={onCancel} disabled={loading}>
+        <button type="button" ref={cancelBtnRef} className="btn-sm cal-dialog-cancel" onClick={onCancel} disabled={loading}>
           {t(messages, 'cancel')}
         </button>
       </div>

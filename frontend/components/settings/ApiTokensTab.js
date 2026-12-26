@@ -6,6 +6,7 @@ import { copyTextToClipboard, parseServerInstant } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import { FULL_ACCESS_SCOPE, formatTokenScopes, tokenScopeModulesFor } from '../../lib/tokenScopes';
+import ConfirmDialog from '../ConfirmDialog';
 
 export default function ApiTokensTab() {
   const { messages, lang, loggedIn, demoMode, isAdmin } = useApp();
@@ -19,6 +20,7 @@ export default function ApiTokensTab() {
   const [newScopes, setNewScopes] = useState([FULL_ACCESS_SCOPE]);
   const [newExpiry, setNewExpiry] = useState('');
   const [createdToken, setCreatedToken] = useState(null);
+  const [revoking, setRevoking] = useState(null);
   const [copied, setCopied] = useState(false);
   // One request at a time: a double click must not create two tokens and
   // replace the secret of the first before it could be copied.
@@ -82,11 +84,11 @@ export default function ApiTokensTab() {
     }
   }
 
-  async function handleRevoke(tokenId) {
-    if (!confirm(t(messages, 'token_revoke_confirm'))) return;
-    const res = await api.apiRevokeToken(tokenId);
+  async function confirmRevoke() {
+    const res = await api.apiRevokeToken(revoking.id);
     if (res.ok) {
-      setTokens(prev => prev.filter(tk => tk.id !== tokenId));
+      setRevoking(null);
+      setTokens(prev => prev.filter(tk => tk.id !== revoking.id));
       toastSuccess(t(messages, 'toast.token_revoked'));
     } else {
       toastError(t(messages, 'toast.error'));
@@ -107,6 +109,16 @@ export default function ApiTokensTab() {
 
   return (
     <div className="settings-grid">
+      {revoking && (
+        <ConfirmDialog
+          title={t(messages, 'token_revoke_title')}
+          message={t(messages, 'token_revoke_confirm').replace('{name}', () => revoking.name)}
+          confirmDanger
+          onConfirm={confirmRevoke}
+          onCancel={() => setRevoking(null)}
+          messages={messages}
+        />
+      )}
       <div className="settings-section">
         <div className="settings-section-title"><Key size={16} /> {t(messages, 'api_tokens')}</div>
         <p className="set-token-section-desc">
@@ -160,7 +172,7 @@ export default function ApiTokensTab() {
               </div>
               <button
                 className="btn-ghost set-token-revoke"
-                onClick={() => handleRevoke(tk.id)}
+                onClick={() => setRevoking(tk)}
               >
                 <Trash2 size={14} /> {t(messages, 'token_revoke')}
               </button>

@@ -15,6 +15,7 @@ export default function TaskEditDialog({
   onSubmit,
   title,
   submitLabel,
+  showRecurrenceScope = false,
 }) {
   const firstFieldRef = useRef(null);
   const fieldId = useId();
@@ -46,6 +47,7 @@ export default function TaskEditDialog({
         <label htmlFor={`${fieldId}-title`}>{t(messages, 'module.tasks.title')}</label>
         <input
           ref={firstFieldRef}
+          aria-describedby={showRecurrenceScope ? `${fieldId}-scope` : undefined}
           id={`${fieldId}-title`}
           className="form-input"
           value={form.title}
@@ -53,6 +55,7 @@ export default function TaskEditDialog({
           required
           maxLength={240}
         />
+        {showRecurrenceScope && <p id={`${fieldId}-scope`} className="rewards-field-hint">{t(messages, 'module.tasks.edit_recurring_scope')}</p>}
       </div>
       <div className="rewards-field">
         <label htmlFor={`${fieldId}-description`}>{t(messages, 'module.tasks.description')}</label>

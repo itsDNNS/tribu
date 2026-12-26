@@ -221,7 +221,7 @@ describe('Mockup calendar and event overlays', () => {
     render(<Harness />);openEditor();
     fireEvent.click(screen.getByRole('button',{name:'Delete',exact:true}));
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Delete this event?');
-    fireEvent.click(screen.getByRole('button',{name:'Delete',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Delete event',exact:true}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByRole('button',{name:/Piano lesson/})).not.toBeInTheDocument();
   });

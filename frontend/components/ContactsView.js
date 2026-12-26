@@ -10,7 +10,7 @@ import { errorText } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import { useViewParam } from '../lib/navigationState';
 import { useHandoff } from '../lib/viewHandoff';
-import { ConfirmDelete } from './ConfirmDialog';
+import ConfirmDialog from './ConfirmDialog';
 import ContactDetail from './contacts/ContactDetail';
 import ContactFormModal, { draftFrom, draftPayload, emptyDraft } from './contacts/ContactFormModal';
 import DuplicatesDialog from './contacts/DuplicatesDialog';
@@ -432,9 +432,11 @@ export default function ContactsView() {
       )}
 
       {form?.deleting && (
-        <ConfirmDelete
+        <ConfirmDialog
           guardInput
-          name={form.editing.full_name}
+          title={t(messages, 'module.contacts.delete_title')}
+          message={t(messages, 'module.contacts.delete_confirm').replace('{name}', () => form.editing.full_name)}
+          confirmDanger
           onConfirm={remove}
           onCancel={() => setForm((prev) => ({ ...prev, deleting: false }))}
           messages={messages}

@@ -6,6 +6,7 @@ import { errorText } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import { buildStoreSearchUrl, storeLinkHost } from '../../lib/storeSearch';
 import * as api from '../../lib/api';
+import ConfirmDialog from '../ConfirmDialog';
 
 const emptyForm = { name: '', url_template: '' };
 
@@ -21,6 +22,7 @@ export default function StoreLinksTab() {
   const [storeLinks, setStoreLinks] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const loadStoreLinks = useCallback(async () => {
@@ -62,13 +64,15 @@ export default function StoreLinksTab() {
     }
   }
 
-  async function handleDelete(link) {
-    if (!window.confirm(format(messages, 'store_links_delete_confirm', { name: link.name }))) return;
-    const res = await api.apiDeleteShoppingStoreLink(link.id);
+  async function confirmDelete() {
+    const res = await api.apiDeleteShoppingStoreLink(deleting.id);
     if (res.ok) {
+      setDeleting(null);
       toastSuccess(t(messages, 'store_links_deleted'));
-      if (editingId === link.id) resetForm();
+      if (editingId === deleting.id) resetForm();
       await loadStoreLinks();
+    } else {
+      toastError(errorText(res.data?.detail, t(messages, 'toast.error'), messages));
     }
   }
 
@@ -78,6 +82,16 @@ export default function StoreLinksTab() {
 
   return (
     <div className="settings-grid">
+      {deleting && (
+        <ConfirmDialog
+          title={format(messages, 'store_links_delete_label', { name: deleting.name })}
+          message={format(messages, 'store_links_delete_confirm', { name: deleting.name })}
+          confirmDanger
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
+          messages={messages}
+        />
+      )}
       <div className="settings-section">
         <div className="settings-section-title"><Store size={16} /> {t(messages, 'store_links_title')}</div>
         <p className="settings-help">{t(messages, 'store_links_help')}</p>
@@ -122,7 +136,7 @@ export default function StoreLinksTab() {
                   <button className="btn-ghost" type="button" onClick={() => startEdit(link)}>{t(messages, 'store_links_edit')}</button>
                   <button className="btn-ghost" type="button"
                     aria-label={format(messages, 'store_links_delete_label', { name: link.name })}
-                    onClick={() => handleDelete(link)}><Trash2 size={16} aria-hidden="true" /></button>
+                    onClick={() => setDeleting(link)}><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
               </div>
             ))}
