@@ -37,8 +37,8 @@ export default function TimetableWeek({ week, now, t, locale, eink = false, ahea
       role="grid"
       aria-label={week.name}
       style={{
-        gridTemplateColumns: `minmax(6.5em, auto) repeat(${weekdays.length}, minmax(0, 1fr))`,
-        gridTemplateRows: rows,
+        gridTemplateColumns: `var(--tt-time-col, minmax(6.5em, auto)) repeat(${weekdays.length}, minmax(0, 1fr))`,
+        gridTemplateRows: `var(--tt-rows, ${rows})`,
       }}
     >
       <div className="stage-tt-corner" />

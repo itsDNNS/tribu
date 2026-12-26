@@ -46,7 +46,7 @@ export function WeatherIcon({ code, size = 24, night = false }) {
 
 export function Avatar({ member, index, size = 36 }) {
   if (!member) return null;
-  const style = { width: size, height: size, fontSize: Math.round(size * 0.42) };
+  const style = { '--avatar': `${size}px` };
   if (typeof member.profile_image === 'string' && member.profile_image.startsWith('data:image/')) {
     return <img className="stage-avatar" src={member.profile_image} alt="" style={style} />;
   }
@@ -126,7 +126,7 @@ function ShoppingCard({ dashboard, t }) {
   );
 }
 
-function WeatherCard({ dashboard, t, locale, timeFormat }) {
+function WeatherCard({ dashboard, t, locale, timeFormat, ahead }) {
   const weather = dashboard.weather;
   if (!weather) {
     return (
@@ -152,7 +152,7 @@ function WeatherCard({ dashboard, t, locale, timeFormat }) {
           );
         })}
       </div>
-      {weather.rain_from && (
+      {ahead && weather.rain_from && (
         <p className="stage-tip">
           <Umbrella size={16} aria-hidden="true" />
           {t('display.stage.weather_rain_from').replace('{time}', weather.rain_from)}
