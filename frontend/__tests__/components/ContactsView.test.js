@@ -1,11 +1,12 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ContactsView from '../../components/ContactsView';
+import { UndoProvider } from '../../contexts/UndoContext';
 import { buildMessages } from '../../lib/i18n';
 import * as api from '../../lib/api';
 import { handOff } from '../../lib/viewHandoff';
 
-const mockToast = { success: jest.fn(), error: jest.fn() };
+const mockToast = { success: jest.fn(), error: jest.fn(), dismiss: jest.fn() };
 jest.mock('../../contexts/ToastContext', () => ({
   useToast: () => mockToast,
 }));
@@ -55,7 +56,7 @@ function setup(overrides = {}) {
     loadDashboard: jest.fn(),
     ...overrides,
   };
-  return render(<ContactsView />);
+  return render(<ContactsView />, { wrapper: UndoProvider });
 }
 
 beforeEach(() => {
@@ -124,19 +125,29 @@ describe('ContactsView', () => {
     expect(api.apiGetContactDuplicates).not.toHaveBeenCalled();
   });
 
-  it('suggests linking a phone contact to the family member it is', async () => {
+  it('suggests linking a phone contact to the family member it is, and delays unlinking with undo', async () => {
     api.apiGetContactDuplicates.mockResolvedValue({
       ok: true,
       data: [{ contact_ids: [2], member_user_id: 12, reasons: ['birthday', 'first_name'] }],
     });
     api.apiLinkContactMember.mockResolvedValue({ ok: true, data: {} });
-    setup({ loadMembers: jest.fn() });
+    const { unmount } = setup({ loadMembers: jest.fn() });
     fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
     const dialog = screen.getByRole('dialog', { name: 'Is this someone from the family?' });
     expect(dialog).toHaveTextContent('“Grandma Ilse” looks like Mia from your family.');
     expect(dialog).toHaveTextContent('Same first name');
     fireEvent.click(within(dialog).getByRole('button', { name: /Link/ }));
     await waitFor(() => expect(api.apiLinkContactMember).toHaveBeenCalledWith(2, 7, 12));
+    unmount();
+
+    api.apiGetContactDuplicates.mockResolvedValue({ ok: true, data: [] });
+    setup({ contacts: [{ id: 2, full_name: 'Grandma Ilse', member_user_id: 12 }] });
+    fireEvent.click(screen.getByRole('button', { name: /Grandma Ilse/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+    expect(screen.queryByText(/Family member:/)).not.toBeInTheDocument();
+    act(() => mockToast.success.mock.calls.at(-1)[1].onClick());
+    expect(screen.getByText(/Family member: Mia/)).toBeInTheDocument();
+    expect(api.apiLinkContactMember).toHaveBeenCalledTimes(1);
   });
 
   it('hides impossible legacy birthday from display, blocks saving it, and lets users fix it in the modal', async () => {
