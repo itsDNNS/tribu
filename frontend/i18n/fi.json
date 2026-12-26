@@ -725,6 +725,7 @@
   "display_name_placeholder": "Keittiön tabletti",
   "display_name_helper": "Käytetään viitteeksi (esim. \"Keittiötabletti\", \"Eteisen kehys\").",
   "display_link_created": "Pariliitoslinkki mallille {name}",
+  "display_hide_link": "Piilota linkki",
   "display_link_hint": "Avaa tämä linkki laitteella kerran muodostaaksesi laiteparin. Linkki näkyy vain tämän kerran.",
   "display_link_share_hint": "Kaikki tämän linkin saaneet voivat näyttää perheesi hallintapaneelin, kunnes peruutat sen.",
   "display_qr_hint": "Asenna tablettiin Tribu-sovellus, valitse ”Family display” ja skannaa tämä koodi.",

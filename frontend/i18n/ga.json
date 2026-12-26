@@ -724,6 +724,7 @@
   "display_name_placeholder": "Táibléad Cistine",
   "display_name_helper": "Úsáidte le haghaidh do thagairt (m.sh. ‘Kitchen Tablet’, ‘Hallway Frame’).",
   "display_link_created": "Nasc péireála le haghaidh {name}",
+  "display_hide_link": "Folaigh an nasc",
   "display_link_hint": "Oscail an nasc seo ar an ngléas uair amháin chun é a phéireáil. Taispeántar an nasc an uair seo amháin.",
   "display_link_share_hint": "Is féidir le haon duine a bhfuil an nasc seo aige do phainéal teaghlaigh a thaispeáint go dtí go ndéanfaidh tú é a chúlghairm.",
   "display_qr_hint": "Ar an táibléad, suiteáil an aip Tribu, roghnaigh “Family display” agus scan an cód seo.",

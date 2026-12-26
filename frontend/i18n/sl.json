@@ -724,6 +724,7 @@
   "display_name_placeholder": "Kuhinjska tablica",
   "display_name_helper": "Uporablja se za vašo referenco (npr. 'Kuhinjska tablica', 'Okvir za hodnik').",
   "display_link_created": "Povezava za seznanjanje za {name}",
+  "display_hide_link": "Skrij povezavo",
   "display_link_hint": "Enkrat odprite to povezavo v napravi, da jo seznanite. Povezava je prikazana samo enkrat.",
   "display_link_share_hint": "Vsakdo s to povezavo lahko prikaže vašo družinsko nadzorno ploščo, dokler je ne prekličete.",
   "display_qr_hint": "Na tablico namesti aplikacijo Tribu, izberi »Family display« in skeniraj to kodo.",

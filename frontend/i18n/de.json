@@ -745,6 +745,7 @@
   "display_name_placeholder": "Küchen-Tablet",
   "display_name_helper": "Nur für deine Übersicht (z. B. 'Küchen-Tablet', 'Flur-Display').",
   "display_link_created": "Pairing-Link für {name}",
+  "display_hide_link": "Link ausblenden",
   "display_link_hint": "Öffne diesen Link einmal auf dem Gerät, um es zu koppeln. Der Link wird nur dieses eine Mal angezeigt.",
   "display_link_share_hint": "Jeder mit diesem Link kann deine Familienübersicht sehen, bis du das Display entfernst.",
   "display_qr_hint": "Installiere auf dem Tablet die Tribu-App, wähle „Familien-Display“ und scanne diesen Code.",

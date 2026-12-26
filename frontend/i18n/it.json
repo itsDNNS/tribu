@@ -725,6 +725,7 @@
   "display_name_placeholder": "Tavoletta da cucina",
   "display_name_helper": "Utilizzato come riferimento (ad esempio \"Tablet da cucina\", \"Cornice del corridoio\").",
   "display_link_created": "Collegamento di accoppiamento per {name}",
+  "display_hide_link": "Nascondi link",
   "display_link_hint": "Apri questo collegamento sul dispositivo una volta per accoppiarlo. Il collegamento viene mostrato solo questa volta.",
   "display_link_share_hint": "Chiunque abbia questo collegamento può mostrare la dashboard della tua famiglia finché non la revocherai.",
   "display_qr_hint": "Sul tablet installa l’app Tribu, scegli «Family display» e scansiona questo codice.",

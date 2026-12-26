@@ -46,6 +46,7 @@ const messages = {
   display_name_helper: 'For your reference.',
   display_link_created: 'Pairing link for {name}',
   display_link_hint: 'Open once.',
+  display_hide_link: 'Hide link',
   display_link_share_hint: 'Anyone with the link can show the dashboard.',
   display_qr_hint: 'Scan this code with the Tribu app.',
   display_status_active: 'Active',
@@ -217,10 +218,12 @@ describe('DisplaysSection', () => {
     });
     await flushAsync();
 
-    const banner = await screen.findByTestId('display-created-banner');
+    const dialog = screen.getByRole('dialog');
+    const banner = await within(dialog).findByTestId('display-created-banner');
+    expect(banner).toHaveFocus();
     const url = within(banner).getByTestId('display-created-url');
     expect(url).toHaveTextContent('/display?token=tribu_display_abc');
-    expect(within(banner).getByText(/Pairing link for Kitchen Tablet/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: /Pairing link for Kitchen Tablet/ })).toBeInTheDocument();
     // Tablets pair by scanning the same link in the Tribu app.
     const qr = within(banner).getByTestId('display-pairing-qr');
     expect(qr).toHaveAttribute('aria-label', 'Scan this code with the Tribu app.');
@@ -233,6 +236,13 @@ describe('DisplaysSection', () => {
       expect.stringMatching(/\/display\?token=tribu_display_abc$/),
     );
     expect(within(banner).getByText('Copied')).toBeInTheDocument();
+
+    // Accidental dismissal asks before losing the one-time link; explicit confirm closes cleanly.
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hide link' }));
+    expect(screen.queryByTestId('display-created-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('display-row-1')).toHaveTextContent('Kitchen Tablet');
+    expect(screen.getByTestId('display-row-1').outerHTML).not.toMatch(/tribu_display_/);
   });
 
   test('listing never exposes a token field; revoke triggers confirmation + API call', async () => {
@@ -455,9 +465,10 @@ describe('DisplaysSection stage editor', () => {
     fireEvent.change(screen.getByTestId('display-create-name'), { target: { value: 'Frame' } });
     fireEvent.change(screen.getByTestId('display-mode-select'), { target: { value: 'eink' } });
     await act(async () => { fireEvent.click(screen.getByTestId('display-create-submit')); });
-    expect(await screen.findByTestId('display-created-image-url')).toHaveTextContent('/display/image.png?token=tribu_display_ink');
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByTestId('display-created-image-url')).toHaveTextContent('/display/image.png?token=tribu_display_ink');
     // Frames cannot scan, so e-ink displays get no pairing code.
-    expect(screen.queryByTestId('display-pairing-qr')).not.toBeInTheDocument();
+    expect(within(dialog).queryByTestId('display-pairing-qr')).not.toBeInTheDocument();
   });
 });
 
@@ -586,6 +597,8 @@ describe('DisplaysSection member scope', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('display-create-submit')); });
     expect(api.apiCreateDisplayDevice.mock.calls[0][1]).toMatchObject({ name: 'Max Desk', member_user_id: 12 });
 
+    fireEvent.click(screen.getByTestId('display-created-close'));
+    fireEvent.click(screen.getByTestId('display-created-confirm-close'));
     fireEvent.click(screen.getByTestId('display-create-toggle'));
     expect(screen.getByTestId('display-create-member')).toHaveValue('');
   });

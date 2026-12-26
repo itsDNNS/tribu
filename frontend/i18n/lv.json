@@ -725,6 +725,7 @@
   "display_name_placeholder": "Virtuves planšetdators",
   "display_name_helper": "Izmanto kā atsauci (piem., \"Virtuves planšetdators\", \"Priekšnama rāmis\").",
   "display_link_created": "{name} savienošanas saite",
+  "display_hide_link": "Paslēpt saiti",
   "display_link_hint": "Vienreiz atveriet šo saiti ierīcē, lai to savienotu pārī. Saite tiek rādīta tikai šo reizi.",
   "display_link_share_hint": "Ikviens, kam ir šī saite, var rādīt jūsu ģimenes informācijas paneli, līdz to atsaucat.",
   "display_qr_hint": "Planšetdatorā instalē lietotni Tribu, izvēlies “Family display” un noskenē šo kodu.",

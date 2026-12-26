@@ -725,6 +725,7 @@
   "display_name_placeholder": "Tablette de la cuisine",
   "display_name_helper": "Pour vous repérer (p. ex. « Tablette de la cuisine », « Cadre de l’entrée »).",
   "display_link_created": "Lien d’association pour {name}",
+  "display_hide_link": "Masquer le lien",
   "display_link_hint": "Ouvrez ce lien une fois sur l’appareil pour l’associer. Le lien n’est affiché qu’une seule fois.",
   "display_link_share_hint": "Toute personne disposant de ce lien peut afficher le tableau de bord de votre famille jusqu’à ce que vous le révoquiez.",
   "display_qr_hint": "Sur la tablette, installez l’app Tribu, choisissez « Family display » et scannez ce code.",
