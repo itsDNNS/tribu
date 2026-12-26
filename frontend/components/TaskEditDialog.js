@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useSubmitLock } from '../hooks/useSubmitLock';
 import { t } from '../lib/i18n';
 import { TASK_RECURRENCE_OPTIONS } from '../lib/taskRecurrenceOptions';
 import RewardsDialog from './rewards/RewardsDialog';
@@ -17,6 +18,7 @@ export default function TaskEditDialog({
 }) {
   const firstFieldRef = useRef(null);
 
+  const [saving, submit] = useSubmitLock(onSubmit);
   if (!open) return null;
 
   return (
@@ -25,14 +27,15 @@ export default function TaskEditDialog({
       title={title || t(messages, 'module.tasks.edit_title')}
       closeLabel={t(messages, 'module.tasks.cancel')}
       onClose={onClose}
-      onSubmit={onSubmit}
+      onSubmit={submit}
+      busy={saving}
       initialFocusRef={firstFieldRef}
       actions={(
         <>
-          <button type="button" className="btn btn-secondary" onClick={requestClose}>
+          <button type="button" className="btn btn-secondary" onClick={requestClose} disabled={saving}>
             {t(messages, 'module.tasks.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" disabled={saving} className="btn btn-primary">
             {submitLabel || t(messages, 'module.tasks.save')}
           </button>
         </>
