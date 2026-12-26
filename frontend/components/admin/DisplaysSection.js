@@ -346,7 +346,7 @@ export default function DisplaysSection() {
                   </div>
               ) : (
             <form id="admin-display-form" onSubmit={handleCreate}><fieldset className="fam-display-fields" disabled={busy}>
-              <div className="settings-section adm-form-grid">
+              <div className="adm-form-grid">
                 <p>{t(messages, 'display_create_hint')}</p>
                 <div className="form-field">
                   <label htmlFor="display-create-name">{t(messages, 'display_name_label')}</label>

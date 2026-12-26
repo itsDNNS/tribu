@@ -242,7 +242,7 @@ export default function BackupSection() {
             <span className="adm-retention-hint">{t(messages, 'backup_retention_hint')}</span>
           </label>
           <div>
-            <button className="btn-primary" onClick={handleSaveConfig} disabled={saving}>
+            <button className="btn-ghost" onClick={handleSaveConfig} disabled={saving}>
               {t(messages, 'backup_save')}
             </button>
           </div>
