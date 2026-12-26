@@ -11,12 +11,13 @@
 .ms-card{padding:24px;border:1px solid rgba(101,76,87,.045);border-radius:15px;background:var(--surface-paper);box-shadow:0 6px 24px rgba(65,47,29,.04);min-width:0}
 .ms-card h2{font-size:17px;font-weight:650;line-height:1.45;margin:0 0 8px;color:var(--text-primary)}
 .ms-card>p{font-size:12px;color:var(--text-muted);margin:0 0 20px;line-height:1.65}
-.ms-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0;border-top:1px solid var(--ms-line)}
+.ms-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0;border-top:1px solid var(--ms-line)}
 .ms-row>div{min-width:0}
+.ms-row>button:nth-child(2):last-child::after{content:"";position:absolute;inset:0}
 .ms-row strong{font-size:13px;font-weight:600;color:var(--text-primary)}
 .ms-small{color:var(--text-muted);margin-top:3px;max-width:270px;font-size:11px;line-height:1.5}
-.mockup-settings-page .ms-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:30px;padding:4px 11px;border:1px solid var(--ms-line);background:var(--surface-paper);border-radius:10px;color:var(--text-secondary);font:550 11px/1.45 var(--font-ui);cursor:pointer;transition:background .16s,transform .16s,box-shadow .16s}
-.mockup-settings-page .ms-button:hover{background:var(--surface-soft);box-shadow:0 2px 7px #00000006;transform:translateY(-1px)}
+.mockup-settings-page .ms-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:30px;padding:4px 11px;border:1px solid var(--ms-line);background:var(--surface-paper);border-radius:10px;color:var(--text-secondary);font:550 11px/1.45 var(--font-ui);cursor:pointer;transition:background .16s}
+.mockup-settings-page .ms-button:hover{background:var(--surface-soft)}
 .mockup-settings-page :is(.ms-row,.ms-detail-navigation) select{width:auto;max-width:156px;min-width:0;flex:none;min-height:32px;border:1px solid var(--ms-line);border-radius:9px;background:var(--surface-paper);color:var(--text-secondary);padding:5px 25px 5px 10px;font:11px var(--font-ui)}
 .ms-heart{font-size:26px;color:#bc8caa;transform:rotate(12deg);padding:0 10px}
 .ms-detail-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -35,7 +36,7 @@
 @media(max-width:1100px){.ms-grid,.ms-column,.mockup-settings-page .settings-grid{gap:14px}.ms-card,.mockup-settings-page .settings-section{padding:20px}.ms-row .ms-small{font-size:10px}}
 @media(max-width:900px){.ms-grid,.mockup-settings-page .settings-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.ms-card h2{font-size:16px}.ms-row{gap:10px}.mockup-settings-page .ms-row select{max-width:150px}.ms-detail-navigation{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){.mockup-settings-page .ms-button{transition:none}.mockup-settings-page .ms-button:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.mockup-settings-page .ms-button{transition:none}}
 .mockup-settings-page .ms-switch{width:38px;height:23px;padding:3px;flex:none;border:0;border-radius:20px;background:#d7d2dc;cursor:pointer;transition:background .18s}
 .ms-switch span{display:block;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0000000a;transition:transform .18s}
 .mockup-settings-page .ms-switch[aria-checked=true]{background:var(--color-accent-fill)}
