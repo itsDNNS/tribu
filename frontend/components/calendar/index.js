@@ -854,7 +854,6 @@ export default function CalendarView(props) {
       {modal?.kind === 'event' && (
         <CalendarDialog
           title={t(messages, 'module.dashboard.quick_event')}
-          guardInput={false}
           messages={messages}
           onClose={close}
           actions={

@@ -7,6 +7,7 @@ import * as api from '../lib/api';
 import { localeForLang } from '../lib/dates';
 import { errorText } from '../lib/helpers';
 import { t } from '../lib/i18n';
+import { useViewParam } from '../lib/navigationState';
 import { useHandoff } from '../lib/viewHandoff';
 import { ConfirmDelete } from './ConfirmDialog';
 import ContactDetail from './contacts/ContactDetail';
@@ -45,6 +46,9 @@ export default function ContactsView() {
     lang,
     members,
     loadMembers,
+    viewParam,
+    setViewParam,
+    contactsReady,
   } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const locale = localeForLang(lang);
@@ -53,7 +57,8 @@ export default function ContactsView() {
   const wantedTab = useHandoff('tribu_contacts_tab');
   const [filter, setFilter] = useState(() => (wantedTab === 'birthdays' ? 'birthdays' : 'all'));
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedParam, setSelectedId] = useViewParam(viewParam, setViewParam, null);
+  const selectedId = selectedParam ? Number(selectedParam) : null;
   const [form, setForm] = useState(null);
   const [draft, setDraft] = useState(emptyDraft);
   const [duplicates, setDuplicates] = useState([]);
@@ -76,6 +81,9 @@ export default function ContactsView() {
   const people = useMemo(() => birthdayPeople({ contacts: contacts || [], members: members || [] }), [contacts, members]);
   const coming = useMemo(() => upcoming(people), [people]);
   const selected = (contacts || []).find((contact) => contact.id === selectedId) || null;
+  useEffect(() => {
+    if (selectedId != null && (contactsReady || demoMode) && !selected) setSelectedId(null, { closeDetail: true });
+  }, [selectedId, contactsReady, demoMode, selected, setSelectedId]);
 
   function openCreate() {
     setDraft(emptyDraft());
@@ -125,7 +133,7 @@ export default function ContactsView() {
       await refresh();
     }
     setForm(null);
-    if (selectedId === contact.id) setSelectedId(null);
+    if (selectedId === contact.id) setSelectedId(null, { closeDetail: true });
     const msg = t(messages, 'module.contacts.deleted');
     toastSuccess(msg);
   }
@@ -185,7 +193,7 @@ export default function ContactsView() {
           type="button"
           className={`contact-row${contact.id === selectedId ? ' selected' : ''}`}
           aria-current={contact.id === selectedId ? 'true' : undefined}
-          onClick={() => setSelectedId(contact.id)}
+          onClick={() => setSelectedId(contact.id, { push: true })}
         >
           <span className="contact-list-avatar" style={{ background: avatarColor(contact.full_name) }} aria-hidden="true">
             {initials(contact.full_name)}
@@ -242,7 +250,7 @@ export default function ContactsView() {
               return (
                 <li key={person.key}>
                   {person.contact ? (
-                    <button type="button" className="contacts-upcoming-card" onClick={() => { setFilter('all'); setSelectedId(person.contact.id); }}>
+                    <button type="button" className="contacts-upcoming-card" onClick={() => { setFilter('all'); setSelectedId(person.contact.id, { push: true }); }}>
                       {content}
                     </button>
                   ) : (
@@ -361,7 +369,7 @@ export default function ContactsView() {
               member={(members || []).find((m) => m.user_id === selected.member_user_id) || null}
               onUnlink={() => link(selected.id, null)}
               onEdit={openEdit}
-              onBack={() => setSelectedId(null)}
+              onBack={() => setSelectedId(null, { closeDetail: true })}
             />
           ) : (
             <p className="contacts-select-hint">{t(messages, 'module.contacts.select_hint')}</p>

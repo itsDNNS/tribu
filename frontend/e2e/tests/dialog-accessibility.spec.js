@@ -23,13 +23,19 @@ const expectNothingCovered = async (dialog) => expect(await dialog.locator('butt
   .map((el) => el.getAttribute('aria-label') || el.textContent || el.name))).toEqual([]);
 
 test.describe('Dialogs, toasts and theme', () => {
-  test('a form dialog keeps typed input from a stray drag, outside click or Escape', async ({ authedPage: page }) => {
+  test('a form dialog keeps typed input from a stray drag, outside click, Escape or Back', async ({ authedPage: page }) => {
     await navigateTo(page, 'Contacts');
     let dialog = await openContactForm(page);
 
     // Untouched, a click on the backdrop closes it at once.
     await page.mouse.click(4, 4);
     await expect(dialog).toHaveCount(0);
+
+    // Untouched, Back closes only the dialog and keeps the view.
+    dialog = await openContactForm(page);
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#contacts$/);
 
     dialog = await openContactForm(page);
     const name = dialog.getByRole('textbox', { name: /Name/ });
@@ -52,6 +58,15 @@ test.describe('Dialogs, toasts and theme', () => {
     await expect(ask).toHaveCount(0);
     await expect(name).toHaveValue('Oma Hannelore');
 
+    // Browser Back asks as well and keeps both the view and the draft.
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await expect(ask.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+    await expect(page).toHaveURL(/#contacts$/);
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(name).toHaveValue('Oma Hannelore');
+
     // Escape asks as well; discarding closes the form.
     await name.click();
     await page.keyboard.press('Escape');
@@ -59,6 +74,14 @@ test.describe('Dialogs, toasts and theme', () => {
     await expect(dialog).toBeVisible();
     await ask.getByRole('button', { name: 'Discard' }).click();
     await expect(dialog).toHaveCount(0);
+
+    // Saving normally leaves no dead history step before the previous view.
+    dialog = await openContactForm(page);
+    await dialog.getByRole('textbox', { name: /Name/ }).fill('Oma Hannelore');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('#main-content').getByRole('region', { name: 'Today' })).toBeVisible();
   });
 
   test('an error toast shows above the dialog that stays open', async ({ authedPage: page }, testInfo) => {

@@ -346,7 +346,10 @@ test("mobile task and contact sheets keep save actions visible with a scrolling 
   await taskDialog.getByRole('textbox',{name:'Titel'}).fill('Ranzen und Sporttasche');
   await page.setViewportSize({width:1448,height:1000});
   await expect(taskDialog.getByRole('textbox',{name:'Titel'})).toHaveValue('Ranzen und Sporttasche');
-  await page.keyboard.press('Escape');await page.setViewportSize({width:320,height:568});
+  await page.keyboard.press('Escape');
+  await taskDialog.getByRole('button', { name: 'Verwerfen', exact: true }).click();
+  await expect(taskDialog).toBeHidden();
+  await page.setViewportSize({width:320,height:568});
   await page.goto("/#contacts");
   await page
     .getByRole("button", { name: /Kontakt hinzuf|Neuer Kontakt/ })

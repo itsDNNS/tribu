@@ -24,7 +24,7 @@ import {
 import { useApp } from '../contexts/AppContext';
 import PersonFilter from './PersonFilter';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../lib/api';
-import { handOff } from '../lib/viewHandoff';
+import { handOff, handoffDate } from '../lib/viewHandoff';
 import { startOfWeek, weekStartIndex } from '../lib/dates';
 import { parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
@@ -333,9 +333,23 @@ export default function WeeklyPlanView({
     setActiveView,
     isChild,
     hiddenAreas = [],
+    viewParam,
+    setViewParam,
   } = useApp();
   const locale = lang === 'de' ? 'de-DE' : 'en-US';
-  const [anchor, setAnchor] = useState(initialDate || new Date());
+  const [selectedDay, setSelectedDay] = useState(() => handoffDate(viewParam) || initialDate || new Date());
+  const todayIso = toIsoDate(initialDate || new Date());
+  const anchor = useMemo(() => {
+    if (!setViewParam) return selectedDay;
+    const target = handoffDate(viewParam) || handoffDate(todayIso);
+    return getWeekRange(selectedDay, weekStart).startIso === getWeekRange(target, weekStart).startIso
+      ? selectedDay
+      : target;
+  }, [setViewParam, viewParam, selectedDay, weekStart, todayIso]);
+  const changeWeek = (nextDate, clear = false) => {
+    setSelectedDay(nextDate);
+    setViewParam?.(clear ? null : getWeekRange(nextDate, weekStart).startIso);
+  };
   const { ref: plannerRef, compact } = usePlannerLayout();
   const addMenuId = useId();
   const [presentation, setPresentation] = useState('day');
@@ -644,18 +658,18 @@ export default function WeeklyPlanView({
             <button
               type="button"
               className="btn-secondary weekly-plan-icon-btn"
-              onClick={() => setAnchor(addDays(anchor, -7))}
+              onClick={() => changeWeek(addDays(anchor, -7))}
               aria-label={t(messages, 'module.weekly_plan.previous_week')}
             >
               <ChevronLeft size={16} />
             </button>
-            <button type="button" className="btn-secondary weekly-plan-today-btn" onClick={() => setAnchor(new Date())}>
+            <button type="button" className="btn-secondary weekly-plan-today-btn" onClick={() => changeWeek(new Date(), true)}>
               {t(messages, 'module.weekly_plan.this_week')}
             </button>
             <button
               type="button"
               className="btn-secondary weekly-plan-icon-btn"
-              onClick={() => setAnchor(addDays(anchor, 7))}
+              onClick={() => changeWeek(addDays(anchor, 7))}
               aria-label={t(messages, 'module.weekly_plan.next_week')}
             >
               <ChevronRight size={16} />
@@ -698,7 +712,7 @@ export default function WeeklyPlanView({
 
       {compact ? (
         <div className="ui-weekly-compact no-print">
-          <DayStrip days={days} selected={anchor} onSelect={setAnchor} locale={locale} messages={messages} />
+          <DayStrip days={days} selected={anchor} onSelect={setSelectedDay} locale={locale} messages={messages} />
           <WeekPresentation value={presentation} onChange={setPresentation} messages={messages} />
           <div className="week-glance-days">
             {(presentation === 'all' ? days : [anchor]).map((date) => dayColumn(date, { wide: true }))}

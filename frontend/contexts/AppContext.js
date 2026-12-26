@@ -4,7 +4,7 @@ import { buildDemoData } from '../lib/demo-data';
 import { dropDevicePushSubscription } from '../hooks/usePushSubscription';
 import { listLanguages, loadLocale } from '../lib/i18n';
 import { useLocaleMessages } from '../hooks/useLocaleMessages';
-import { resolveInitialView } from '../lib/navigationState';
+import { formatHashRoute, parseHashRoute, resolveInitialRoute, validateViewParam } from '../lib/navigationState';
 import { eventReminderTarget } from '../lib/reminderMute';
 import { notificationLinkView } from '../lib/notificationLinks';
 import { useNotificationExpiry } from '../hooks/useNotificationExpiry';
@@ -56,6 +56,7 @@ export function AppProvider({ children }) {
     setEvents(data);
   }, []);
   const [contacts, setContacts] = useState([]);
+  const [contactsReady, setContactsReady] = useState(false);
   const [birthdays, setBirthdays] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [shoppingLists, setShoppingLists] = useState([]);
@@ -91,7 +92,13 @@ export function AppProvider({ children }) {
   // False until the stored language is loaded, so its speakers never see English first.
   const [localeReady, setLocaleReady] = useState(false);
   const [weekStart, setWeekStart] = useState('monday');
-  const [activeView, setActiveViewRaw] = useState('dashboard');
+  const [route, setRouteRaw] = useState({ view: 'dashboard', param: null });
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const modalBack = useRef(null);
+  const closingDetail = useRef(false);
+  const activeView = route.view;
+  const viewParam = route.param;
   const [isMobile, setIsMobile] = useState(false);
   const [navOrder, setNavOrder] = useState(DEFAULT_NAV_ORDER);
   const [loading, setLoading] = useState(true);
@@ -124,22 +131,54 @@ export function AppProvider({ children }) {
     )));
   }, [familyId]);
 
-  const setActiveView = useCallback((view) => {
-    sessionStorage.setItem('tribu_view', view);
-    setActiveViewRaw(view);
-    if (typeof window !== 'undefined') {
-      history.pushState(null, '', `#${view}`);
-    }
+  const commitRoute = useCallback((view, param = null) => {
+    const next = { view, param: validateViewParam(view, param) };
+    routeRef.current = next;
+    setRouteRaw(next);
+    return next;
   }, []);
 
-  // Restore view without creating a history entry (for init/popstate)
-  const restoreView = useCallback((view) => {
+  const setActiveView = useCallback((view, param = null) => {
+    const next = commitRoute(view, param);
     sessionStorage.setItem('tribu_view', view);
-    setActiveViewRaw(view);
     if (typeof window !== 'undefined') {
-      history.replaceState(null, '', `#${view}`);
+      const target = formatHashRoute(next.view, next.param);
+      if (window.location.hash === target) return;
+      // A menu choice replaces the temporary dialog entry and keeps the previous view.
+      if (history.state?.tribuModal) history.replaceState(null, '', target);
+      else history.pushState(null, '', target);
     }
-  }, []);
+  }, [commitRoute]);
+
+  const setViewParam = useCallback((param, { push = false, closeDetail = false } = {}) => {
+    const current = routeRef.current;
+    if (current.view !== activeView || (!demoMode && String(familyId) !== String(activeFamilyRef.current))) return;
+    const nextParam = validateViewParam(current.view, param);
+    if (closeDetail && nextParam === null && typeof window !== 'undefined' && history.state?.tribuDetail && history.length > 1) {
+      if (closingDetail.current) return;
+      closingDetail.current = true;
+      history.back();
+      return;
+    }
+    const next = commitRoute(current.view, nextParam);
+    if (typeof window !== 'undefined') {
+      const target = formatHashRoute(next.view, next.param);
+      if (history.state?.tribuModal) {
+        if (window.location.hash !== target) history.replaceState(history.state, '', target);
+        return;
+      }
+      if (window.location.hash === target) return;
+      if (push && next.param && !current.param) history.pushState({ tribuDetail: true }, '', target);
+      else history.replaceState(next.param && history.state?.tribuDetail ? history.state : null, '', target);
+    }
+  }, [commitRoute, activeView, familyId, demoMode]);
+
+  // Restore view without creating a history entry (for init/popstate)
+  const restoreView = useCallback((view, param = null) => {
+    const next = commitRoute(view, param);
+    sessionStorage.setItem('tribu_view', view);
+    if (typeof window !== 'undefined') history.replaceState(null, '', formatHashRoute(next.view, next.param));
+  }, [commitRoute]);
 
   const loadDashboard = useCallback(async (fid) => {
     const { ok, data } = await api.apiGetDashboard(fid);
@@ -157,7 +196,10 @@ export function AppProvider({ children }) {
 
   const loadContacts = useCallback(async (fid) => {
     const { ok, data } = await api.apiGetContacts(fid);
-    if (ok && String(activeFamilyRef.current) === String(fid)) setContacts(data);
+    if (ok && String(activeFamilyRef.current) === String(fid)) {
+      setContacts(data);
+      setContactsReady(true);
+    }
   }, []);
 
   // A failed first load is remembered, so its view offers a retry instead of
@@ -223,6 +265,7 @@ export function AppProvider({ children }) {
     setEvents([]);
     setSummary({ next_events: [], upcoming_birthdays: [] });
     setContacts([]);
+    setContactsReady(false);
     setBirthdays([]);
     setTasks([]);
     setShoppingLists([]);
@@ -305,6 +348,7 @@ export function AppProvider({ children }) {
     activeFamilyRef.current = fid;
     setFamilyId(fid);
     resetFamilyData();
+    if (routeRef.current.param) restoreView(routeRef.current.view, null);
     const selected = families.find((f) => String(f.family_id) === String(fid));
     if (selected) {
       setMyFamilyRole(selected.role);
@@ -316,7 +360,7 @@ export function AppProvider({ children }) {
       // A failed request must not leave the app loading.
       if (String(activeFamilyRef.current) === String(fid)) setLoading(false);
     }
-  }, [families, resetFamilyData, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
+  }, [families, resetFamilyData, restoreView, loadDashboard, loadEvents, loadMembers, loadContacts, loadBirthdays, loadTasks, loadShoppingLists, loadActivity, loadQuickCaptureInbox]);
 
   const loadFamilyDataInBackground = useCallback((fid) => {
     setLoadState(LISTS_LOADING);
@@ -354,6 +398,7 @@ export function AppProvider({ children }) {
     setActivity(demo.activity || []);
     setQuickCaptureInbox(demo.quickCaptureInbox || []);
     setContacts(demo.contacts);
+    setContactsReady(true);
     setBirthdays(demo.birthdays);
     setSummary(demo.summary);
     setNeedsSetup(false);
@@ -380,12 +425,13 @@ export function AppProvider({ children }) {
     setLoggedIn(false);
     setMe(null);
     resetData();
+    if (routeRef.current.param) restoreView(routeRef.current.view, null);
     setFamilies([]);
     setFamilyId('1');
     setMyFamilyRole('member');
     setMyFamilyIsAdult(true);
     setNavOrder(DEFAULT_NAV_ORDER);
-  }, [demoMode, resetData]);
+  }, [demoMode, resetData, restoreView]);
 
   // Init: localStorage, resize, auto-login
   useEffect(() => {
@@ -405,18 +451,40 @@ export function AppProvider({ children }) {
     setProfileImage('');
     // Hash takes priority (bookmarkable URLs), then PWA shortcut query URLs, then sessionStorage.
     const VALID_VIEWS = new Set(DEFAULT_NAV_ORDER);
-    const savedView = resolveInitialView({
+    const savedRoute = resolveInitialRoute({
       hash: window.location.hash,
       search: window.location.search,
       storedView: sessionStorage.getItem('tribu_view'),
       validViews: VALID_VIEWS,
     });
-    if (savedView) restoreView(savedView);
+    if (savedRoute) restoreView(savedRoute.view, savedRoute.param);
 
     // Listen for browser back/forward
     const onPopState = () => {
-      const v = window.location.hash?.slice(1);
-      if (v && VALID_VIEWS.has(v)) restoreView(v);
+      closingDetail.current = false;
+      const modal = modalBack.current?.();
+      if (modal === 'dismiss') return;
+      if (modal === 'leaving') {
+        if (!routeRef.current.param && history.state?.tribuDetail && history.length > 1) {
+          closingDetail.current = true;
+          history.back();
+          return;
+        }
+        const target = formatHashRoute(routeRef.current.view, routeRef.current.param);
+        if (window.location.hash !== target) {
+          history.replaceState(routeRef.current.param ? history.state : null, '', target);
+        }
+        return;
+      }
+      if (history.state?.tribuModal) return;
+      const parsed = parseHashRoute(window.location.hash, VALID_VIEWS)
+        || (window.location.pathname === '/' && !window.location.hash ? { view: 'dashboard', param: null } : null);
+      if (parsed) {
+        commitRoute(parsed.view, parsed.param);
+        sessionStorage.setItem('tribu_view', parsed.view);
+        const canonical = formatHashRoute(parsed.view, parsed.param);
+        if (window.location.hash && window.location.hash !== canonical) history.replaceState(null, '', canonical);
+      }
     };
     window.addEventListener('popstate', onPopState);
 
@@ -513,9 +581,12 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (!loggedIn || demoMode) return;
 
-    // Clear landing page hash (only #auth, not navigation hashes)
-    if (window.location.hash === '#auth') {
-      history.replaceState(null, '', '#dashboard');
+    // The router can restore the original fragment during hydration.
+    const { view, param } = routeRef.current;
+    const target = formatHashRoute(view, param);
+    const hash = window.location.hash;
+    if (hash === '#auth' || (hash.startsWith(`#${view}/`) && hash !== target)) {
+      history.replaceState(null, '', target);
     }
 
     (async () => {
@@ -655,7 +726,7 @@ export function AppProvider({ children }) {
     // Data
     summary, setSummary,
     events, setEvents, setRangeEvents,
-    contacts, setContacts,
+    contacts, setContacts, contactsReady,
     birthdays, setBirthdays,
     tasks, setTasks,
     shoppingLists, setShoppingLists,
@@ -683,7 +754,7 @@ export function AppProvider({ children }) {
     messages, localeReady,
     availableThemes,
     availableLanguages,
-    activeView, setActiveView, restoreView,
+    activeView, viewParam, setActiveView, setViewParam, restoreView, modalBack,
     pendingEventLink, setPendingEventLink,
     isMobile, setIsMobile,
     navOrder, setNavOrder,

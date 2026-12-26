@@ -7,6 +7,7 @@ import { useApp } from '../contexts/AppContext';
 import { useRewards } from '../hooks/useRewards';
 import { CurrencyIcon } from '../lib/currency-icons';
 import { localeForLang } from '../lib/dates';
+import { useViewParam } from '../lib/navigationState';
 import { parseServerInstant, serverTimeAgo } from '../lib/helpers';
 import { t } from '../lib/i18n';
 import { getMemberColor } from '../lib/member-colors';
@@ -38,9 +39,9 @@ function transactionLabel(txn, messages) {
  * together. Praise needs no stars; a thank-you counts on its own.
  */
 export default function RewardsView() {
-  const { messages, members = [], me, isChild, tasks, lang } = useApp();
+  const { messages, members = [], me, isChild, tasks, lang, viewParam, setViewParam } = useApp();
   const rw = useRewards();
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useViewParam(viewParam, setViewParam, 'overview');
   const [dialog, setDialog] = useState(null);
   const locale = localeForLang(lang);
   const isAdult = !isChild;

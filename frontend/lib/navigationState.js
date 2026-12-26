@@ -1,6 +1,57 @@
+import { useCallback, useState } from 'react';
+
 const DEFAULT_SHORTCUT_VIEWS = ['dashboard', 'calendar', 'tasks', 'shopping'];
 
-export function resolveInitialView({
+const POSITIVE_INT = (value) => (/^[1-9]\d*$/.test(value) ? value : null);
+const ISO_DATE = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? value : null;
+};
+const oneOf = (...allowed) => {
+  const set = new Set(allowed);
+  return (value) => (set.has(value) ? value : null);
+};
+
+const VIEW_PARAM_VALIDATORS = {
+  shopping: POSITIVE_INT,
+  recipes: POSITIVE_INT,
+  contacts: POSITIVE_INT,
+  weekly_plan: ISO_DATE,
+  gifts: oneOf('occasions', 'people', 'mine'),
+  rewards: oneOf('overview', 'wishes', 'history'),
+  admin: oneOf('members', 'invites', 'displays', 'sso', 'backups', 'system', 'audit'),
+  settings: oneOf(
+    'account', 'notifications', 'navigation', 'phone_sync', 'tokens',
+    'areas', 'data', 'store_links', 'webhooks', 'notification_destinations', 'about',
+  ),
+};
+
+export function validateViewParam(view, param) {
+  if (param == null || param === '') return null;
+  const validator = VIEW_PARAM_VALIDATORS[view];
+  return validator ? validator(String(param)) : null;
+}
+
+export function parseHashRoute(hash = '', validViews = []) {
+  const raw = String(hash || '').replace(/^#/, '');
+  if (!raw) return null;
+  const slash = raw.indexOf('/');
+  const view = slash === -1 ? raw : raw.slice(0, slash);
+  const valid = validViews instanceof Set ? validViews : new Set(validViews);
+  if (!valid.has(view)) return null;
+  const rawParam = slash === -1 ? null : raw.slice(slash + 1);
+  return { view, param: validateViewParam(view, rawParam) };
+}
+
+export function formatHashRoute(view, param = null) {
+  const validParam = validateViewParam(view, param);
+  return validParam ? `#${view}/${validParam}` : `#${view}`;
+}
+
+export function resolveInitialRoute({
   hash = '',
   search = '',
   storedView = null,
@@ -9,20 +60,30 @@ export function resolveInitialView({
 } = {}) {
   const valid = validViews instanceof Set ? validViews : new Set(validViews);
   const shortcuts = shortcutViews instanceof Set ? shortcutViews : new Set(shortcutViews);
+  const hashRoute = parseHashRoute(hash, valid);
+  if (hashRoute) return hashRoute;
+
   const normalize = (value) => (value && valid.has(value) ? value : null);
-
-  const hashView = normalize(hash?.startsWith('#') ? hash.slice(1) : hash);
-  if (hashView) return hashView;
-
   try {
     const params = new URLSearchParams(search || '');
     const queryView = normalize(params.get('view'));
-    if (queryView && shortcuts.has(queryView)) return queryView;
+    if (queryView && shortcuts.has(queryView)) return { view: queryView, param: null };
   } catch {
     // Ignore malformed search strings and fall back to stored state.
   }
 
-  return normalize(storedView);
+  const fallback = normalize(storedView);
+  return fallback ? { view: fallback, param: null } : null;
+}
+
+export function resolveInitialView(options) {
+  return resolveInitialRoute(options)?.view ?? null;
+}
+
+export function useViewParam(viewParam, setViewParam, fallback = null) {
+  const [local, setLocal] = useState(fallback);
+  const update = useCallback((value) => setLocal(value == null ? fallback : String(value)), [fallback]);
+  return setViewParam ? [viewParam ?? fallback, setViewParam] : [local, update];
 }
 
 // What a home screen shortcut asks for (manifest `?action=`, Tribu 2.0 N-3).

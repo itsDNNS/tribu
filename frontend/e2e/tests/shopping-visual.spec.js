@@ -168,6 +168,7 @@ test('department order is saved per list; text snapshot and display preference p
   await page.getByRole('button', {
     name: 'Reihenfolge speichern'
   }).click();
+  await page.waitForFunction(() => !history.state?.tribuModal);
   await page.reload();
   await expect(page.locator('.shop-category-title').first()).toContainText('Kühlregal');
   // Phones have one button that names the other view, wide screens a pair.

@@ -2,19 +2,9 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink, Pencil, ShoppingCart, Star } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { t } from '../../lib/i18n';
-import { formatIngredientAmount, recipeSteps, scaleRecipeIngredients } from '../../lib/recipes';
+import { formatIngredientAmount, safeHttpUrl, recipeSteps, scaleRecipeIngredients } from '../../lib/recipes';
 import { SuggestIngredients } from '../responsive/SuggestSheet';
 import ServingsStepper from './ServingsStepper';
-
-function safeHttpUrl(value) {
-  if (!value) return null;
-  try {
-    const parsed = new URL(String(value));
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null;
-  }
-}
 
 // One recipe to cook from (discussion #511): ingredients and the steps side
 // by side, or as tabs on a phone. Ingredients and steps can be ticked off
