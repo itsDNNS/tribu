@@ -27,7 +27,7 @@
   align-items: center;
   color: var(--color-text-muted);
   font-size: var(--type-label-size);
-  line-height: 18px;
+  line-height: 1.4;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -41,8 +41,8 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1.35;
   font-weight: 400;
   letter-spacing: 0;
   vertical-align: middle;
@@ -82,7 +82,7 @@
   border: 1px solid var(--color-line);
   border-radius: 6px;
   font: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .app-header-icon,
 .app-header-avatar {
@@ -107,14 +107,14 @@
   top: 4px;
   right: 3px;
   min-width: 18px;
-  height: 18px;
+  min-height: 18px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
   background: var(--color-danger);
   color: #fff;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 1.6;
   text-align: center;
 }
 [data-scheme="dark"] .app-header-badge { color: var(--color-bg-deep); }
@@ -146,7 +146,7 @@
   }
   .app-header.scrolled .app-header-title { font-size: var(--type-title-s-size); }
   .app-header-title { display: block; flex: 1; }
-  .app-header-title small + strong { font-size: min(1em, 4.7vw); }
+  .app-header-title small + strong { font-size: clamp(1rem, 4.7vw, 1em); }
   .app-header-search {
     width: 44px;
     margin: 0;

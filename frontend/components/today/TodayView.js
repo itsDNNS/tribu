@@ -104,11 +104,13 @@ function TodayRow({ item, task, past = false, ctx }) {
           {item.kind === 'birthday' && <Cake size={16} />}
         </span>
       )}
-      <button type="button" className="today-row-main" onClick={open}>
-        <span className="today-row-title">{title}</span>
-        {task && <TaskMeta task={task} />}
-      </button>
-      <People ids={item.people} members={members} messages={messages} />
+      <div className="today-row-body">
+        <button type="button" className="today-row-main" onClick={open}>
+          <span className="today-row-title">{title}</span>
+          {task && <TaskMeta task={task} />}
+        </button>
+        <People ids={item.people} members={members} messages={messages} />
+      </div>
     </div>
   );
   if (!swipeable) return <li>{row}</li>;
