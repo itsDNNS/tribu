@@ -87,20 +87,34 @@ test.describe('Mockup calendar', () => {
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       created = await (await response).json();
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      const calendarEvent = page.locator('.tc-calendar-event').filter({ hasText: 'E2E family moment' }).first();
+      const before = await calendarEvent.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+      const size = await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+      await expect(calendarEvent).toHaveCSS('font-size', `${before * 2}px`);
+      await size.evaluate(el => el.remove());
       await openEvent(page, 15, 'E2E family moment');
       await expect(page.getByRole('dialog')).toContainText('Bring the ball');
-      await expect(
-        page.getByRole('link', { name: 'Open in Google Maps' }),
-      ).toHaveAttribute(
+      const googleLink = page.getByRole('link', { name: 'Open in Google Maps' });
+      const osmLink = page.getByRole('link', { name: 'Open in OpenStreetMap' });
+      await expect(googleLink).toHaveAttribute(
         'href',
         'https://www.google.com/maps/search/?api=1&query=Sports%20Park%2C%20Field%202',
       );
-      await expect(
-        page.getByRole('link', { name: 'Open in OpenStreetMap' }),
-      ).toHaveAttribute(
+      await expect(osmLink).toHaveAttribute(
         'href',
         'https://www.openstreetmap.org/search?query=Sports%20Park%2C%20Field%202',
       );
+      const originalSize = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      const [gBox, oBox, editBox] = await Promise.all([
+        googleLink.boundingBox(),
+        osmLink.boundingBox(),
+        page.getByRole('button', { name: 'Edit', exact: true }).boundingBox(),
+      ]);
+      expect(gBox.height).toBeGreaterThanOrEqual(24);
+      expect(oBox.height).toBeGreaterThanOrEqual(24);
+      expect(editBox.height).toBeGreaterThanOrEqual(44);
+      await page.setViewportSize(originalSize);
       await page.getByRole('button', { name: 'Edit', exact: true }).click();
       await expect(page.getByLabel('Notes', { exact: true })).toHaveValue(
         'Bring the ball',

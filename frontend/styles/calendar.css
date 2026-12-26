@@ -36,7 +36,7 @@
   min-height: 39px;
   padding: 8px 15px;
   font-weight: 550;
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   transition:
     background 0.16s,
@@ -68,7 +68,7 @@
 :is(.tc-page, .tribu-calendar-dialog) .tc-btn.small {
   min-height: 30px;
   padding: 4px 11px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 :is(.tc-page,.tribu-calendar-dialog) /* Secondary views */
 .tc-view-header {
@@ -79,7 +79,7 @@
   margin: 3px 0 24px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-eyebrow {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 650;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -88,7 +88,7 @@
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-view-header p {
   color: var(--tc-muted);
-  font-size: 13px;
+  font-size: var(--type-label-size);
   margin-top: 7px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-toolbar {
@@ -107,7 +107,7 @@
   gap: 3px;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-segmented button {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 550;
   padding: 7px 13px;
   border-radius: 7px;
@@ -130,7 +130,7 @@
 :is(.tc-page, .tribu-calendar-dialog) .tc-weekday {
   padding: 15px;
   color: var(--tc-muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -157,10 +157,12 @@
   background: linear-gradient(125deg, var(--tc-purple-bg), var(--tc-surface));
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-day-number {
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 4px;
-  width: 28px;
-  height: 28px;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  display: inline-grid;
+  place-items: center;
   margin-left: auto;
   border-radius: 50%;
   font-weight: 500;
@@ -176,11 +178,9 @@
   border-radius: 5px;
   background: var(--tc-purple-bg);
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   width: 100%;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-calendar-event:hover {
@@ -190,7 +190,7 @@
   font-weight: 500;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-calendar-more {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--tc-purple);
   text-align: left;
   padding: 3px 6px;
@@ -224,7 +224,7 @@
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-week-heading strong {
   display: block;
-  font-size: 25px;
+  font-size: 1.5625rem;
   line-height: 1.5;
   color: var(--tc-ink);
 }
@@ -244,11 +244,11 @@
   background: var(--tc-purple-bg);
   border-radius: 8px;
   text-align: left;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-week-free {
   text-align: center;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--tc-muted);
   padding: 20px 5px;
 }
@@ -261,7 +261,7 @@
   border-bottom: 1px solid var(--tc-line);
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-header h2 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   letter-spacing: -0.5px;
   font-weight: 650;
   line-height: 1.35;
@@ -306,7 +306,7 @@
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-field label,
 :is(.tc-page, .tribu-calendar-dialog) .tc-field-label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -316,12 +316,12 @@
   width: 100%;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-field small {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--tc-muted);
   line-height: 1.5;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-detail-title {
-  font-size: 25px;
+  font-size: 1.5625rem;
   letter-spacing: -0.6px;
   line-height: 1.3;
   margin-bottom: 20px;
@@ -331,7 +331,7 @@
   gap: 12px;
   align-items: flex-start;
   margin: 15px 0;
-  font-size: 13px;
+  font-size: var(--type-label-size);
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-detail-line > .icon {
   color: var(--tc-purple);
@@ -343,7 +343,7 @@
   border-radius: 10px;
   white-space: pre-wrap;
   color: var(--tc-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.8;
   margin-top: 19px;
 }
@@ -360,7 +360,7 @@
   --tc-soft: var(--surface-raised);
   --tc-ink: var(--text-primary);
   --tc-muted: var(--text-muted);
-  font: 13px/1.45 var(--font-ui);
+  font: var(--type-label-size)/1.45 var(--font-ui);
   color: var(--text-secondary);
 }
 .tc-page {
@@ -377,7 +377,7 @@
   cursor: pointer;
 }
 .tc-page .tc-view-header h1 {
-  font-size: 30px;
+  font-size: 1.875rem;
   line-height: 1.25;
   letter-spacing: -0.8px;
   font-weight: 680;
@@ -398,7 +398,7 @@
   border-radius: 10px;
   background: var(--tc-surface);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
@@ -411,6 +411,10 @@
   color: white;
   border-color: var(--tc-purple);
   font-weight: 600;
+  min-height: 44px;
+}
+.tc-modal-actions .tc-btn {
+  min-height: 44px;
 }
 .tc-btn:hover {
   filter: brightness(0.98);
@@ -419,7 +423,7 @@
 .tc-btn.small {
   padding: 6px 11px;
   min-height: 30px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .tc-btn.danger {
   color: #b65861;
@@ -454,7 +458,7 @@
   min-width: 150px;
   text-align: center;
   color: var(--tc-ink);
-  font-size: 14px;
+  font-size: var(--type-body-small-size);
 }
 .tc-segmented {
   margin-left: auto;
@@ -505,7 +509,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   padding: 3px 5px;
   border: 0;
   border-radius: 5px;
@@ -525,7 +529,7 @@
   outline: 1px solid var(--tc-purple);
 }
 .tc-week-heading > span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--tc-muted);
 }
 .tc-week-heading button {
@@ -543,11 +547,11 @@
 }
 .tc-week-item span {
   display: block;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .tc-week-item strong {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   margin-top: 4px;
 }
@@ -591,7 +595,7 @@
   color: var(--tc-ink);
 }
 .tc-modal-header p {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--tc-muted);
   margin: 4px 0 0;
 }
@@ -605,7 +609,7 @@
   grid-column: 1/-1;
 }
 .tc-field {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -620,7 +624,7 @@
   color: var(--text-secondary);
   border: 1px solid var(--tc-line);
   border-radius: 10px;
-  font: 13px/1.4 var(--font-ui);
+  font: var(--type-label-size)/1.4 var(--font-ui);
   min-height: 42px;
 }
 .tc-field textarea {
@@ -644,9 +648,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
-  min-height: 25px;
+  min-height: 28px;
 }
 .tc-people input[type='checkbox'],
 .tc-check input {
@@ -681,12 +685,13 @@
   outline-offset: 1px;
 }
 .tc-advanced {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--tc-muted);
 }
 .tc-advanced summary {
   cursor: pointer;
-  padding: 3px 0;
+  padding: 6px 0;
+  min-height: 28px;
 }
 .tc-advanced > .tc-form-grid {
   margin-top: 14px;
@@ -695,11 +700,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  min-height: 32px;
+  font-size: 0.75rem;
+  cursor: pointer;
 }
 .tc-remind-hint {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.4;
   color: var(--tc-muted);
 }
@@ -721,9 +728,7 @@
   font-weight: 600;
 }
 .tc-reminder .tc-check {
-  min-height: 32px;
-  font-size: 13px;
-  cursor: pointer;
+  font-size: var(--type-label-size);
 }
 .tc-reminder .tc-check input {
   margin: 0;
@@ -740,11 +745,11 @@
 }
 .tc-error {
   color: var(--danger);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0;
 }
 .tc-form-hint {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--tc-muted);
   padding: 10px;
   background: var(--tc-soft);
@@ -773,10 +778,14 @@
 }
 .tc-detail-line p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--tc-muted);
 }
 .tc-detail-line p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 2px;
   color: var(--tc-purple);
   text-underline-offset: 2px;
 }
@@ -801,12 +810,12 @@
   color: var(--text-secondary);
 }
 .tc-day-event strong {
-  font-size: 13px;
+  font-size: var(--type-label-size);
   display: block;
 }
 .tc-day-event div > span {
   display: block;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--tc-muted);
   margin-top: 4px;
 }
@@ -820,7 +829,7 @@
   margin: auto;
 }
 .tc-empty h3 {
-  font-size: 16px;
+  font-size: var(--type-body-size);
   color: var(--tc-ink);
   margin: 12px 0 5px;
 }
@@ -848,22 +857,22 @@
     margin-bottom: 20px;
   }
   .tc-page .tc-view-header h1 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
   .tc-page .tc-view-header p {
-    font-size: 12px;
+    font-size: 0.75rem;
     max-width: 200px;
   }
   .tc-view-header .tc-btn {
     padding: 9px 11px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .tc-date-nav {
     gap: 5px;
   }
   .tc-date-nav > strong {
     min-width: 128px;
-    font-size: 13px;
+    font-size: var(--type-label-size);
   }
   .tc-date-nav .tc-icon {
     width: 32px;
@@ -889,11 +898,11 @@
     flex-wrap: wrap;
   }
   .tc-modal-actions .tc-btn {
-    font-size: 11px;
+    font-size: 0.6875rem;
     padding: 8px 11px;
   }
   .tribu-calendar-dialog .tc-modal-header h2 {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .tribu-calendar-dialog .tc-form-grid {
     gap: 14px 11px;
@@ -901,7 +910,7 @@
   .tc-field input,
   .tc-field select,
   .tc-field textarea {
-    font-size: 16px;
+    font-size: var(--type-body-size);
   }
   .tc-family-filters {
     gap: 10px;
@@ -938,7 +947,7 @@
 }
 .tc-colors .tc-color-auto {
   width: auto;
-  height: 28px;
+  min-height: 28px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -946,7 +955,7 @@
   border-radius: 7px;
   padding: 3px 7px;
   background: var(--tc-surface);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-secondary);
   box-shadow: none;
 }
@@ -1077,7 +1086,7 @@
 }
 .meal-slot small {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
