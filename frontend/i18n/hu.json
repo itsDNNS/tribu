@@ -723,6 +723,7 @@
   "display_name_placeholder": "Konyhai táblagép",
   "display_name_helper": "Tájékoztatásul szolgál (pl. „Konyhai tábla”, „Elsőszoba keret”).",
   "display_link_created": "A {name} párosítási linkje",
+  "display_hide_link": "Hivatkozás elrejtése",
   "display_link_hint": "Nyissa meg ezt a hivatkozást egyszer az eszközön a párosításhoz. A link csak most jelenik meg.",
   "display_link_share_hint": "A link birtokában bárki megjelenítheti családi irányítópultját, amíg nem vonja vissza.",
   "display_qr_hint": "A táblagépen telepítsd a Tribu alkalmazást, válaszd a „Family display” lehetőséget, és olvasd be ezt a kódot.",

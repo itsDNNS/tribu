@@ -724,6 +724,7 @@
   "display_name_placeholder": "Tablet w kuchni",
   "display_name_helper": "Używane dla Twojej orientacji (np. „Tablet w kuchni”, „Ramka w korytarzu”).",
   "display_link_created": "Link parowania dla {name}",
+  "display_hide_link": "Ukryj link",
   "display_link_hint": "Otwórz ten link na urządzeniu raz, aby je sparować. Link jest pokazany tylko ten jeden raz.",
   "display_link_share_hint": "Każdy z tym linkiem może wyświetlać rodzinny pulpit, dopóki go nie unieważnisz.",
   "display_qr_hint": "Na tablecie zainstaluj aplikację Tribu, wybierz „Family display” i zeskanuj ten kod.",

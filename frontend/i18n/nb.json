@@ -724,6 +724,7 @@
   "display_name_placeholder": "Kjøkken nettbrett",
   "display_name_helper": "Brukes som referanse (f.eks. \"Kjøkkennettbrett\", \"Gangramme\").",
   "display_link_created": "Paringslenke for {name}",
+  "display_hide_link": "Skjul lenke",
   "display_link_hint": "Åpne denne koblingen på enheten én gang for å pare den. Linken vises kun denne ene gangen.",
   "display_link_share_hint": "Alle som har denne koblingen kan vise familieoversikten din til du tilbakekaller den.",
   "display_qr_hint": "Installer Tribu-appen på nettbrettet, velg «Family display» og skann denne koden.",

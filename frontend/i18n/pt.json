@@ -724,6 +724,7 @@
   "display_name_placeholder": "Tábua de cozinha",
   "display_name_helper": "Usado para sua referência (por exemplo, 'Tablet de cozinha', 'Moldura de corredor').",
   "display_link_created": "Link de emparelhamento para {name}",
+  "display_hide_link": "Ocultar link",
   "display_link_hint": "Abra este link no dispositivo uma vez para emparelhá-lo. O link é mostrado apenas uma vez.",
   "display_link_share_hint": "Qualquer pessoa com este link pode mostrar o painel da sua família até que você o revogue.",
   "display_qr_hint": "No tablet, instala a app Tribu, escolhe “Family display” e digitaliza este código.",

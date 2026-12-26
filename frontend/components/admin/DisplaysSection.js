@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Check, Copy, X, Monitor, Trash2 } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Check, Copy, Monitor, Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { copyTextToClipboard, errorText, parseServerInstant } from '../../lib/helpers';
@@ -33,8 +33,11 @@ export default function DisplaysSection() {
   const [newMemberId, setNewMemberId] = useState('');
   const [newDraft, setNewDraft] = useState(() => draftFromDevice(null));
   const [deviceDrafts, setDeviceDrafts] = useState({});
-  const [created, setCreated] = useState(null); // { token, device, displayUrl }
+  const [created, setCreated] = useState(null); // { device, displayUrl, imageUrl }
   const [copied, setCopied] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const resultRef = useRef(null);
+  const cancelCloseRef = useRef(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [expandedDeviceId, setExpandedDeviceId] = useState(null);
   const closeDevice = (id) => {
@@ -100,6 +103,11 @@ export default function DisplaysSection() {
     return `${window.location.origin}/display?token=${encodeURIComponent(token)}`;
   }
 
+  useEffect(() => {
+    if (!created) return;
+    (confirmClose ? cancelCloseRef : resultRef).current?.focus();
+  }, [created, confirmClose]);
+
   async function handleCreate(e) {
     e.preventDefault();
     if (!newName.trim() || busy) return;
@@ -116,20 +124,21 @@ export default function DisplaysSection() {
       return;
     }
     setCreated({
-      token: data.token,
       device: data.device,
       displayUrl: buildDisplayUrl(data.token),
       imageUrl: data.device?.display_mode === 'eink' ? buildImageUrl(data.token) : null,
     });
-    setShowCreate(false);
-    resetCreateForm();
-    setCopied(false);
     await load();
     } catch { toastError(t(messages, 'toast.error')); }
     finally { setBusy(false); }
   }
 
-  function resetCreateForm() {
+  function closeCreate() {
+    setShowCreate(false);
+    setCreated(null);
+    setCopied(false);
+    setConfirmClose(false);
+
     setNewName('');
     setNewMemberId('');
     setNewDraft(draftFromDevice(null));
@@ -211,51 +220,6 @@ export default function DisplaysSection() {
 
       {!demoMode && <DisplayWeatherPanel familyId={familyId} messages={messages} lang={lang} place={weatherPlace ?? null} onPlaceChange={setWeatherPlace} />}
 
-      {created && (
-        <div className="adm-success-banner" data-testid="display-created-banner">
-          <div className="adm-banner-header">
-            <Check size={16} className="adm-icon-success" />
-            <span className="adm-banner-title">
-              {t(messages, 'display_link_created').replace('{name}', created.device.name)}
-            </span>
-          </div>
-          <p className="adm-banner-warning">{t(messages, 'display_link_hint')}</p>
-          <p className="adm-banner-warning">{t(messages, 'display_link_share_hint')}</p>
-          <div className="adm-banner-row">
-            <code className="token-display" data-testid="display-created-url">{created.displayUrl}</code>
-            <button
-              className="btn-ghost adm-banner-no-shrink"
-              onClick={handleCopyUrl}
-              data-testid="display-copy-url"
-            >
-              {copied
-                ? <><Check size={14} /> {t(messages, 'token_copied')}</>
-                : <><Copy size={14} /> {t(messages, 'token_copy')}</>}
-            </button>
-          </div>
-          {created.device?.display_mode !== 'eink' && (
-            <div className="display-pairing" data-testid="display-pairing">
-              <DisplayPairingQr value={created.displayUrl} label={t(messages, 'display_qr_hint')} />
-              <p className="display-pairing-hint">{t(messages, 'display_qr_hint')}</p>
-            </div>
-          )}
-          {created.imageUrl && (
-            <>
-              <p className="adm-banner-warning">{t(messages, 'display_image_url_hint')}</p>
-              <div className="adm-banner-row">
-                <code className="token-display" data-testid="display-created-image-url">{created.imageUrl}</code>
-              </div>
-            </>
-          )}
-          <button
-            className="adm-banner-dismiss"
-            onClick={() => { setCreated(null); setCopied(false); }}
-          >
-            <X size={12} className="adm-icon-middle" /> {t(messages, 'dismiss')}
-          </button>
-        </div>
-      )}
-
       <div className="settings-section adm-section-gap">
         {devices.length === 0 && (
           <p className="adm-empty">{t(messages, 'display_no_devices')}</p>
@@ -329,14 +293,70 @@ export default function DisplaysSection() {
 
       {!demoMode && (
         <div className="adm-section-gap">
-          {showCreate ? (
-            <AdminDialog title={t(messages, 'display_create_section_title')} messages={messages} busy={busy} onClose={() => { setShowCreate(false); resetCreateForm(); }} actions={<><button className="fam-button" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button><button type="submit" form="admin-display-form" className="fam-button primary" disabled={busy} data-testid="display-create-submit">{t(messages, 'display_create')}</button></>}>
+          <button
+            className="btn-ghost"
+            onClick={() => setShowCreate(true)}
+            data-testid="display-create-toggle"
+          >
+            <Monitor size={14} /> {t(messages, 'display_create')}
+          </button>
+          {showCreate && (
+            <AdminDialog
+              title={created ? t(messages, 'display_link_created').replace('{name}', () => created.device.name) : t(messages, 'display_create_section_title')}
+              messages={messages}
+              busy={busy}
+              guardInput={!created}
+              onClose={created ? () => setConfirmClose(true) : closeCreate}
+              actions={confirmClose ? (
+                <>
+                  <button type="button" ref={cancelCloseRef} aria-describedby="display-link-hint" className="fam-button" onClick={() => setConfirmClose(false)}>{t(messages, 'cancel')}</button>
+                  <button type="button" className="fam-button danger" aria-describedby="display-link-hint" onClick={closeCreate} data-testid="display-created-confirm-close">{t(messages, 'display_hide_link')}</button>
+                </>
+              ) : created ? (
+                <button type="button" className="fam-button" onClick={requestClose} data-testid="display-created-close">{t(messages, 'close')}</button>
+              ) : (
+                <>
+                  <button className="fam-button" disabled={busy} onClick={requestClose}>{t(messages, 'cancel')}</button>
+                  <button type="submit" form="admin-display-form" className="fam-button primary" disabled={busy} data-testid="display-create-submit">{t(messages, 'display_create')}</button>
+                </>
+              )}
+            >
+              {created ? (
+                  <div ref={resultRef} tabIndex={-1} className="adm-form-grid" data-testid="display-created-banner">
+                    <p id="display-link-hint">{t(messages, 'display_link_hint')}</p>
+                    <p>{t(messages, 'display_link_share_hint')}</p>
+                    <div className="adm-banner-row">
+                      <code className="token-display" data-testid="display-created-url">{created.displayUrl}</code>
+                      <button
+                        type="button"
+                        className="fam-button primary adm-banner-no-shrink"
+                        onClick={handleCopyUrl}
+                        data-testid="display-copy-url"
+                      >
+                        {copied
+                          ? <><Check size={14} /> {t(messages, 'token_copied')}</>
+                          : <><Copy size={14} /> {t(messages, 'token_copy')}</>}
+                      </button>
+                    </div>
+                    {created.device?.display_mode !== 'eink' && (
+                      <div className="display-pairing" data-testid="display-pairing">
+                        <DisplayPairingQr value={created.displayUrl} label={t(messages, 'display_qr_hint')} />
+                        <p className="display-pairing-hint">{t(messages, 'display_qr_hint')}</p>
+                      </div>
+                    )}
+                    {created.imageUrl && (
+                      <>
+                        <p>{t(messages, 'display_image_url_hint')}</p>
+                        <div className="adm-banner-row">
+                          <code className="token-display" data-testid="display-created-image-url">{created.imageUrl}</code>
+                        </div>
+                      </>
+                    )}
+                  </div>
+              ) : (
             <form id="admin-display-form" onSubmit={handleCreate}><fieldset className="fam-display-fields" disabled={busy}>
               <div className="settings-section adm-form-grid">
-                <div className="display-create-form-heading">
-                  <h2>{t(messages, 'display_create_section_title')}</h2>
-                  <p>{t(messages, 'display_create_hint')}</p>
-                </div>
+                <p>{t(messages, 'display_create_hint')}</p>
                 <div className="form-field">
                   <label htmlFor="display-create-name">{t(messages, 'display_name_label')}</label>
                   <input
@@ -373,15 +393,9 @@ export default function DisplaysSection() {
                 <DisplayStageEditor draft={newDraft} messages={messages} onChange={setNewDraft} weatherPanel={editorWeatherPanel} timetables={timetables} />
               </div>
               </fieldset>
-            </form></AdminDialog>
-          ) : (
-            <button
-              className="btn-ghost"
-              onClick={() => { resetCreateForm(); setShowCreate(true); }}
-              data-testid="display-create-toggle"
-            >
-              <Monitor size={14} /> {t(messages, 'display_create')}
-            </button>
+            </form>
+              )}
+            </AdminDialog>
           )}
         </div>
       )}
