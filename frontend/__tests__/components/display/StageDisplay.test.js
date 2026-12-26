@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import StageDisplay from '../../../components/display/StageDisplay';
 import { StageImage } from '../../../components/display/StageImage';
+import { getMemberColor, getMemberInk } from '../../../lib/member-colors';
 import { buildStagePayload, t } from '../../test-utils/stageFixture';
 
 function renderAt(isoLocal, payload = buildStagePayload()) {
@@ -166,6 +167,17 @@ describe('arrangements', () => {
       school_weeks: [week],
       config: { display_mode: 'tablet', refresh_interval_seconds: 60, layout_preset: 'stage', layout_config: { version: 2, ...layout } },
     });
+
+  test('the people card uses the same fallback color when a member moves', () => {
+    const member = { display_name: 'Emma' };
+    const payload = payloadWith({ zones: { d: { cards: ['people'] } } });
+    payload.members = [{ display_name: 'Anna', color: '#06b6d4' }, member];
+    renderAt('2026-09-29T07:12:00', payload);
+    const avatars = screen.getByTestId('display-zone-d').querySelectorAll('.stage-avatar');
+    expect(avatars[0]).toHaveStyle({ background: '#06b6d4' });
+    expect(avatars[1].style.background).toBe(getMemberColor(member, 0));
+    expect(avatars[1]).toHaveStyle({ color: getMemberInk(member, 0) });
+  });
 
   test('large bottom gives the timeline room to the week timetable', () => {
     renderAt('2026-09-29T07:12:00', payloadWith({ arrangement: 'bottom_large', zones: { d: { cards: ['timetable'] } } }));

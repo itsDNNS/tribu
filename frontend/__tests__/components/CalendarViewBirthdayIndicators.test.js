@@ -84,11 +84,11 @@ describe('Mockup calendar and event overlays', () => {
     render(<Harness initialEvents={[{ ...event, assigned_to: [2] }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
     const colours = () => new Set(screen.getAllByTitle('Sam').map((avatar) => avatar.style.background));
-    expect(colours()).toEqual(new Set(['var(--member-2)']));
+    expect(colours()).toEqual(new Set(['var(--member-5)']));
     fireEvent.click(document.querySelector('.ui-event-content'));
-    expect(colours()).toEqual(new Set(['var(--member-2)']));
+    expect(colours()).toEqual(new Set(['var(--member-5)']));
     fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-    expect(colours()).toEqual(new Set(['var(--member-2)']));
+    expect(colours()).toEqual(new Set(['var(--member-5)']));
   });
   it('names overlaps between events and offers actions apart from the details', () => {
     render(<Harness initialEvents={[event, { ...event, id: 2, title: 'Dentist', starts_at: '2026-05-04T14:30:00', ends_at: '2026-05-04T16:00:00' }]} />);

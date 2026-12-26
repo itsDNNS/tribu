@@ -461,7 +461,7 @@
   padding: 0 0.6em;
   border-radius: 0.65em;
   background: var(--block-color);
-  color: #fff;
+  color: var(--block-ink, #fff);
   font-size: 0.88em;
   font-weight: 650;
   white-space: nowrap;
@@ -1040,7 +1040,7 @@
 }
 .stage--eink .stage-avatar {
   background: #000 !important;
-  color: #fff;
+  color: #fff !important;
   filter: grayscale(1) contrast(1.4);
 }
 .stage--eink .stage-block {

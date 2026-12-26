@@ -22,20 +22,32 @@ export function colorName(color, messages) {
   return name ? t(messages, `color.${name}`) : color;
 }
 
-const MEMBER_COLORS = ['var(--member-1)', 'var(--member-2)', 'var(--member-3)', 'var(--member-4)'];
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-export function getMemberColor(member, index) {
-  if (member?.color) return member.color;
-  return MEMBER_COLORS[index % MEMBER_COLORS.length];
+function chosenColor(member) {
+  const color = typeof member?.color === 'string' ? member.color.trim() : '';
+  return HEX_COLOR.test(color) ? color : null;
 }
 
-const MEMBER_INKS = ['#ffffff', '#000000', '#000000', '#000000'];
+function memberSlot(member, index) {
+  const name = typeof member?.display_name === 'string' ? member.display_name.trim().toLowerCase() : '';
+  if (!name) return (index >>> 0) % 8;
+  let hash = 2166136261;
+  for (let i = 0; i < name.length; i += 1) hash = Math.imul(hash ^ name.charCodeAt(i), 16777619);
+  return (hash >>> 0) % 8;
+}
+
+export function getMemberColor(member, index = 0) {
+  return chosenColor(member) || `var(--member-${memberSlot(member, index) + 1})`;
+}
 
 // White or black initials, whichever stands out more: at least 4.5:1 on any colour.
-export function getMemberInk(member, index) {
-  if (!member?.color) return MEMBER_INKS[index % MEMBER_INKS.length];
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const share = parseInt(member.color.slice(at, at + 2), 16) / 255;
+export function getMemberInk(member, index = 0) {
+  const color = chosenColor(member);
+  if (!color) return memberSlot(member, index) === 0 ? '#ffffff' : '#000000';
+  const hex = color.length === 4 ? color.slice(1).replace(/./g, '$&$&') : color.slice(1);
+  const [red, green, blue] = [0, 2, 4].map((at) => {
+    const share = parseInt(hex.slice(at, at + 2), 16) / 255;
     return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179 ? '#000000' : '#ffffff';

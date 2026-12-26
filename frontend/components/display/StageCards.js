@@ -19,12 +19,12 @@ import {
   Umbrella,
 } from 'lucide-react';
 import TimetableWeek from './TimetableWeek';
+import { getMemberColor, getMemberInk } from '../../lib/member-colors';
 import {
   addDays,
   formatClock,
   initials,
   mealsFor,
-  memberColor,
   parseLocal,
   sameDay,
   shoppingItems,
@@ -50,7 +50,7 @@ export function Avatar({ member, index, size = 36 }) {
     return <img className="stage-avatar" src={member.profile_image} alt="" style={style} />;
   }
   return (
-    <span className="stage-avatar" aria-hidden="true" style={{ ...style, background: memberColor(member, index) }}>
+    <span className="stage-avatar" aria-hidden="true" style={{ ...style, background: getMemberColor(member, index), color: getMemberInk(member, index) }}>
       {initials(member.display_name)}
     </span>
   );
@@ -213,7 +213,7 @@ export function SchoolLessonList({ lessons, locale, timeFormat, now, t, classNam
   );
 }
 
-function SchoolCard({ dashboard, members, t, ahead, locale, timeFormat, now }) {
+function SchoolCard({ dashboard, t, ahead, locale, timeFormat, now }) {
   const groups = (ahead ? dashboard.tomorrow_school_timetables : dashboard.today_school_timetables) || [];
   const group = groups[0];
   return (
@@ -222,10 +222,9 @@ function SchoolCard({ dashboard, members, t, ahead, locale, timeFormat, now }) {
       {group ? (
         <>
           <p className="stage-school-kids">
-            {group.children.map((child) => {
-              const index = members.findIndex((member) => member.display_name === child.display_name);
-              return <Avatar key={child.display_name} member={child} index={Math.max(0, index)} size={26} />;
-            })}
+            {group.children.map((child) => (
+              <Avatar key={child.display_name} member={child} size={26} />
+            ))}
             <b>{group.children.map((child) => child.display_name).join(' & ') || group.name}</b>
             {group.class_label && <span>· {group.class_label}</span>}
           </p>
@@ -382,7 +381,7 @@ function PeopleCard({ dashboard, members, t, locale, timeFormat, ahead, now }) {
         const routines = (dashboard.routines || []).filter((routine) => routine.member_ref === index);
         const due = (dashboard.due_tasks || []).filter((task) => task.member_ref === index && task.due_state !== 'tomorrow');
         const start = next && parseLocal(next.starts_at);
-        const color = memberColor(member, index);
+        const color = getMemberColor(member, index);
         return (
           <div key={`${member.display_name}-${index}`} className="stage-person">
             <div className="stage-person-top">
@@ -417,7 +416,7 @@ function PeopleCard({ dashboard, members, t, locale, timeFormat, ahead, now }) {
   );
 }
 
-function WeekCard({ dashboard, t, locale, now }) {
+function WeekCard({ dashboard, members, t, locale, now }) {
   const monday = addDays(now, -((now.getDay() + 6) % 7));
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const dayNumber = new Intl.DateTimeFormat(locale, { day: 'numeric' });
@@ -441,7 +440,7 @@ function WeekCard({ dashboard, t, locale, now }) {
               </b>
               {events.slice(0, 3).map((event, index) => (
                 <span key={`${event.title}-${index}`} className="stage-week-item">
-                  <i style={{ background: event.participant_colors?.[0] || 'var(--stage-accent)' }} aria-hidden="true" />
+                  <i style={{ background: event.participant_colors?.[0] || (event.member_refs?.length ? getMemberColor(members[event.member_refs[0]], event.member_refs[0]) : 'var(--stage-accent)') }} aria-hidden="true" />
                   {event.title}
                 </span>
               ))}
