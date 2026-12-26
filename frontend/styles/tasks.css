@@ -260,7 +260,7 @@ button.task-row-main::after,
   flex-wrap: wrap;
   gap: 2px var(--space-3);
   font-size: var(--type-label-size);
-  line-height: 18px;
+  line-height: 1.4;
   color: var(--color-text-muted);
 }
 .task-row-meta > span {
@@ -287,12 +287,6 @@ button.task-row-main::after,
   cursor: pointer;
 }
 .task-row-more:hover { background: var(--color-surface-hover); color: var(--color-text); }
-/* With a mouse the button appears on hover or focus; touch shows it. */
-@media (hover: hover) and (pointer: fine) {
-  .task-row-more { opacity: 0; }
-  .task-row:hover .task-row-more,
-  .task-row:focus-within .task-row-more { opacity: 1; }
-}
 
 .tasks-v2 .tasks-empty,
 .today-empty,
