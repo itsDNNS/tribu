@@ -952,7 +952,7 @@
   "module.today.now": "Now",
   "module.today.empty": "Nothing planned for today.",
   "module.today.empty_action": "Add something",
-  "module.today.week": "This week",
+  "module.today.week": "Upcoming days",
   "module.today.birthday": "{name}'s birthday",
   "module.today.shopping_hint": "{count} things on the shopping list",
   "module.today.shopping_hint_one": "{count} thing on the shopping list",

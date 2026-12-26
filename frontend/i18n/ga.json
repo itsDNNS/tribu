@@ -930,7 +930,7 @@
   "module.today.now": "Anois",
   "module.today.empty": "Níl aon rud pleanáilte don lá inniu.",
   "module.today.empty_action": "Cuir rud éigin leis",
-  "module.today.week": "An tseachtain seo",
+  "module.today.week": "Laethanta atá le teacht",
   "module.today.birthday": "Breithlá {name}",
   "module.today.shopping_hint": "{count} rud ar an liosta siopadóireachta",
   "module.today.shopping_start": "Tosaigh ag siopadóireacht",

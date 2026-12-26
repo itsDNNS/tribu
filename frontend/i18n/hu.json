@@ -930,7 +930,7 @@
   "module.today.now": "Most",
   "module.today.empty": "Mára nincs semmi tervezve.",
   "module.today.empty_action": "Hozzáadás",
-  "module.today.week": "Ezen a héten",
+  "module.today.week": "Következő napok",
   "module.today.birthday": "{name} születésnapja",
   "module.today.shopping_hint": "{count} tétel a bevásárlólistán",
   "module.today.shopping_start": "Bevásárlás indítása",

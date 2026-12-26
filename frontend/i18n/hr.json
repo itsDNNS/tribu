@@ -931,7 +931,7 @@
   "module.today.now": "Sada",
   "module.today.empty": "Za danas ništa nije planirano.",
   "module.today.empty_action": "Dodaj nešto",
-  "module.today.week": "Ovaj tjedan",
+  "module.today.week": "Nadolazeći dani",
   "module.today.birthday": "{name} ima rođendan",
   "module.today.shopping_hint": "Na popisu za kupnju: {count}",
   "module.today.shopping_start": "Kreni u kupnju",

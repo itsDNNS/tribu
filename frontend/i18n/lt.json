@@ -930,7 +930,7 @@
   "module.today.now": "Dabar",
   "module.today.empty": "Šiandienai nieko nesuplanuota.",
   "module.today.empty_action": "Pridėti ką nors",
-  "module.today.week": "Ši savaitė",
+  "module.today.week": "Artimiausios dienos",
   "module.today.birthday": "{name} gimtadienis",
   "module.today.shopping_hint": "Pirkinių sąraše: {count}",
   "module.today.shopping_start": "Pradėti apsipirkimą",

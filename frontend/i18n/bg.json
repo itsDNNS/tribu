@@ -931,7 +931,7 @@
   "module.today.now": "Сега",
   "module.today.empty": "Няма нищо планирано за днес.",
   "module.today.empty_action": "Добави нещо",
-  "module.today.week": "Тази седмица",
+  "module.today.week": "Предстоящи дни",
   "module.today.birthday": "Рожден ден на {name}",
   "module.today.shopping_hint": "{count} неща в списъка за пазаруване",
   "module.today.shopping_hint_one": "{count} нещо в списъка за пазаруване",

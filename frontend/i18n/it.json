@@ -931,7 +931,7 @@
   "module.today.now": "Adesso",
   "module.today.empty": "Niente in programma per oggi.",
   "module.today.empty_action": "Aggiungi qualcosa",
-  "module.today.week": "Questa settimana",
+  "module.today.week": "Prossimi giorni",
   "module.today.birthday": "Compleanno di {name}",
   "module.today.shopping_hint": "{count} cose nella lista della spesa",
   "module.today.shopping_hint_one": "{count} cosa nella lista della spesa",

@@ -162,7 +162,7 @@ describe('TodayView', () => {
   it('lists tomorrow in rows and the days after it as the week', async () => {
     await renderToday();
     expect(within(screen.getByRole('region', { name: 'Tomorrow, Thursday 10/1' })).getByText('Yoga')).toBeInTheDocument();
-    const week = screen.getByRole('region', { name: 'This week' });
+    const week = screen.getByRole('region', { name: 'Upcoming days' });
     expect(within(week).queryByText('Yoga')).not.toBeInTheDocument();
     expect(within(week).getByText("Grandpa's birthday")).toBeInTheDocument();
   });
@@ -208,7 +208,7 @@ describe('TodayView', () => {
     expect(within(day).queryByText('Dentist')).not.toBeInTheDocument();
     expect(within(day).queryByText('Sign the letter')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Overdue' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'This week' })).toHaveTextContent("Grandpa's birthday");
+    expect(screen.queryByRole('region', { name: 'Upcoming days' })).toHaveTextContent("Grandpa's birthday");
   });
 
   it('opens on the person chosen in the family hub', async () => {
