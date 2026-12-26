@@ -25,6 +25,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { copyTextToClipboard, parseServerInstant } from "../../lib/helpers";
 import { t, tc } from "../../lib/i18n";
 import { localeForLang } from "../../lib/dates";
+import { useViewParam } from "../../lib/navigationState";
 import * as api from "../../lib/api";
 import MemberAvatar from "../MemberAvatar";
 import MemberEditor from "./MemberEditor";
@@ -65,16 +66,19 @@ function AdminPage(props) {
     setTimeFormat,
     lang,
     setActiveView,
+    viewParam,
+    setViewParam,
   } = useApp();
   const { error: toastError } = useToast();
   const copy = (key) => adminText(messages, key);
   // Settings › Family opens a section directly.
-  const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window === "undefined") return "members";
-    const requested = sessionStorage.getItem("tribu_admin_tab");
-    return TABS.some(([key]) => key === requested) ? requested : "members";
-  });
-  useEffect(() => sessionStorage.removeItem("tribu_admin_tab"), []);
+  const [activeTab, setActiveTab] = useViewParam(viewParam, setViewParam, "members");
+  useEffect(() => {
+    const requested = typeof window !== "undefined" ? sessionStorage.getItem("tribu_admin_tab") : null;
+    if (!requested) return;
+    sessionStorage.removeItem("tribu_admin_tab");
+    if (!viewParam && TABS.some(([key]) => key === requested)) setActiveTab(requested);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [editor, setEditor] = useState(undefined);

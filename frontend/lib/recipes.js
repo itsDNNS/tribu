@@ -118,3 +118,13 @@ export function recipeSteps(instructions) {
     .map((line) => line.trim().replace(/^(?:\d{1,2}\s*[.)]|[-–•*])\s*/, '').trim())
     .filter(Boolean);
 }
+
+export function safeHttpUrl(value) {
+  if (!value) return null;
+  try {
+    const parsed = new URL(String(value));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}

@@ -18,23 +18,13 @@ import { useFinishDeletions } from '../hooks/useShopping';
 import * as api from '../lib/api';
 import { errorText, isImeComposing } from '../lib/helpers';
 import { t, tc } from '../lib/i18n';
-import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient, formatIngredientAmount, recipeDraftToForm, recipeToForm } from '../lib/recipes';
+import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient, formatIngredientAmount, safeHttpUrl, recipeDraftToForm, recipeToForm } from '../lib/recipes';
 import ConfirmDialog from './ConfirmDialog';
 import RecipeDetail from './recipes/RecipeDetail';
 import { inBody } from './inBody';
 import ModalDialog, { requestClose } from './ModalDialog';
 import { takeHandoff } from '../lib/viewHandoff';
-
-
-function safeHttpUrl(value) {
-  if (!value) return null;
-  try {
-    const parsed = new URL(String(value));
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null;
-  }
-}
+import { useViewParam } from '../lib/navigationState';
 
 function ingredientCountLabel(messages, count) {
   return tc(messages, 'module.recipes.ingredients_summary', count);
@@ -408,31 +398,37 @@ function RecipeDialog({
 }
 
 export default function RecipesView() {
-  const { familyId, messages, demoMode, shoppingLists, loadShoppingLists } = useApp();
+  const { familyId, messages, demoMode, shoppingLists, loadShoppingLists, viewParam, setViewParam } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
   const finishDeletions = useFinishDeletions();
   const [recipeItems, setRecipeItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadedFamily, setLoadedFamily] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => createEmptyRecipeForm());
   const [query, setQuery] = useState('');
   const [confirmAction, setConfirmAction] = useState(null);
   // The recipe open to cook from (discussion #511).
-  const [openId, setOpenId] = useState(null);
+  const [openParam, setOpenParam] = useViewParam(viewParam, setViewParam, null);
+  const openId = openParam ? Number(openParam) : null;
   useEffect(() => {
     const wanted = Number(takeHandoff('tribu_recipe_open'));
-    if (wanted) setOpenId(wanted);
+    if (wanted) setOpenParam(String(wanted));
   });
 
   const loadRecipes = useCallback(async (fid = familyId) => {
     if (!fid || demoMode) {
       setRecipeItems([]);
+      setLoadedFamily(null);
       return;
     }
     setLoading(true);
     const { ok, data } = await api.apiListRecipes(fid);
-    if (ok && Array.isArray(data)) setRecipeItems(data);
+    if (ok && Array.isArray(data)) {
+      setRecipeItems(data);
+      setLoadedFamily(fid);
+    }
     setLoading(false);
   }, [familyId, demoMode]);
 
@@ -537,6 +533,9 @@ export default function RecipesView() {
 
 
   const openRecipe = openId != null ? recipeItems.find((recipe) => recipe.id === openId) || null : null;
+  useEffect(() => {
+    if (openId != null && !loading && (demoMode || loadedFamily === familyId) && !openRecipe) setOpenParam(null, { closeDetail: true });
+  }, [openId, loading, loadedFamily, demoMode, familyId, openRecipe, setOpenParam]);
 
   const filteredRecipes = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -663,7 +662,7 @@ export default function RecipesView() {
           recipe={openRecipe}
           messages={messages}
           shoppingLists={shoppingLists}
-          onBack={() => setOpenId(null)}
+          onBack={() => setOpenParam(null, { closeDetail: true })}
           onEdit={openEdit}
           onToggleFavorite={handleToggleFavorite}
           onPushToShopping={recipes.pushToShopping}
@@ -708,7 +707,7 @@ export default function RecipesView() {
               key={recipe.id}
               recipe={recipe}
               messages={messages}
-              onOpen={(item) => setOpenId(item.id)}
+              onOpen={(item) => setOpenParam(String(item.id), { push: true })}
               onEdit={openEdit}
               onToggleFavorite={handleToggleFavorite}
             />

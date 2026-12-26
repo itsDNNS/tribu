@@ -1,6 +1,7 @@
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { useViewParam } from '../../lib/navigationState';
 import { t, tc } from '../../lib/i18n';
 import AccountTab from './AccountTab';
 import NavigationTab from './NavigationTab';
@@ -49,27 +50,26 @@ function SettingRow({ title, description, children }) {
 export default function SettingsView() {
   const { messages, isChild, isAdmin, demoMode, theme, setTheme, lang, setLang,
     availableLanguages = [], availableThemes = [], weekStart, setWeekStart, members = [], setActiveView,
-    families = [], familyId,
+    families = [], familyId, viewParam, setViewParam,
     compactDashboard = false, setCompactDashboard, showNotificationBadge = true, setShowNotificationBadge } = useApp();
   const visibleTabs = TABS.filter(tab => tab.visible({ isAdmin, isChild, demoMode }));
-  const [activeTab, setActiveTabState] = useState(() => {
-    const requested = typeof window !== 'undefined' ? sessionStorage.getItem('tribu_settings_tab') : null;
-    return visibleTabs.some(tab => tab.key === requested) ? requested : null;
-  });
+  const [activeTab, setRouteTab] = useViewParam(viewParam, setViewParam, null);
   const headingRef = useRef(null);
   const shouldFocus = useRef(false);
-  const setActiveTab = useCallback((key) => {
-    if (typeof window !== 'undefined') {
-      if (key) sessionStorage.setItem('tribu_settings_tab', key);
-      else sessionStorage.removeItem('tribu_settings_tab');
-    }
+  const setActiveTab = useCallback((key, options) => {
     shouldFocus.current = true;
-    setActiveTabState(key);
-  }, []);
+    setRouteTab(key, options);
+  }, [setRouteTab]);
   const activeTabConfig = visibleTabs.find(tab => tab.key === activeTab);
   const ActiveComponent = activeTabConfig?.component;
   useEffect(() => {
-    if (activeTab && !activeTabConfig) setActiveTab(null);
+    const requested = typeof window !== 'undefined' ? sessionStorage.getItem('tribu_settings_tab') : null;
+    if (!requested) return;
+    sessionStorage.removeItem('tribu_settings_tab');
+    if (!viewParam && visibleTabs.some(tab => tab.key === requested)) setRouteTab(requested);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (activeTab && !activeTabConfig) setActiveTab(null, { closeDetail: true });
   }, [activeTab, activeTabConfig, setActiveTab]);
   useEffect(() => {
     if (shouldFocus.current) {
@@ -89,7 +89,7 @@ export default function SettingsView() {
     const label = t(messages, tab.labelKey);
     const description = key === 'areas' ? level('areas_desc') : copy(`${key}_desc`);
     return <SettingRow key={key} title={label} description={description}>
-      {openButton(label, () => setActiveTab(key))}
+      {openButton(label, () => setActiveTab(key, { push: true }))}
     </SettingRow>;
   };
   const adminRow = ([key, labelKey]) => {
@@ -164,7 +164,7 @@ export default function SettingsView() {
     </header>
     {ActiveComponent ? <>
       <div className="ms-detail-navigation">
-        <button className="ms-button settings-mobile-back" onClick={() => setActiveTab(null)}><ArrowLeft size={14}/>{copy('overview')}</button>
+        <button className="ms-button settings-mobile-back" onClick={() => setActiveTab(null, { closeDetail: true })}><ArrowLeft size={14}/>{copy('overview')}</button>
         <select aria-label={copy('section')} value={activeTab} onChange={event => setActiveTab(event.target.value)}>
           {visibleTabs.map(tab => <option key={tab.key} value={tab.key}>{t(messages, tab.labelKey)}</option>)}
         </select>

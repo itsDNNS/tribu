@@ -71,7 +71,7 @@ export default function ModalDialog({ onClose, busy = false, guardInput = true, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The innermost open dialog shows the toasts, so their buttons stay usable.
-  useLayoutEffect(() => modalStack?.openModal(id), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => modalStack?.openModal(id, ref.current, guardInput), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The form stays as it is behind the question, only out of reach.
   useLayoutEffect(() => {
@@ -88,7 +88,7 @@ export default function ModalDialog({ onClose, busy = false, guardInput = true, 
 
   const dismiss = (leave) => {
     if (busyRef.current) return;
-    if ((guardInput && dirtyRef.current) || ref.current.querySelector('[data-unsaved]')) setAsking(asking ? null : { leave });
+    if ((guardInput && dirtyRef.current) || ref.current.querySelector('[data-unsaved]')) setAsking((current) => (current ? null : { leave }));
     else (leave || closeRef.current)();
   };
 

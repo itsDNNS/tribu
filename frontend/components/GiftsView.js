@@ -3,6 +3,7 @@ import { ArrowLeft, Cake, ChevronRight, Gift, Heart, Lightbulb, Lock, Plus } fro
 import { useApp } from '../contexts/AppContext';
 import { useGifts } from '../hooks/useGifts';
 import { localeForLang } from '../lib/dates';
+import { useViewParam } from '../lib/navigationState';
 import { peekHandOff, takeHandOff } from '../lib/handoff';
 import { t, tc } from '../lib/i18n';
 import { getMemberColor } from '../lib/member-colors';
@@ -18,10 +19,10 @@ import { SectionTitle } from './rewards/parts';
  * all, and "I'll take care of it" keeps two people from buying the same.
  */
 export default function GiftsView() {
-  const { messages, members = [], contacts = [], birthdays = [], me, lang } = useApp();
+  const { messages, members = [], contacts = [], birthdays = [], me, lang, viewParam, setViewParam } = useApp();
   const gifts = useGifts();
   const locale = localeForLang(lang);
-  const [tab, setTab] = useState('occasions');
+  const [tab, setTab] = useViewParam(viewParam, setViewParam, 'occasions');
   const [personKey, setPersonKey] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [confirm, setConfirm] = useState(null);

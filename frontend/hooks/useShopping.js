@@ -8,6 +8,7 @@ import { useWebSocket } from './useWebSocket';
 import { compareCheckedItems } from '../lib/shoppingPresentation';
 import { sendWhenOnline } from '../lib/offline';
 import { useHandoff } from '../lib/viewHandoff';
+import { useViewParam } from '../lib/navigationState';
 
 export function formatShoppingItemName(value) {
   const cleaned = value.trim();
@@ -167,15 +168,20 @@ export function useShopping() {
   const {
     shoppingLists, setShoppingLists, familyId, messages,
     demoMode, isMobile, isChild, me, loadShoppingLists: refreshLists,
+    loadState = {}, viewParam, setViewParam,
   } = useApp();
   const { error: toastError } = useToast();
   const { defer, finish, forget, scopeGuard, reportFailure } = useUndo();
   const finishDeletions = useFinishDeletions();
   const currentLists = useCurrentShoppingLists();
 
-  const [activeListId, setActiveListId] = useState(null);
+  const [selectedParam, setActiveListId] = useViewParam(viewParam, setViewParam, null);
   // The weekly plan opens a given list.
   const wantedList = useHandoff('tribu_shopping_list');
+  const requestedId = selectedParam || wantedList;
+  const requestedList = requestedId ? shoppingLists.find((l) => String(l.id) === String(requestedId)) : null;
+  const listsReady = demoMode || loadState.shoppingLists === 'ready' || (!setViewParam && shoppingLists.length > 0);
+  const activeListId = requestedList ? requestedList.id : (!requestedId || listsReady ? shoppingLists[0]?.id ?? null : null);
   const [items, setItems] = useState([]);
   // What the last answer said about the open list: 'ready' or 'failed'.
   const [itemsLoad, setItemsLoad] = useState({});
@@ -351,15 +357,13 @@ export function useShopping() {
 
 
   useEffect(() => {
-    if (shoppingLists.length > 0 && !shoppingLists.find((l) => l.id === activeListId)) {
-      const wanted = shoppingLists.find((l) => String(l.id) === wantedList);
-      setActiveListId((wanted || shoppingLists[0]).id);
-    }
-    if (shoppingLists.length === 0) {
+    if (!selectedParam && wantedList && requestedList) {
+      setActiveListId(String(wantedList));
+    } else if (selectedParam && listsReady && !requestedList) {
       setActiveListId(null);
-      setItems([]);
     }
-  }, [shoppingLists, activeListId, wantedList]);
+    if (shoppingLists.length === 0) setItems([]);
+  }, [shoppingLists, selectedParam, wantedList, requestedList, listsReady, setActiveListId]);
 
   useEffect(() => {
     let cancelled = false;
