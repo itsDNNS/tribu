@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useId } from 'react';
-import { Bell, BellRing } from 'lucide-react';
+import { BellRing } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { t } from '../../lib/i18n';
@@ -208,7 +208,6 @@ export default function NotificationsTab() {
   return (
     <div className="settings-grid">
       <div className="settings-section">
-        <div className="settings-section-title"><Bell size={16} /> {t(messages, 'notification_settings')}</div>
         <div className="set-notif-grid">
           <label className="set-checkbox-label">
             <input

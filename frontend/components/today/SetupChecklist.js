@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Calendar, CheckCircle, CheckSquare, Circle, ShoppingCart, Sparkles, UserPlus, Utensils } from 'lucide-react';
+import { CheckCircle, Circle } from 'lucide-react';
 import { apiCompleteSetupChecklistStep, apiDismissSetupChecklist, apiGetSetupChecklist } from '../../lib/api';
 import { t } from '../../lib/i18n';
 
-const ICONS = {
-  members: UserPlus,
-  calendar: Calendar,
-  tasks: CheckSquare,
-  shopping: ShoppingCart,
-  meal_plan: Utensils,
-  routine: CheckSquare,
-  phone_sync: Sparkles,
-  backup_guidance: CheckCircle,
-};
 const VIEWS = {
   members: 'admin',
   calendar: 'calendar',
@@ -82,7 +72,6 @@ export function useSetupChecklist({ familyId, demoMode, isChild, isAdmin, member
       onClick: MANUAL.has(item.key)
         ? () => completeStep(item.key)
         : () => setActiveView(item.target_view || VIEWS[item.key] || 'dashboard'),
-      icon: ICONS[item.key] || Circle,
     }))
     : [];
   const steps = remote.length > 0 ? remote : fallback;

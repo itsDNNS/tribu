@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Users, ShieldCheck, AlertCircle, KeyRound, Sparkles } from 'lucide-react';
+import { Users, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
 import LanguagePicker from '../../components/LanguagePicker';
 import { useApp } from '../../contexts/AppContext';
 import { errorField, errorText, meetsPasswordRule } from '../../lib/helpers';
@@ -80,7 +80,6 @@ export default function InvitePage() {
         <div className="auth-brand">
           <div className="auth-logo"><Users size={32} color="white" aria-hidden="true" /></div>
           <h1>Tribu</h1>
-          {(checking || info?.valid) && <p>{t(messages, 'tagline')}</p>}
         </div>
 
         {checking ? (
@@ -118,7 +117,6 @@ export default function InvitePage() {
 
               <div className="invite-next-card" data-testid="invite-next-card">
                 <h3 className="invite-next-title">
-                  <Sparkles size={14} aria-hidden="true" />
                   {t(messages, 'invite_page_next_title')}
                 </h3>
                 <ol className="invite-next-list">

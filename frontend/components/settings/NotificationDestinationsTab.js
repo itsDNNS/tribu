@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { t } from '../../lib/i18n';
@@ -127,7 +127,6 @@ export default function NotificationDestinationsTab() {
         />
       )}
       <div className="settings-section">
-        <div className="settings-section-title"><BellRing size={16} /> {t(messages, 'notification_destinations_title')}</div>
         <p className="settings-help">{t(messages, 'notification_destinations_help')}</p>
         <p className="settings-help">{t(messages, 'notification_destinations_privacy')}</p>
         {!providerAvailable && (

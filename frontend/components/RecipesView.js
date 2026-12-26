@@ -6,7 +6,6 @@ import {
   Link2,
   Plus,
   Search,
-  Star,
   Tags,
   Trash2,
   Users,
@@ -23,7 +22,7 @@ import { buildRecipePayload, createEmptyRecipeForm, createEmptyRecipeIngredient,
 import ConfirmDialog from './ConfirmDialog';
 import IngredientFields from './recipes/IngredientFields';
 import ListPlaceholder from './ListPlaceholder';
-import RecipeDetail from './recipes/RecipeDetail';
+import RecipeDetail, { FavoriteButton } from './recipes/RecipeDetail';
 import { inBody } from './inBody';
 import ModalDialog, { requestClose } from './ModalDialog';
 import { takeHandoff } from '../lib/viewHandoff';
@@ -51,16 +50,7 @@ function RecipeCard({ recipe, messages, onOpen, onEdit, onToggleFavorite }) {
           </h3>
         </div>
         <div className="recipe-card-actions">
-          <button
-            type="button"
-            className={`recipe-card-action ${recipe.is_favorite ? 'recipe-card-action-active' : ''}`}
-            onClick={() => onToggleFavorite(recipe)}
-            aria-label={(recipe.is_favorite
-              ? t(messages, 'module.recipes.favorite_remove_aria')
-              : t(messages, 'module.recipes.favorite_add_aria')).replace('{title}', recipe.title)}
-          >
-            <Star size={14} aria-hidden="true" fill={recipe.is_favorite ? 'currentColor' : 'none'} />
-          </button>
+          <FavoriteButton recipe={recipe} messages={messages} onToggle={onToggleFavorite} size={14} />
           <button
             type="button"
             className="recipe-card-action"
@@ -72,14 +62,8 @@ function RecipeCard({ recipe, messages, onOpen, onEdit, onToggleFavorite }) {
         </div>
       </div>
 
-      {(recipe.servings || ingredients.length > 0 || recipe.is_favorite || recipe.last_used_at) && (
+      {(recipe.servings || ingredients.length > 0 || recipe.last_used_at) && (
         <div className="recipe-card-meta">
-          {recipe.is_favorite && (
-            <span className="recipe-card-meta-item recipe-card-favorite">
-              <Star size={13} aria-hidden="true" fill="currentColor" />
-              {t(messages, 'module.recipes.favorite')}
-            </span>
-          )}
           {recipe.last_used_at && (
             <span className="recipe-card-meta-item">{t(messages, 'module.recipes.used_recently')}</span>
           )}
@@ -121,16 +105,14 @@ function RecipeCard({ recipe, messages, onOpen, onEdit, onToggleFavorite }) {
         </ul>
       )}
 
-      <div className="recipe-card-footer">
-        {sourceUrl ? (
+      {sourceUrl && (
+        <div className="recipe-card-footer">
           <a className="recipe-card-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={12} aria-hidden="true" />
             {t(messages, 'module.recipes.open_source')}
           </a>
-        ) : (
-          <span className="recipe-card-muted">{t(messages, 'module.recipes.no_source')}</span>
-        )}
-      </div>
+        </div>
+      )}
     </article>
   );
 }

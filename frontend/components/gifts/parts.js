@@ -208,16 +208,18 @@ export function GiftRow({ gift, ctx, showRecipient }) {
   const { messages, locale, onEdit, recipientOf, meId, isAdult } = ctx;
   const recipient = showRecipient ? recipientOf(gift) : null;
   const editable = canEditGift(gift, meId, isAdult);
+  const showKind = gift.kind === 'wish' || (gift.status === 'idea' && !gift.claimed_by_user_id);
+  const meta = [
+    recipient?.name,
+    showKind ? t(messages, gift.kind === 'wish' ? 'module.gifts.kind_wish' : 'module.gifts.kind_idea') : null,
+    gift.current_price_cents != null ? formatPrice(gift.current_price_cents, gift.currency, locale) : null,
+  ].filter(Boolean).join(' · ');
   return (
     <li className={`gifts-row${gift.status === 'gifted' ? ' given' : ''}`}>
       <GiftThumb gift={gift} />
       <button type="button" className="gifts-row-text" onClick={() => editable && onEdit(gift)} disabled={!editable}>
         <strong>{gift.title}</strong>
-        <small>
-          {recipient && <>{recipient.name}<span aria-hidden="true"> · </span></>}
-          {gift.kind === 'wish' ? t(messages, 'module.gifts.kind_wish') : t(messages, 'module.gifts.kind_idea')}
-          {gift.current_price_cents != null && <><span aria-hidden="true"> · </span>{formatPrice(gift.current_price_cents, gift.currency, locale)}</>}
-        </small>
+        {meta && <small>{meta}</small>}
       </button>
       <ClaimArea gift={gift} ctx={ctx} compact />
     </li>

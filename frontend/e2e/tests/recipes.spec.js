@@ -49,7 +49,7 @@ test.describe('Recipes', () => {
     await expect(page.getByText('2 ingredients')).toBeVisible();
 
     await page.getByRole('button', { name: 'Add Playwright Pancakes to favorites' }).click();
-    await expect(page.getByText('Favorite')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: 'Remove Playwright Pancakes from favorites' })).toBeVisible();
 
     // The recipe opens to cook from; servings scale there (discussion #511).
     await page.getByRole('button', { name: 'Playwright Pancakes', exact: true }).click();

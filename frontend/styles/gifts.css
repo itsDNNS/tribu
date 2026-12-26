@@ -13,7 +13,7 @@
 .gifts-add-small { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; font-size: 0.86rem; font-weight: 700; }
 
 /* A calendar leaf */
-.gifts-date { width: 56px; height: 60px; flex: none; display: grid; grid-template-rows: 20px 1fr; overflow: hidden; border: 1px solid color-mix(in srgb, var(--person-color) 30%, var(--border-subtle)); border-radius: 15px; background: var(--surface-paper); box-shadow: 0 8px 18px -14px var(--person-color), var(--shadow-soft); text-align: center; }
+.gifts-date { width: 56px; height: 60px; flex: none; display: grid; grid-template-rows: 20px 1fr; overflow: hidden; border: 1px solid color-mix(in srgb, var(--person-color) 30%, var(--border-subtle)); border-radius: 15px; background: var(--surface-paper); box-shadow: var(--shadow-soft); text-align: center; }
 .gifts-date-month { display: grid; place-items: center; background: var(--person-color); color: #fff; font-size: 0.66rem; font-weight: 850; letter-spacing: 0.08em; text-transform: uppercase; }
 .gifts-date-day { display: grid; place-items: center; color: var(--text-primary); font-size: 1.45rem; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; }
 
@@ -28,10 +28,8 @@
 /* Occasions */
 .gifts-occasions { display: grid; gap: 18px; }
 .gifts-occasion-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
-.gifts-occasion { position: relative; min-width: 0; display: grid; gap: 12px; align-content: start; padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
-.gifts-occasion.featured { overflow: hidden; gap: 14px; padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--person-color) 24%, var(--border-subtle)); border-radius: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--person-color) 12%, var(--surface-paper)) 0%, var(--surface-paper) 62%); box-shadow: var(--shadow-md); }
-.gifts-occasion.featured::after { content: ''; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent-amber) 18%, transparent), transparent 70%); pointer-events: none; }
-.gifts-occasion.featured > * { position: relative; z-index: 1; }
+.gifts-occasion { min-width: 0; display: grid; gap: 12px; align-content: start; padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
+.gifts-occasion.featured { gap: 14px; padding: 22px 24px; border-color: color-mix(in srgb, var(--person-color) 24%, var(--border-subtle)); border-radius: 24px; box-shadow: var(--shadow-md); }
 .gifts-occasion.featured .gifts-date { width: 68px; height: 74px; grid-template-rows: 24px 1fr; border-radius: 18px; }
 .gifts-occasion.featured .gifts-date-day { font-size: 1.9rem; }
 .gifts-occasion.featured .gifts-occasion-copy strong { font-size: 1.35rem; }
@@ -61,7 +59,7 @@
 .gifts-occasion.featured .gifts-row > .gifts-claim { grid-column: auto; justify-content: flex-end; }
 .gifts-row + .gifts-row { border-top: 1px solid var(--border-subtle); }
 .gifts-row.given { opacity: 0.7; }
-.gifts-row-text { display: grid; gap: 1px; min-width: 0; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gifts-row-text { display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .gifts-row-text:disabled { cursor: default; }
 .gifts-row-text strong { font-size: 0.93rem; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gifts-row-text small { color: var(--text-muted); font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -118,7 +116,7 @@
 
 .gifts-person-page { display: grid; gap: 18px; }
 .gifts-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; font-size: 0.86rem; font-weight: 700; }
-.gifts-person-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 20px 22px; border: 1px solid color-mix(in srgb, var(--person-color) 22%, var(--border-subtle)); border-radius: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--person-color) 12%, var(--surface-paper)) 0%, var(--surface-paper) 62%); box-shadow: var(--shadow-md); }
+.gifts-person-hero, .gifts-mine-intro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 20px 22px; border: 1px solid color-mix(in srgb, var(--person-color) 22%, var(--border-subtle)); border-radius: 24px; background: var(--surface-paper); box-shadow: var(--shadow-md); }
 .gifts-person-hero-copy { display: grid; gap: 4px; min-width: 0; }
 .gifts-person-hero-copy h2 { margin: 0; font-size: 1.4rem; font-weight: 820; color: var(--text-primary); overflow-wrap: anywhere; }
 .gifts-person-hero-copy p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-secondary); font-size: 0.9rem; font-weight: 600; }
@@ -131,7 +129,7 @@
 
 /* My wishes */
 .gifts-mine { display: grid; gap: 18px; }
-.gifts-mine-intro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 20px 22px; border: 1px solid color-mix(in srgb, var(--amethyst) 24%, var(--border-subtle)); border-radius: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--amethyst) 12%, var(--surface-paper)) 0%, var(--surface-paper) 62%); box-shadow: var(--shadow-md); }
+.gifts-mine-intro { border-color: color-mix(in srgb, var(--amethyst) 24%, var(--border-subtle)); }
 .gifts-mine-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; background: var(--surface-paper); color: var(--amethyst); box-shadow: var(--shadow-soft); }
 .gifts-mine-intro h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary); }
 .gifts-mine-intro p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.45; }

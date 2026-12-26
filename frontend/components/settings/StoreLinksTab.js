@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Store, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../lib/helpers';
@@ -93,7 +93,6 @@ export default function StoreLinksTab() {
         />
       )}
       <div className="settings-section">
-        <div className="settings-section-title"><Store size={16} /> {t(messages, 'store_links_title')}</div>
         <p className="settings-help">{t(messages, 'store_links_help')}</p>
         <p className="settings-help">{t(messages, 'store_links_privacy')}</p>
         <form className="settings-form" onSubmit={handleSubmit}>

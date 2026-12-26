@@ -117,14 +117,14 @@ test.describe('Today', () => {
   });
 
   test('shows and dismisses the first-week setup checklist', async ({ authedPage: page }) => {
-    const hint = page.getByRole('region', { name: 'Set up your first week' }).first();
+    const hint = page.getByRole('region', { name: 'Set up Tribu' }).first();
     await expect(hint).toBeVisible({ timeout: 10000 });
     await hint.getByRole('button', { name: /Continue/ }).click();
     const checklist = page.locator('.setup-checklist-panel');
     await expect(checklist).toContainText('Invite your family');
     await expect(checklist).toContainText('Create a shared shopping list');
     await checklist.getByRole('button', { name: 'Hide for later' }).click();
-    await expect(page.getByRole('region', { name: 'Set up your first week' })).toHaveCount(0, { timeout: 10000 });
+    await expect(page.getByRole('region', { name: 'Set up Tribu' })).toHaveCount(0, { timeout: 10000 });
   });
 
   test('moves household activity to a dedicated history view', async ({ authedPage: page, apiCtx, testUser }) => {

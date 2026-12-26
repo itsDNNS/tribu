@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Cake, CalendarDays, Check, ChevronDown, CircleAlert, Inbox, ShoppingCart, Sparkles, Utensils, X } from 'lucide-react';
+import { Cake, CalendarDays, Check, CheckSquare, ChevronDown, CircleAlert, Inbox, ShoppingCart, Utensils, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useUndo, useWithoutDeleted } from '../../contexts/UndoContext';
 import { useCurrentShoppingLists, useFinishDeletions } from '../../hooks/useShopping';
@@ -451,7 +451,7 @@ export default function TodayView({ onOpenCapture } = {}) {
             {setup.show && (
               <section className="today-hint" aria-label={t(messages, 'module.dashboard.setup_checklist_title')}>
                 <div className="today-hint-head">
-                  <span className="today-hint-icon" aria-hidden="true"><Sparkles size={18} /></span>
+                  <span className="today-hint-icon" aria-hidden="true"><CheckSquare size={18} /></span>
                   <span className="today-hint-text">
                     {t(messages, 'module.today.setup_hint').replace('{completed}', setup.completed).replace('{total}', setup.total)}
                   </span>

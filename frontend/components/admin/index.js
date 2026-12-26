@@ -16,7 +16,6 @@ import {
   Search,
   Shield,
   ShieldCheck,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -89,7 +88,6 @@ function AdminPage(props) {
   const [refresh, setRefresh] = useState(0);
   const [summary, setSummary] = useState({
     invites: null,
-    displays: null,
     latest: null,
   });
   const [summaryError, setSummaryError] = useState(false);
@@ -100,7 +98,6 @@ function AdminPage(props) {
     async function load() {
       const results = await Promise.allSettled([
         api.apiGetInvitations(familyId),
-        api.apiListDisplayDevices(familyId),
         api.apiGetAuditLog(familyId, 1, 0),
       ]);
       if (!alive) return;
@@ -111,10 +108,7 @@ function AdminPage(props) {
         invites: Array.isArray(data[0])
           ? data[0].filter((i) => invitationState(i) === "active").length
           : null,
-        displays: Array.isArray(data[1])
-          ? data[1].filter((d) => !d.revoked_at).length
-          : null,
-        latest: data[2]?.items?.[0] || null,
+        latest: data[1]?.items?.[0] || null,
       });
       setSummaryError(data.some((d) => d === null));
     }
@@ -141,18 +135,6 @@ function AdminPage(props) {
     ].filter(([key]) => filter === "all" || filter === key);
   }, [members, query, filter]);
   const count = groups.reduce((n, group) => n + group[2].length, 0);
-  const metrics = [
-    [members.length, "members_count", Users, "", "members"],
-    [
-      members.filter((m) => ["admin", "owner"].includes(m.role)).length,
-      "admins_count",
-      ShieldCheck,
-      "",
-      "members",
-    ],
-    [summary.invites, "invites_count", Link, "blue", "invites"],
-    [summary.displays, "displays_count", Monitor, "green", "displays"],
-  ];
   async function changed() {
     await loadMembers();
     setRefresh((n) => n + 1);
@@ -194,7 +176,6 @@ function AdminPage(props) {
             </span>
             <div>
               <h1>{copy("title")}</h1>
-              <p>{copy("subtitle")}</p>
             </div>
           </div>
           <div className="fam-header-actions">
@@ -267,36 +248,6 @@ function AdminPage(props) {
         )}
         {activeTab === "members" && (
           <>
-            <div className="fam-metrics">
-              {metrics.map(([value, label, Icon, tone, tab]) => (
-                <button
-                  className="fam-metric"
-                  key={label}
-                  onClick={() => {
-                    setActiveTab(tab);
-                    if (tab === "members") {
-                      setQuery("");
-                      setFilter("all");
-                    }
-                  }}
-                >
-                  <span className={`fam-badge ${tone}`}>
-                    <Icon size={19} />
-                  </span>
-                  <span>
-                    <strong>{value ?? "—"}</strong>
-                    <small>
-                      {copy(
-                        value === 1 &&
-                          ["invites_count", "displays_count"].includes(label)
-                          ? `${label}_one`
-                          : label,
-                      )}
-                    </small>
-                  </span>
-                </button>
-              ))}
-            </div>
             {summaryError && (
               <p className="fam-help" role="status">
                 {copy("summary_unavailable")}{" "}
@@ -379,23 +330,14 @@ function AdminPage(props) {
                               </p>
                             </div>
                             <div className="fam-member-actions">
-                              <span
-                                className={`fam-role${["owner", "admin"].includes(member.role) ? "" : " member"}`}
-                              >
-                                {["owner", "admin"].includes(member.role) ? (
+                              {["owner", "admin"].includes(member.role) && (
+                                <span className="fam-role">
                                   <Shield size={12} />
-                                ) : (
-                                  <UserRound size={12} />
-                                )}
-                                {member.role === "owner"
-                                  ? copy("owner")
-                                  : t(
-                                      messages,
-                                      member.role === "admin"
-                                        ? "admin"
-                                        : "member",
-                                    )}
-                              </span>
+                                  {member.role === "owner"
+                                    ? copy("owner")
+                                    : t(messages, "admin")}
+                                </span>
+                              )}
                               <button
                                 className="fam-button"
                                 disabled={demoMode}

@@ -36,7 +36,7 @@ async function openPhoneSyncSettings(page) {
     await page.getByRole('button', { name: 'Phone sync', exact: true }).click();
   }
 
-  await expect(page.locator('.settings-section-title', { hasText: 'Phone Sync' })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Phone sync' })).toBeVisible({ timeout: 10000 });
 }
 
 test.describe('Settings', () => {

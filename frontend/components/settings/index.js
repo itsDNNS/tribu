@@ -116,7 +116,7 @@ export default function SettingsView() {
         {appearances.map(key => <option key={key} value={key}>{themeName(key)}</option>)}
       </select>
     </SettingRow>
-    <SettingRow title={t(messages, 'language')} description={copy('language_desc')}>
+    <SettingRow title={t(messages, 'language')}>
       <select aria-label={t(messages, 'language')} value={lang} onChange={event => setLang(event.target.value)}>
         {availableLanguages.map(item => <option key={item.key} value={item.key}>{item.nativeName}</option>)}
       </select>
@@ -149,9 +149,9 @@ export default function SettingsView() {
     )}
     {tabRow('areas')}{tabRow('data')}{tabRow('store_links')}
     {isAdmin && !demoMode && ADMIN_ROWS.slice(1, 5).map(adminRow)}
+    {isChild && <p>{copy('child_desc')}</p>}
     {tabRow('webhooks')}{tabRow('notification_destinations')}
     {isAdmin && !demoMode && ADMIN_ROWS.slice(5).map(adminRow)}
-    {(demoMode || isChild) && <SettingRow title={copy('data_limited')} description={copy(demoMode ? 'demo_desc' : 'child_desc')}><span className="ms-heart" aria-hidden="true">♡</span></SettingRow>}
   </section>;
 
   const about = <section className="ms-card ms-card-about" aria-label={t(messages, 'about_support')} key="about">

@@ -164,7 +164,6 @@ export default function SetupWizard() {
             <Users size={32} color="white" aria-hidden="true" />
           </div>
           <h1>Tribu</h1>
-          <p>{t(messages, 'tagline')}</p>
         </div>
 
         <div className="auth-card glass glow-purple">
@@ -187,7 +186,7 @@ export default function SetupWizard() {
                 </button>
               </div>
 
-              <div className="auth-divider">{t(messages, 'auth_selfhosted')}</div>
+              <div className="auth-divider">{t(messages, 'auth.or')}</div>
 
               <button className="btn-demo" type="button" onClick={enterDemo}>
                 <Play size={15} aria-hidden="true" />

@@ -157,7 +157,6 @@ export default function InviteSection({
             </span>{" "}
             {t(messages, "invite_title")}
           </h2>
-          <p>{copy("invitations_subtitle")}</p>
         </div>
         <button
           className="fam-button primary"
