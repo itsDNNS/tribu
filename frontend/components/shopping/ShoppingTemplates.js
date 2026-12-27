@@ -14,7 +14,7 @@ function normaliseTemplateItems(items) {
     .filter((item) => item.name);
 }
 
-export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, onCancel, showCategory = true }) {
+export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, showCategory = true }) {
   const fieldId = useId();
   const [name, setName] = useState(initialTemplate?.name || '');
   const [items, setItems] = useState(
@@ -48,7 +48,7 @@ export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, onCa
   }
 
   return (
-    <form className="shopping-template-form" onSubmit={handleSubmit}>
+    <form id="shop-template-form" className="shopping-template-form" onSubmit={handleSubmit}>
       <div className="rewards-field">
         <label htmlFor={`${fieldId}-name`}>{t(messages, 'name')}</label>
         <input
@@ -104,18 +104,10 @@ export function ShoppingTemplateForm({ messages, initialTemplate, onSubmit, onCa
           </div>
         ))}
       </div>
-      <div className="shopping-template-form-actions">
-        <button className="btn-ghost" type="button" onClick={addDraftItem}>
-          <Plus size={14} aria-hidden="true" />
-          {t(messages, 'module.shopping.add_template_item')}
-        </button>
-        <button className="btn-ghost" type="button" onClick={onCancel}>
-          {t(messages, 'module.shopping.cancel_template')}
-        </button>
-        <button className="btn-sm" type="submit">
-          {t(messages, 'module.shopping.save_template')}
-        </button>
-      </div>
+      <button className="btn" type="button" onClick={addDraftItem}>
+        <Plus size={14} aria-hidden="true" />
+        {t(messages, 'module.shopping.add_template_item')}
+      </button>
     </form>
   );
 }
@@ -126,7 +118,7 @@ export function ShoppingTemplateCard({ template, messages, onApply, onEdit, onDe
       <div className="shopping-template-card-header">
         <div>
           <h3 className="shopping-template-title">{template.name}</h3>
-          <div className="shopping-template-count">{template.item_count ?? template.items?.length ?? 0}</div>
+          <div className="shopping-template-count">{t(messages, 'module.shopping.categories.items').replace('{0}', template.item_count ?? template.items?.length ?? '–')}</div>
         </div>
         <div className="shopping-template-card-actions">
           <button

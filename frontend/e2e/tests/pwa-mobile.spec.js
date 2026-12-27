@@ -37,7 +37,8 @@ async function mockAuthenticatedFamily(page) {
     if (path === '/contacts') return json(route, []);
     if (path === '/birthdays') return json(route, []);
     if (path === '/tasks') return json(route, { items: [] });
-    if (path === '/shopping/lists') return json(route, []);
+    if (path === '/shopping/lists') return json(route, [{ id: 1, name: 'Groceries' }]);
+    if (path === '/shopping/lists/1/items') return json(route, []);
     if (path === '/shopping/categories') return json(route, []);
     if (path === '/shopping/templates') return json(route, []);
     if (path === '/shopping/store-links') return json(route, []);

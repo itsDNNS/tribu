@@ -130,7 +130,7 @@
     scroll-padding-top: 72px;
     scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom));
   }
-  html:has(.shop-page) { scroll-padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  html:has(.shop-page) { scroll-padding-bottom: calc(85px + var(--shop-dock-height, 0px) + env(safe-area-inset-bottom)); }
   .app-header {
     position: sticky;
     top: 0;
@@ -220,7 +220,7 @@
   .app-shell:has(.shop-page:not(.shopping-trip)) .main-content {
     padding-bottom: calc(66px + env(safe-area-inset-bottom));
   }
-  .app-shell .shop-page:not(.shopping-trip) { padding-bottom: 80px; }
+  .app-shell .shop-page:not(.shopping-trip) { padding-bottom: calc(15px + var(--shop-dock-height, 0px)); }
 }
 
 /* The global "+" on wide screens; phones have it in the tab bar. */

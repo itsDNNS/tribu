@@ -434,13 +434,13 @@ test('a template is deleted after a question in the same dialog, which starts on
   const ask = () => fireEvent.click(dialog().getByRole('button', { name: 'Vorlage löschen: Frühstück' }));
   ask();
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
-  expect(dialog().getByText('"Frühstück" wirklich löschen?')).toBeVisible();
+  expect(dialog().getByText('„Frühstück“ endgültig löschen?')).toBeVisible();
   const cancel = dialog().getByRole('button', { name: 'Abbrechen' });
   expect(cancel).toHaveFocus();
   fireEvent.click(cancel);
   expect(mockShopping.deleteTemplate).not.toHaveBeenCalled();
   ask();
-  fireEvent.click(dialog().getByRole('button', { name: 'Löschen' }));
+  fireEvent.click(dialog().getByRole('button', { name: 'Vorlage löschen' }));
   await waitFor(() => expect(mockShopping.deleteTemplate).toHaveBeenCalledWith(1));
   expect(await screen.findByRole('dialog', { name: 'Eure Einkaufsvorlagen' })).toBeVisible();
 });
