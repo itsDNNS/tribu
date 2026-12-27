@@ -1,6 +1,6 @@
 import { ArrowLeft, Cake, Mail, MapPin, Pencil, Phone, RefreshCw, StickyNote, Unlink, Users } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import { avatarColor, birthdayDate, channels, daysUntil, hasBirthday, initials, turningAge } from './contactUtils';
+import { avatarStyle, birthdayDate, channels, daysUntil, hasBirthday, initials, turningAge } from './contactUtils';
 
 // Everything about one contact, with calling and writing one tap away.
 export default function ContactDetail({ contact, messages, locale, canEdit, onEdit, onBack, member = null, onUnlink }) {
@@ -17,7 +17,7 @@ export default function ContactDetail({ contact, messages, locale, canEdit, onEd
         </button>
       )}
       <header className="contact-detail-head">
-        <div className="contact-detail-avatar" style={{ background: avatarColor(contact.full_name) }} aria-hidden="true">
+        <div className="contact-detail-avatar" style={avatarStyle(contact.full_name, member)} aria-hidden="true">
           {initials(contact.full_name)}
         </div>
         <div className="contact-detail-title">

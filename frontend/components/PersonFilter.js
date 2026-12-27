@@ -7,13 +7,12 @@ import MemberAvatar from './MemberAvatar';
 export default function PersonFilter({ members, value, onChange, label, allLabel, messages, compact = false }) {
   if (members.length < 2) return null;
   const all = allLabel || t(messages, 'module.tasks.all');
-  const firstName = (member) => member.display_name?.split(' ')[0];
   const chosen = members.find((member) => String(member.user_id) === String(value));
   if (compact) {
     return (
       <span className={`person-filter-chip person-filter-picker${chosen ? ' active' : ''}`}>
         {chosen ? <MemberAvatar member={chosen} index={members.indexOf(chosen)} size={22} /> : <Users size={18} aria-hidden="true" />}
-        <span aria-hidden="true">{chosen ? firstName(chosen) : all}</span>
+        <span aria-hidden="true">{chosen ? chosen.display_name : all}</span>
         <ChevronDown size={14} aria-hidden="true" />
         <select aria-label={label} value={chosen ? String(value) : ''} onChange={(event) => onChange(event.target.value || null)}>
           <option value="">{all}</option>
@@ -35,7 +34,7 @@ export default function PersonFilter({ members, value, onChange, label, allLabel
             onClick={() => onChange(member ? String(member.user_id) : null)}
           >
             {member && <MemberAvatar member={member} index={members.indexOf(member)} size={22} />}
-            {member ? firstName(member) : all}
+            {member ? member.display_name : all}
           </button>
         );
       })}

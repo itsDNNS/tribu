@@ -20,7 +20,6 @@ import MemberAvatar from '../MemberAvatar';
 
 function Person({ member, index, person, dayKnown, ctx }) {
   const { messages, locale, timeFormat, currency, setActiveView } = ctx;
-  const name = member.display_name?.split(' ')[0] || member.display_name;
   const detailsId = `family-day-${member.user_id}`;
   const { next, overdue, dueToday, goal } = person;
   // What still matters today; tasks for later wait on the task page.
@@ -40,11 +39,11 @@ function Person({ member, index, person, dayKnown, ctx }) {
         className="today-row family-row family-person"
         style={{ '--person-color': getMemberColor(member, index) }}
         onClick={open}
-        aria-label={t(messages, 'family.open_day').replace('{name}', name)}
+        aria-label={t(messages, 'family.open_day').replace('{name}', () => member.display_name)}
         aria-describedby={detailsId}
       >
         <MemberAvatar member={member} index={index} size={40} />
-        <strong>{name}</strong>
+        <strong>{member.display_name}</strong>
         <span id={detailsId} className="family-person-details">
           <span className="family-person-day">
             {lines.map((line) => (

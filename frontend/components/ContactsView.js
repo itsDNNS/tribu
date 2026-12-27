@@ -17,7 +17,7 @@ import ContactFormModal, { draftFrom, draftPayload, emptyDraft } from './contact
 import DuplicatesDialog from './contacts/DuplicatesDialog';
 import ListPlaceholder from './ListPlaceholder';
 import {
-  avatarColor,
+  avatarStyle,
   birthdayDate,
   birthdayPeople,
   channels,
@@ -242,6 +242,7 @@ export default function ContactsView() {
   ]);
   const bodyLoading = !demoMode && birthdaysLoading && openedFamily !== familyId;
 
+  const linkedMember = (contact) => members?.find((m) => m.user_id === contact?.member_user_id);
   const renderRow = (contact, extra) => {
     const { emails, phones } = channels(contact);
     const sub = phones[0] || emails[0] || contact.organization || '';
@@ -253,7 +254,7 @@ export default function ContactsView() {
           aria-current={contact.id === selectedId ? 'true' : undefined}
           onClick={() => setSelectedId(contact.id, { push: true })}
         >
-          <span className="contact-list-avatar" style={{ background: avatarColor(contact.full_name) }} aria-hidden="true">
+          <span className="contact-list-avatar" style={avatarStyle(contact.full_name, linkedMember(contact))} aria-hidden="true">
             {initials(contact.full_name)}
           </span>
           <span className="contact-row-text">
@@ -286,7 +287,7 @@ export default function ContactsView() {
         <ListPlaceholder messages={messages} />
       ) : (
         <>
-          {coming.length > 0 && (
+          {filter !== 'birthdays' && coming.length > 0 && (
             <section className="contacts-upcoming" aria-labelledby="contacts-upcoming-title">
               <h2 id="contacts-upcoming-title" className="contacts-section-title">{t(messages, 'module.contacts.upcoming')}</h2>
               <ul className="contacts-upcoming-list">
@@ -294,7 +295,7 @@ export default function ContactsView() {
                   const turns = turningAge(person.year, person.month, person.day);
                   const content = (
                     <>
-                      <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
+                      <span className="contact-list-avatar" style={avatarStyle(person.name, person.member || linkedMember(person.contact))} aria-hidden="true">
                         {initials(person.name)}
                       </span>
                       <span className="contacts-upcoming-text">
@@ -312,7 +313,7 @@ export default function ContactsView() {
                   return (
                     <li key={person.key}>
                       {person.contact ? (
-                        <button type="button" className="contacts-upcoming-card" onClick={() => { setFilter('all'); setSelectedId(person.contact.id, { push: true }); }}>
+                        <button type="button" className="contacts-upcoming-card" onClick={() => setSelectedId(person.contact.id, { push: true })}>
                           {content}
                         </button>
                       ) : (
@@ -371,11 +372,8 @@ export default function ContactsView() {
                     <div className="contacts-empty-text">{t(messages, 'module.contacts.no_contacts')}</div>
                     {!demoMode && canEdit && (
                       <div className="contacts-empty-actions">
-                        <button type="button" className="btn-primary" onClick={openCreate}>
-                          <Plus size={15} /> {t(messages, 'module.contacts.add')}
-                        </button>
                         <button type="button" className="btn-ghost" onClick={() => setActiveView('settings')}>
-                          <UserPlus size={15} /> {t(messages, 'module.contacts.import_cta')}
+                          <UserPlus size={15} aria-hidden="true" /> {t(messages, 'module.contacts.import_cta')}
                         </button>
                       </div>
                     )}
@@ -391,7 +389,7 @@ export default function ContactsView() {
                         return person.contact ? renderRow(person.contact, when) : (
                           <li key={person.key}>
                             <div className="contact-row member">
-                              <span className="contact-list-avatar" style={{ background: person.color || avatarColor(person.name) }} aria-hidden="true">
+                              <span className="contact-list-avatar" style={avatarStyle(person.name, person.member)} aria-hidden="true">
                                 {initials(person.name)}
                               </span>
                               <span className="contact-row-text">
@@ -425,7 +423,7 @@ export default function ContactsView() {
                   messages={messages}
                   locale={locale}
                   canEdit={canEdit}
-                  member={(members || []).find((m) => m.user_id === selected.member_user_id) || null}
+                  member={linkedMember(selected)}
                   onUnlink={() => unlink(selected)}
                   onEdit={openEdit}
                   onBack={() => setSelectedId(null, { closeDetail: true })}

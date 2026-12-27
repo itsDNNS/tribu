@@ -51,8 +51,8 @@ button.family-row:focus-visible { outline: 2px solid var(--color-accent); outlin
 .family-person > strong { grid-area: name; }
 .family-person-details { display: contents; }
 .family-person-day { grid-area: day; display: grid; min-width: 0; }
-.family-person-line { display: flex; gap: var(--space-2); min-width: 0; color: var(--color-text); }
-.family-person-line > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
+.family-person-line { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); min-width: 0; color: var(--color-text); }
+.family-person-line > span { flex: 1 1 8rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
 .family-person-line :is(em, small) { flex: none; }
 .family-person-line em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; }
 .family-person-line.overdue em { color: color-mix(in srgb, var(--color-warning) 82%, var(--color-text)); }
