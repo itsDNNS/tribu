@@ -785,7 +785,7 @@ export function useShopping() {
       items: payload.items || [],
     });
     if (!isCurrent()) return false;
-    if (!ok) { reportFailure([payload.name.trim()]); return false; }
+    if (!ok) return false;
     setTemplates((prev) => [...prev.filter((tpl) => tpl.id !== data.id), data]);
   }
 
@@ -807,7 +807,7 @@ export function useShopping() {
       items: payload.items || [],
     });
     if (!isCurrent()) return false;
-    if (!ok) { reportFailure([payload.name.trim()]); return false; }
+    if (!ok) return false;
     setTemplates((prev) => prev.map((tpl) => tpl.id === templateId ? data : tpl));
   }
 

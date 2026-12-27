@@ -4,6 +4,7 @@ import { Heart, Trash2, Check, X, FileImage } from 'lucide-react';
 import ShoppingDialog from './ShoppingDialog';
 import { requestClose } from '../ModalDialog';
 import { useApp } from '../../contexts/AppContext';
+import { isNetworkFailure } from '../../lib/offline';
 import { GroceryArt, splitSpec, CATEGORIES, categoryLabel, fold, productKey, shopUnits } from './catalog';
 export default function ProductEditor({
   item,
@@ -70,6 +71,7 @@ export default function ProductEditor({
   }
   async function save(e) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -83,13 +85,13 @@ export default function ProductEditor({
       });
       if (!mounted.current) return;
       if (ok !== false) onClose();else setError(tr("module.shopping.visual.speichern_fehlgeschlagen_bitte_erneut_versuchen"));
-    } catch {
-      setError(tr("module.shopping.visual.speichern_fehlgeschlagen_bitte_erneut_versuchen"));
+    } catch (err) {
+      if (mounted.current) setError(tr(isNetworkFailure(err) ? 'error.NO_CONNECTION' : 'module.shopping.visual.speichern_fehlgeschlagen_bitte_erneut_versuchen'));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
-  return <ShoppingDialog title={item.id ? tr("module.shopping.edit_item") : tr("module.shopping.visual.artikel_hinzufugen")} onClose={onClose} actions={<>{item.id && <button className="btn danger" disabled={busy} onClick={onDelete}><Trash2 size={14} />{tr("module.shopping.visual.loschen")}</button>}<span className="grow" />{onStoreSearch && <button className="btn" onClick={event => requestClose(event, onStoreSearch)}>{tr("module.shopping.visual.online_suchen")}</button>}<button className="btn" disabled={busy} onClick={requestClose}>{tr("module.shopping.visual.abbrechen")}</button><button className="btn primary" type="submit" form="shop-product-form" disabled={busy}><Check size={14} />{tr("module.shopping.visual.speichern")}</button></>}>
+  return <ShoppingDialog title={item.id ? tr("module.shopping.edit_item") : tr("module.shopping.visual.artikel_hinzufugen")} onClose={onClose} busy={busy} actions={<>{item.id && <button className="btn danger" disabled={busy} onClick={onDelete}><Trash2 size={14} />{tr("module.shopping.visual.loschen")}</button>}<span className="grow" />{onStoreSearch && <button className="btn" disabled={busy} onClick={event => requestClose(event, onStoreSearch)}>{tr("module.shopping.visual.online_suchen")}</button>}<button className="btn" disabled={busy} onClick={requestClose}>{tr("module.shopping.visual.abbrechen")}</button><button className="btn primary" type="submit" form="shop-product-form" disabled={busy}><Check size={14} />{tr("module.shopping.visual.speichern")}</button></>}>
  <form id="shop-product-form" className="shop-fields" onSubmit={save}>
  <div className="field full"><label htmlFor="shop-item-name">{tr("module.shopping.visual.artikel")}</label><div className="shop-name-row">{draft.photo ? <img className="shop-product-photo" src={draft.photo} alt="" /> : <GroceryArt name={draft.name} />}<input id="shop-item-name" required autoFocus maxLength={160} value={draft.name} onChange={e => change('name', e.target.value)} placeholder={tr("module.shopping.visual.zum_beispiel_milch")} /><button type="button" data-instant className={`shop-favorite-toggle ${favorite ? 'active' : ''}`} onClick={() => onFavorite(draft.name)} aria-label={favorite ? tr("module.shopping.visual.favorit_entfernen") : tr("module.shopping.visual.favorit_speichern")} aria-pressed={favorite}><Heart size={20} /></button></div></div>
  <label className="field">{tr("module.shopping.visual.menge")}<input required type="number" min="0.001" max="99999" step="0.001" inputMode="decimal" value={draft.qty} onChange={e => change('qty', e.target.value)} /></label>

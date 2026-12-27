@@ -52,6 +52,14 @@ async function templates(page) {
     exact: true
   }).click();
 }
+async function completeShopping(page) {
+  const complete = { name: 'Complete shopping', exact: true };
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', complete).click();
+  await dialog.getByRole('button', complete).click();
+  // The open dialog hides the tiles; it closes only once the server has archived them.
+  await expect(dialog).toHaveCount(0);
+}
 test.describe('Shopping with the backend', () => {
   test.setTimeout(60000);
   test('create a shopping list', async ({
@@ -154,14 +162,7 @@ test.describe('Shopping with the backend', () => {
     await expect(tile(page, 'Milk')).not.toBeChecked();
     await tile(page, 'Milk').click();
     await page.locator('.shop-done summary').click();
-    await page.getByRole('button', {
-      name: 'Complete shopping',
-      exact: true
-    }).click();
-    await page.getByRole('dialog').getByRole('button', {
-      name: 'Complete shopping',
-      exact: true
-    }).click();
+    await completeShopping(page);
     await expect(tile(page, 'Milk')).toHaveCount(0);
     await page.reload();
     await selectShoppingList(page, 'Trip History');
@@ -216,6 +217,8 @@ test.describe('Shopping with the backend', () => {
       name: 'Save order',
       exact: true
     }).click();
+    // The sheet closes only once the server has saved the order.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
     await selectShoppingList(page, 'Department Order');
     await expect(page.locator('.shop-category-title').first()).toContainText('Dairy');
@@ -354,7 +357,7 @@ test.describe('Shopping with the backend', () => {
       exact: true
     }).click();
     await page.getByRole('dialog').getByRole('button', {
-      name: 'Delete',
+      name: 'Delete list',
       exact: true
     }).click();
     await expect(shoppingListCard(page, 'Delete This List')).toHaveCount(0);
@@ -456,8 +459,7 @@ test('custom favorites reuse checked products but leave archived history intact'
   await tile(page, 'Windeln').click();
   await expect.poll(async () => (await readRows())[0].checked).toBe(true);
   await menu(page);
-  await page.getByRole('dialog').getByRole('button', {name: 'Complete shopping', exact: true}).click();
-  await page.getByRole('dialog').getByRole('button', {name: 'Complete shopping', exact: true}).click();
+  await completeShopping(page);
   await expect(tile(page, 'Windeln')).toHaveCount(0);
   const history = await readRows();
   expect(history).toHaveLength(1);
@@ -518,14 +520,7 @@ test('real backend persists photo/details through atomic move, finish and explic
   await expect(tile(page, 'Oat drink').locator('img')).toHaveAttribute('src', before[0].photo_thumbnail);
   await tile(page, 'Oat drink').click();
   await menu(page);
-  await page.getByRole('dialog').getByRole('button', {
-    name: 'Complete shopping',
-    exact: true
-  }).click();
-  await page.getByRole('dialog').getByRole('button', {
-    name: 'Complete shopping',
-    exact: true
-  }).click();
+  await completeShopping(page);
   await expect(tile(page, 'Oat drink')).toHaveCount(0);
   expect(await (await apiCtx.get(`/api/shopping/lists/${target.id}/items`)).json()).toEqual([]);
   await page.reload();

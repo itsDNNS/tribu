@@ -41,8 +41,9 @@ export default function ProductTile({
     timer.current = null;
   };
   useEffect(() => cancel, []);
+  const urgent = item.priority === 'urgent' && !item.checked ? tr("module.shopping.visual.dringend") : '';
   const body = <>
- <button className="shop-tile-main" role="checkbox" aria-checked={item.checked} aria-label={`${item.name}, ${item.spec || '1'}. ${waiting ? `${tr('offline.waiting')}. ` : ''}${item.checked ? tr("module.shopping.visual.wieder_auf_die_liste_setzen") : tr("module.shopping.visual.als_eingekauft_markieren")}`} disabled={pending} onPointerDown={e => {
+ <button className="shop-tile-main" role="checkbox" aria-checked={item.checked} aria-label={`${item.name}, ${item.spec || '1'}. ${urgent ? `${urgent}. ` : ''}${waiting ? `${tr('offline.waiting')}. ` : ''}${item.checked ? tr("module.shopping.visual.wieder_auf_die_liste_setzen") : tr("module.shopping.visual.als_eingekauft_markieren")}`} disabled={pending} onPointerDown={e => {
       if (e.button !== 0 || !onEdit) return;
       cancel();
       suppressed.current = false;
@@ -72,9 +73,9 @@ export default function ProductTile({
       onToggle(item.id, item.checked);
     }}>
  <span className="shop-tile-check">{item.checked && <Check size={12} />}</span>{item.photo_thumbnail || item.photo ? <img className="shop-product-photo" src={item.photo_thumbnail || item.photo} alt="" /> : <GroceryArt name={item.name} />}
- <span className="shop-product-copy"><span className="shop-product-name">{item.name}</span><span className="shop-product-qty">{item.spec || tr("module.shopping.visual.1_stuck")}</span>{waiting ? <WaitingNote /> : <span className="shop-product-note">{productNote(item, tr)}</span>}</span></button>
- {item.priority === 'urgent' && !item.checked && <span className="shop-urgent">{tr("module.shopping.visual.dringend")}</span>}{onEdit && <button className="shop-tile-menu" aria-label={tr("module.shopping.visual.details_zu_0", [item.name])} onClick={() => onEdit(item)}><MoreVertical size={17} /></button>}</>;
-  const className = `shop-tile ${item.checked ? 'done ' : ''}${item.priority === 'urgent' && !item.checked ? 'urgent' : ''}`;
+ <span className="shop-product-copy"><span className="shop-product-name">{item.name}</span><span className="shop-product-qty">{item.spec || tr("module.shopping.visual.1_stuck")}</span>{waiting ? <WaitingNote /> : <span className="shop-product-note">{productNote(item, tr)}</span>}{urgent && <span className="shop-urgent">{urgent}</span>}</span></button>
+ {onEdit && <button className="shop-tile-menu" aria-label={tr("module.shopping.visual.details_zu_0", [item.name])} onClick={() => onEdit(item)}><MoreVertical size={17} /></button>}</>;
+  const className = `shop-tile ${item.checked ? 'done ' : ''}${urgent ? 'urgent' : ''}`;
   if (!swipe) return <article className={className}>{body}</article>;
   return <article className={`${className} swipe-shell`} {...handlers}>
  <SwipeReveal offset={offset} right={pending ? null : {
