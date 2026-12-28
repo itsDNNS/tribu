@@ -475,3 +475,11 @@ button.duty-row-main:hover { background: var(--color-surface-hover); }
   .duty-day-row > .duty-day-time-header { display: none; }
 }
 .duty-this-week { display: grid; gap: var(--space-1); }
+
+@media (hover: hover) {
+  .task-row:has(button.task-row-main:hover),
+  .today-row:has(button.today-row-main:hover),
+  .shop-page .shop-line-list .shop-tile .swipe-slide:has(.shop-tile-main:hover) {
+    background: var(--color-surface-hover);
+  }
+}
