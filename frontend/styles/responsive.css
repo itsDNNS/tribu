@@ -962,6 +962,10 @@ button.ui-date-label:hover {
     min-height: 51px;
     border-radius: 12px;
     font-size: 0.625rem !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    padding-inline: 2px;
     color: var(--muted) !important;
     line-height: 1;
   }
