@@ -1592,7 +1592,7 @@ button.contact-row:hover { background: var(--surface-soft); }
 
 
 @media (max-width: 768px) {
-  .sidebar { position: fixed; left: 0; top: 0; width: 260px; min-width: 260px; transform: translateX(-100%); transition: transform 0.3s var(--ease-out-expo); z-index: 60; padding-top: env(safe-area-inset-top); }
+  .sidebar { display: none; }
   .main-content { margin-left: 0; width: 100%; padding: 12px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   .bottom-nav { display: block; }
   .bento-card-title { font-size: 0.7rem; letter-spacing: 0.07em; }
