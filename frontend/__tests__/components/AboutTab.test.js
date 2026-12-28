@@ -34,6 +34,13 @@ describe('AboutTab version update check', () => {
     delete global.fetch;
   });
 
+  test('skips the release check for a development build', () => {
+    process.env.NEXT_PUBLIC_APP_VERSION = 'dev';
+    renderAboutTab();
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Up to date/)).toBeNull();
+  });
+
   test('uses the frontend build version when it is newer than the backend health version', async () => {
     process.env.NEXT_PUBLIC_APP_VERSION = '2026-04-28.181';
 

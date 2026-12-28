@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ShieldCheck, Heart, Bug, ExternalLink } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { t } from '../../lib/i18n';
-import { formatDisplayedVersion, hasNewerRelease } from '../../lib/version';
+import { extractReleaseVersion, formatDisplayedVersion, hasNewerRelease } from '../../lib/version';
 import * as api from '../../lib/api';
 
 export default function AboutTab() {
@@ -31,7 +31,7 @@ export default function AboutTab() {
   }, [buildVersion]);
 
   useEffect(() => {
-    if (!effectiveVersion || !isAdmin) return undefined;
+    if (!extractReleaseVersion(effectiveVersion) || !isAdmin) return undefined;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return undefined;
     let cancelled = false;
     const CACHE_KEY = `tribu_update_check:${effectiveVersion}`;
@@ -51,6 +51,8 @@ export default function AboutTab() {
         clearTimeout(timer);
         if (cancelled || !data.tag_name) return;
         const latest = data.tag_name.replace(/^v/, '');
+        const release = extractReleaseVersion(latest);
+        if (!release || release.includes('-') !== extractReleaseVersion(effectiveVersion).includes('-')) return;
         const result = hasNewerRelease(effectiveVersion, latest)
           ? { version: formatDisplayedVersion(latest), url: data.html_url }
           : 'up_to_date';
