@@ -41,7 +41,7 @@ test.describe('Household templates', () => {
 
     await expect(page.getByRole('heading', { name: 'E2E prep plan' })).toBeVisible({ timeout: 10000 });
     await page.getByPlaceholder('e.g. Weekly groceries').fill('E2E prep shopping');
-    await page.getByRole('button', { name: 'Use template E2E prep plan' }).click();
+    await page.getByRole('button', { name: 'Create entries E2E prep plan' }).click();
     await expect(page.getByText('Template applied')).toBeVisible({ timeout: 10000 });
 
     await navigateTo(page, 'Tasks');

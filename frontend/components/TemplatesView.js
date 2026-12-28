@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { localeForLang } from '../lib/dates';
+import { handOff } from '../lib/viewHandoff';
 import { useSubmitLock } from '../hooks/useSubmitLock';
-import { CalendarDays, CheckSquare, ClipboardList, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { CalendarDays, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useLoadStatus } from '../hooks/useLoadStatus';
 import { t } from '../lib/i18n';
@@ -43,6 +45,8 @@ export default function TemplatesView() {
   const { familyId, messages, isChild } = useApp();
   const [saving, save] = useSubmitLock(saveTemplate);
   const [applying, apply] = useSubmitLock(applyTemplate);
+  const { loadTasks, loadShoppingLists, setActiveView, lang: language } = useApp();
+  const [result, setResult] = useState(null);
   const [templates, setTemplates] = useState([]);
   const loadStatus = useLoadStatus(familyId && !isChild ? String(familyId) : null);
   const [error, setError] = useState('');
@@ -120,6 +124,7 @@ export default function TemplatesView() {
   }
 
   async function saveTemplate() {
+    setResult(null);
     const payload = {
       ...form,
       family_id: Number(familyId),
@@ -142,19 +147,22 @@ export default function TemplatesView() {
     }
   }
 
+  const listName = (template) => shoppingListName.trim() || template.name.slice(0, 100);
+
   async function applyTemplate(template) {
-    setError('');
-    setStatus('');
+    setResult({ id: template.id, pending: true });
     const payload = {
       target_date: targetDate,
-      shopping_list_name: shoppingListName.trim() || undefined,
+      shopping_list_name: template.shopping_count ? listName(template) : undefined,
     };
     if (template.is_builtin) payload.family_id = Number(familyId);
     const res = await apiApplyHouseholdTemplate(template, payload);
     if (res.ok) {
-      setStatus(t(messages, 'module.templates.applied'));
+      setResult({ id: template.id, list: res.data?.shopping_list_id, name: payload.shopping_list_name });
+      if (template.task_count) loadTasks?.();
+      if (template.shopping_count) loadShoppingLists?.();
     } else {
-      setError(errorText(res.data?.detail, t(messages, 'module.templates.error'), messages));
+      setResult({ id: template.id, failed: true });
     }
   }
 
@@ -170,6 +178,8 @@ export default function TemplatesView() {
   }
 
   function renderTemplateCard(template) {
+    const outcome = result?.id === template.id ? result : null;
+    const startDate = targetDate && new Date(`${targetDate}T00:00:00`).toLocaleDateString(localeForLang(language));
     return (
       <article key={template.id} className="template-card">
         <div className={`template-card-visual ${template.is_builtin ? 'template-card-visual-builtin' : 'template-card-visual-custom'}`} aria-hidden="true">
@@ -180,10 +190,6 @@ export default function TemplatesView() {
             <h3>{template.name}</h3>
             {template.description && <p>{template.description}</p>}
           </div>
-        </div>
-        <div className="template-stats" aria-label={`${template.task_count} ${t(messages, 'module.templates.tasks')}, ${template.shopping_count} ${t(messages, 'module.templates.shopping')}`}>
-          <span><CheckSquare size={15} aria-hidden="true" /> {template.task_count}</span>
-          <span><ShoppingCart size={15} aria-hidden="true" /> {template.shopping_count}</span>
         </div>
         <div className="template-preview-grid">
           <div>
@@ -199,8 +205,12 @@ export default function TemplatesView() {
             </ul>
           </div>
         </div>
+        <div className="template-summary">
+          {template.task_count > 0 && <span>{t(messages, 'module.templates.tasks')} ({template.task_count}) · {t(messages, 'module.templates.target_date')} {startDate}</span>}
+          {template.shopping_count > 0 && <span>{t(messages, 'module.shopping.new_list')} ({template.shopping_count}) · {listName(template)}</span>}
+        </div>
         <div className="template-actions">
-          <button className="btn-ghost small" disabled={applying} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
+          <button className="btn-ghost small" disabled={applying || !targetDate} onClick={() => apply(template)} aria-label={`${t(messages, 'module.templates.apply')} ${template.name}`}>
             <Plus size={15} aria-hidden="true" /> {t(messages, 'module.templates.apply')}
           </button>
           {!template.is_builtin && (
@@ -213,6 +223,18 @@ export default function TemplatesView() {
               </button>
             </>
           )}
+        </div>
+        <div className="template-result" role="status" ref={outcome && !outcome.pending ? showFormError : null}>
+          {outcome && (outcome.pending ? t(messages, 'loading') : outcome.failed ? t(messages, 'module.templates.error') : (
+            <>
+              {t(messages, 'module.templates.applied')}
+              {template.task_count > 0 && <button className="btn-link" onClick={() => setActiveView('tasks')}>{t(messages, 'module.templates.tasks')}</button>}
+              {outcome.list && <button className="btn-link" onClick={() => {
+                handOff('tribu_shopping_list', outcome.list);
+                setActiveView('shopping');
+              }}>{outcome.name}</button>}
+            </>
+          ))}
         </div>
       </article>
     );
@@ -250,7 +272,7 @@ export default function TemplatesView() {
         </label>
         <label>
           {t(messages, 'module.templates.shopping_list_name')}
-          <input className="form-input" value={shoppingListName} onChange={(event) => setShoppingListName(event.target.value)} placeholder={t(messages, 'module.templates.shopping_list_placeholder')} />
+          <input className="form-input" maxLength={100} value={shoppingListName} onChange={(event) => setShoppingListName(event.target.value)} placeholder={t(messages, 'module.templates.shopping_list_placeholder')} />
         </label>
       </section>
 

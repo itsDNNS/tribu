@@ -1818,7 +1818,7 @@
   "module.templates.add_shopping": "Add shopping item",
   "module.templates.save": "Save template",
   "module.templates.cancel": "Cancel",
-  "module.templates.apply": "Use template",
+  "module.templates.apply": "Create entries",
   "module.templates.edit": "Edit",
   "module.templates.delete": "Delete",
   "module.templates.target_date": "Start date",

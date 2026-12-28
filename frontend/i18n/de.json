@@ -1817,7 +1817,7 @@
   "module.templates.add_shopping": "Einkaufsartikel hinzufügen",
   "module.templates.save": "Vorlage speichern",
   "module.templates.cancel": "Abbrechen",
-  "module.templates.apply": "Vorlage nutzen",
+  "module.templates.apply": "Einträge anlegen",
   "module.templates.edit": "Bearbeiten",
   "module.templates.delete": "Löschen",
   "module.templates.target_date": "Startdatum",
