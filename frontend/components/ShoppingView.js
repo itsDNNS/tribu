@@ -156,6 +156,20 @@ export default function ShoppingView(props) {
     setTrip(false);
   }, [key]);
   // The family sees who is out shopping (Tribu 2.0, L4).
+  const activeTab = useRef(null);
+  useEffect(() => {
+    const tab = activeTab.current;
+    if (!tab || trip) return;
+    const bar = tab.parentElement;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    const { left, right } = tab.getBoundingClientRect();
+    const bounds = bar.getBoundingClientRect();
+    const end = bounds.right - (parseFloat(getComputedStyle(bar).scrollPaddingRight) || 0);
+    if (left < bounds.left || right > end) {
+      bar.scrollLeft += left - bounds.left - 4;
+    }
+  }, [sh.activeListId, trip]);
+
   const tripListId = trip ? sh.activeListId : null;
   useEffect(() => {
     if (!tripListId || demoMode) return undefined;
@@ -367,7 +381,7 @@ export default function ShoppingView(props) {
   return <div className={`shopping-page dashboard-today-page shop-page ${trip ? 'shopping-trip' : ''}${compact ? 'shop-compact' : ''}`}>
  {trip && <div className="shop-trip-banner"><div className="shop-trip-copy"><span className="badge-icon"><ShoppingCart size={21} /></span><div><h1>{tr("module.shopping.visual.einkaufsmodus")}</h1>{list && !missing && <small>{list.name} · {open.length ? tc(messages, "module.shopping.visual.0_artikel_fehlen_noch", open.length) : tr("module.shopping.visual.alles_im_korb")}</small>}</div></div><button className="btn soft" onClick={() => setTrip(false)}><X className="icon sm" />{tr("module.shopping.visual.beenden")}</button></div>}
  {!trip && <header className={`list-header shop-list-header${compact ? ' sr-only' : ''}`}><h1>{t(messages, 'module.shopping.name')}</h1></header>}
- {(!isChild || !noList) && <nav className="shop-listbar" aria-label={tr("module.shopping.visual.einkaufslisten")}>{sh.shoppingLists.map(l => <button key={l.id} className={`shop-list-tab ${l.id === sh.activeListId ? 'active' : ''}`} aria-pressed={l.id === sh.activeListId} onClick={() => sh.setActiveListId(l.id)}><ListIcon name={l.icon} />{l.name}<span className="shop-list-count">{l.id === sh.activeListId && !missing ? open.length : Math.max(0, (l.item_count || 0) - (l.checked_count || 0))}</span></button>)}{!isChild && !(loadState.shoppingLists === 'loading' && !sh.shoppingLists.length) && <button className={noList ? 'btn primary' : 'shop-list-new'} aria-label={tr("module.shopping.visual.neue_einkaufsliste")} onClick={() => {
+ {(!isChild || !noList) && <nav className="shop-listbar" aria-label={tr("module.shopping.visual.einkaufslisten")}>{sh.shoppingLists.map(l => <button key={l.id} ref={l.id === sh.activeListId ? activeTab : null} className={`shop-list-tab ${l.id === sh.activeListId ? 'active' : ''}`} aria-pressed={l.id === sh.activeListId} onClick={() => sh.setActiveListId(l.id)}><ListIcon name={l.icon} />{l.name}<span className="shop-list-count">{l.id === sh.activeListId && !missing ? open.length : Math.max(0, (l.item_count || 0) - (l.checked_count || 0))}</span></button>)}{!isChild && !(loadState.shoppingLists === 'loading' && !sh.shoppingLists.length) && <button className={noList ? 'btn primary' : 'shop-list-new'} aria-label={tr("module.shopping.visual.neue_einkaufsliste")} onClick={() => {
         sh.setNewListName('');
         show('new-list');
       }}><Plus className="icon sm" />{tr("module.shopping.visual.neue_liste")}</button>}{!noList && (compact ? viewToggle : <div className="shop-list-extra"><button className="btn small shop-copy-button" disabled={!list || missing} onClick={() => show('share')}><Upload className="icon sm" />{tr("module.shopping.visual.liste_weitergeben")}</button><button className="btn primary small shop-mode-button" disabled={!list || missing} onClick={() => setTrip(true)}><ShoppingCart className="icon sm" />{tr("module.shopping.visual.einkaufen")}</button><button className="icon-button bare" disabled={!list} aria-label={tr("module.shopping.visual.listenoptionen")} onClick={() => show('list-menu')}><MoreVertical className="icon sm" /></button></div>)}</nav>}
