@@ -783,16 +783,19 @@
     padding: 9px;
   }
   .fam-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
     padding: 6px;
     gap: 5px;
     margin-bottom: 14px;
     border-radius: 14px;
   }
   .fam-tab {
-    padding: 8px 3px;
+    flex: none;
+    min-height: 44px;
+    padding: 8px;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--type-label-size);
   }
   .fam-tab svg {
     width: 16px;
@@ -940,7 +943,6 @@
     font-size: 23px;
   }
   .fam-tab {
-    font-size: 10px;
     gap: 4px;
   }
   .fam-tab svg {

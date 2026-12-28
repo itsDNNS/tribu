@@ -82,7 +82,7 @@ describe('AdminView', () => {
     fireEvent.click(within(nav).getByRole('button', { name: en.invite_title }));
     expect(await screen.findByText(en.invite_no_invites)).toBeInTheDocument();
     expect(primaryButtons()).toHaveLength(1);
-    expect(screen.getByRole('button', { name: en.add_member })).not.toHaveClass('primary');
+    expect(screen.queryByRole('button', { name: en.add_member })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: en.admin_layout_expired }));
     expect(screen.getByText(en.invite_no_invites)).toBeInTheDocument();
     expect(screen.queryByText(en.invite_filter_empty)).not.toBeInTheDocument();
