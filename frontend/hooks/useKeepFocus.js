@@ -38,7 +38,13 @@ export function useKeepFocus() {
       const left = last.get(root);
       if (!left || left.target.isConnected) return;
       last.delete(root);
-      const kept = [...left.after, ...left.before].find((control) => {
+      const neighbours = [...left.after, ...left.before];
+      if (left.target.matches('.task-row-more')) {
+        const rows = neighbours.filter((control) => control.matches('.task-row-check'));
+        const create = root.querySelector('.tasks-empty button, .tasks-new-btn');
+        neighbours.unshift(...rows, ...(create ? [create] : []));
+      }
+      const kept = neighbours.find((control) => {
         if (root.contains(control)) control.focus({ preventScroll: true });
         return document.activeElement === control;
       });
