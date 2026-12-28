@@ -1,5 +1,11 @@
 import re
+import subprocess
 from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from scripts import publish_images
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,7 +56,11 @@ def test_images_are_published_only_from_the_default_branch_and_tags():
     assert 'push=${{ needs.version.outputs.push }}' in workflow
     assert 'needs: [version, build]' in workflow
     assert "    if: needs.version.outputs.push == 'true'" in workflow
-    assert 'docker buildx imagetools create' in workflow
+    publish = workflow.split('\n  publish:\n')[1]
+    assert 'group: tribu-docker-publish\n      queue: max' in publish
+    assert 'matrix:' not in publish
+    assert 'run: python3 scripts/publish_images.py' in publish
+    assert 'flavor: latest=false' in workflow
 
 
 def test_stable_release_tag_builds_publish_latest_images():
@@ -141,7 +151,60 @@ def test_image_references_are_lowercased_for_the_registry():
     # github.repository_owner is itsDNNS; registry references must be lowercase.
     assert 'run: echo "name=${IMAGE,,}" >> "$GITHUB_OUTPUT"' in workflow
     assert 'name=${{ steps.image.outputs.name }},push-by-digest=true' in workflow
-    assert 'image="${IMAGE,,}"' in workflow
-    assert 'args+=("${image}@$(cat "${digest_file}")")' in workflow
     assert 'name=${{ matrix.image }}' not in workflow
     assert '"${{ matrix.image }}@' not in workflow
+
+
+def test_only_current_main_publishes_both_images(tmp_path, monkeypatch):
+    head = 'a' * 40
+    monkeypatch.setenv('DEFAULT_BRANCH', 'main')
+    monkeypatch.setenv('GITHUB_REF', 'refs/heads/main')
+    monkeypatch.setenv('GITHUB_REPOSITORY_OWNER', 'MixedCase')
+    images = ['ghcr.io/mixedcase/tribu-' + c for c in ('backend', 'frontend')]
+    for image in images:
+        for arch in ('amd64', 'arm64'):
+            folder = tmp_path / f"image-{image.split('-')[-1]}-{arch}"
+            folder.mkdir()
+            (folder / 'tags').write_text(f'{image}:main\n{image}:latest\n')
+            (folder / f'digest-{arch}').write_text('sha256:' + ('a' if arch == 'amd64' else 'b') * 64)
+
+    with patch('subprocess.check_output', return_value=f'{head}\trefs/heads/main\n') as remote, \
+            patch('subprocess.run') as docker:
+        monkeypatch.setenv('GITHUB_SHA', head)
+        publish_images.main(tmp_path)
+        creates = [call.args[0] for call in docker.call_args_list if call.args[0][3] == 'create']
+        assert creates == [
+            ['docker', 'buildx', 'imagetools', 'create', '-t', image + ':latest', '-t', image + ':main',
+             image + '@sha256:' + 'a' * 64, image + '@sha256:' + 'b' * 64] for image in images
+        ]
+
+        # A slower run arriving after the current one must never retag either image.
+        docker.reset_mock()
+        monkeypatch.setenv('GITHUB_SHA', 'b' * 40)
+        publish_images.main(tmp_path)
+        remote.side_effect = subprocess.CalledProcessError(1, 'git')
+        with pytest.raises(subprocess.CalledProcessError):
+            publish_images.main(tmp_path)
+        (tmp_path / 'image-frontend-arm64' / 'tags').write_text('')
+        with pytest.raises(ValueError):
+            publish_images.main(tmp_path)
+        docker.assert_not_called()
+
+
+def test_release_backfills_preserve_exact_versions_without_rolling_back_aliases():
+    head, old = 'a' * 40, 'b' * 40
+    refs = {'refs/heads/main': head, 'refs/tags/v1.2.10': head,
+            'refs/tags/v1.2.9': 'c' * 40, 'refs/tags/v1.2.9^{}': old}
+    tags = {'stable', 'latest', '1.2'}
+    assert publish_images.current_tags(tags, 'refs/tags/v1.2.10', head, 'main', refs) == tags
+    assert publish_images.current_tags(tags | {'1.2.9'}, 'refs/tags/v1.2.9', old, 'main', refs) == {'1.2.9'}
+    refs['refs/heads/main'] = 'd' * 40
+    assert publish_images.current_tags(tags, 'refs/tags/v1.2.10', head, 'main', refs) == {'stable', '1.2'}
+
+
+def test_date_release_keeps_its_version_but_only_the_newest_patch_moves_stable():
+    old, head = 'a' * 40, 'b' * 40
+    refs = {'refs/heads/main': head, 'refs/tags/v2026-12-15.1': head, 'refs/tags/v2026-12-15': old}
+    tags = {'stable', 'latest', 'v2026-12-15'}
+    assert publish_images.current_tags(tags, 'refs/tags/v2026-12-15', old, 'main', refs) == {'v2026-12-15'}
+    assert not publish_images.current_tags(tags, 'refs/tags/v2026-12-15.1', old, 'main', refs)

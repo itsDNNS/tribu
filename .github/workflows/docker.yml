@@ -160,6 +160,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ matrix.image }}
+          flavor: latest=false
           tags: |
             type=ref,event=tag
             type=semver,pattern={{version}},enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
@@ -197,27 +198,22 @@ jobs:
           retention-days: 1
 
   publish:
-    name: Publish ${{ matrix.component }} image
+    name: Publish both multi-platform images
     needs: [version, build]
     if: needs.version.outputs.push == 'true'
     runs-on: ubuntu-latest
+    # Hold one lock across both components, including releases that share latest.
+    concurrency:
+      group: tribu-docker-publish
+      queue: max
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - component: backend
-            image: ghcr.io/${{ github.repository_owner }}/tribu-backend
-          - component: frontend
-            image: ghcr.io/${{ github.repository_owner }}/tribu-frontend
-
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: image-${{ matrix.component }}-*
-          merge-multiple: true
+          pattern: image-*
           path: /tmp/image
 
       - uses: docker/login-action@v4
@@ -226,19 +222,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag both platforms as one image
-        working-directory: /tmp/image
-        shell: bash
+      - name: Tag both platforms at the current revision
         env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          image="${IMAGE,,}"
-          args=()
-          while read -r tag; do
-            [[ -n "${tag}" ]] && args+=(-t "${tag}")
-          done < tags
-          for digest_file in digest-*; do
-            args+=("${image}@$(cat "${digest_file}")")
-          done
-          docker buildx imagetools create "${args[@]}"
-          docker buildx imagetools inspect "$(head -n 1 tags)"
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/publish_images.py
