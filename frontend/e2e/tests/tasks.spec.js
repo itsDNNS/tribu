@@ -99,6 +99,9 @@ test.describe('Tasks', () => {
 
     await page.getByRole('button', { name: 'Actions for Delete This Task' }).click();
     await page.getByRole('dialog', { name: 'Delete This Task' }).getByRole('button', { name: 'Delete task' }).click();
+    const confirmation = page.getByRole('dialog', { name: /Delete This Task/ });
+    await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await confirmation.getByRole('button', { name: 'Delete task' }).click();
     await expect(page.getByText('Delete This Task', { exact: true })).toHaveCount(0);
   });
 });

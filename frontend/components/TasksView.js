@@ -10,6 +10,7 @@ import TaskEditDialog from './TaskEditDialog';
 import TaskGroup from './TaskGroup';
 import TaskRow from './TaskRow';
 import OnceHint from './OnceHint';
+import ConfirmDialog from './ConfirmDialog';
 import BottomSheet from './responsive/BottomSheet';
 
 const GROUP_LABELS = {
@@ -29,6 +30,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
   const { members, messages, isChild, isMobile, demoMode, setActiveView, loadTasks, loadState = {} } = useApp();
   const tk = useTasks();
   const [allUpcoming, setAllUpcoming] = useState(false);
+  const [deleting, setDeleting] = useState(null);
   const [actionTask, setActionTask] = useState(null);
   const canEdit = !isChild;
 
@@ -85,6 +87,16 @@ export default function TasksView({ createRequest, onCreateHandled }) {
         showRecurrenceScope={Boolean(tk.editingTask && tk.editingTask.status !== 'done' && (tk.editForm.recurrence || tk.editingTask.recurrence))}
       />
 
+      {deleting && (
+        <ConfirmDialog
+          title={t(messages, 'module.tasks.delete_confirm').replace('{title}', () => deleting.title)}
+          confirmLabel={t(messages, deleting.recurrence && deleting.status !== 'done' ? 'module.tasks.delete_recurring_task' : 'module.tasks.delete_task')}
+          confirmDanger
+          messages={messages}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => { setDeleting(null); tk.deleteTask(deleting); }}
+        />
+      )}
       {actionTask && (
         <BottomSheet title={actionTask.title} messages={messages} onClose={() => setActionTask(null)} className="task-actions-sheet" anchored>
           <p className="task-actions-label">{t(messages, 'module.tasks.postpone')}</p>
@@ -109,7 +121,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
               <Pencil size={18} aria-hidden="true" />
               {t(messages, 'module.tasks.edit')}
             </button>
-            <button type="button" className="task-action danger" onClick={() => { const task = actionTask; setActionTask(null); tk.deleteTask(task); }}>
+            <button type="button" className="task-action danger" onClick={() => { setDeleting(actionTask); setActionTask(null); }}>
               <Trash2 size={18} aria-hidden="true" />
               {t(messages, actionTask.recurrence && actionTask.status !== 'done' ? 'module.tasks.delete_recurring_task' : 'module.tasks.delete_task')}
             </button>

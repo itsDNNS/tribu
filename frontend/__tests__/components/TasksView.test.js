@@ -137,6 +137,8 @@ describe('TasksView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Buy milk' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Aufgabe löschen/ }));
+    expect(mockDeleteTask).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Aufgabe löschen/ }));
     expect(mockDeleteTask).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
     fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Late one' }));
     expect(screen.getByRole('button', { name: 'Aufgabe und künftige Wiederholungen löschen' })).toBeVisible();
