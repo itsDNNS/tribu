@@ -34,7 +34,6 @@ import {
 } from './stageModel';
 
 const WEATHER_ICONS = { clear: Sun, partly: CloudSun, cloudy: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, storm: CloudLightning };
-const MEAL_IMAGES = { morning: 'breakfast', noon: 'lunch', evening: 'dinner' };
 
 const NIGHT_ICONS = { clear: Moon, partly: CloudMoon };
 
@@ -76,7 +75,6 @@ function DinnerCard({ dashboard, t, ahead, now }) {
   const main = meals.find((meal) => meal.slot === 'evening') || meals[meals.length - 1];
   return (
     <>
-      {main && <img className="stage-meal-photo" src={`/illustrations/meal-${MEAL_IMAGES[main.slot] || 'dinner'}.jpg`} alt="" />}
       <div className="stage-card-body">
         <CardTitle icon={Soup}>{t(ahead ? 'display.stage.meals_tomorrow' : 'display.stage.meals_today')}</CardTitle>
         {main ? (
