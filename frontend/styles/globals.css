@@ -4683,17 +4683,7 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
    PHASE 4 — Welcome Mat + Hearth Display warmth
    Keeps auth flows and /display runtime intact while removing neon/glass cues.
    ═══════════════════════════════════════════ */
-.landing-page {
-  background:
-    radial-gradient(900px 520px at 50% 0%, color-mix(in srgb, var(--accent-amber) 12%, transparent), transparent 68%),
-    linear-gradient(180deg, var(--void) 0%, var(--void-deep) 100%);
-}
-
-[data-scheme="light"] .landing-page {
-  background:
-    radial-gradient(760px 460px at 50% 0%, rgba(212, 162, 79, 0.16), transparent 70%),
-    linear-gradient(180deg, #fff8ef 0%, #f4eadc 100%);
-}
+.landing-page { background: var(--color-bg); }
 
 .auth-card--warm {
   background: var(--surface-paper);
