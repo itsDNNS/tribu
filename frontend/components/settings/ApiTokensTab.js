@@ -17,7 +17,7 @@ export default function ApiTokensTab() {
   const id = useId();
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newScopes, setNewScopes] = useState([FULL_ACCESS_SCOPE]);
+  const [newScopes, setNewScopes] = useState([]);
   const [newExpiry, setNewExpiry] = useState('');
   const [createdToken, setCreatedToken] = useState(null);
   const [revoking, setRevoking] = useState(null);
@@ -75,7 +75,7 @@ export default function ApiTokensTab() {
       setCreatedToken(res.data.token);
       setShowCreate(false);
       setNewName('');
-      setNewScopes([FULL_ACCESS_SCOPE]);
+      setNewScopes([]);
       setNewExpiry('');
       toastSuccess(t(messages, 'token_created'));
       loadTokens();
@@ -249,6 +249,11 @@ export default function ApiTokensTab() {
                 </div>
               </div>
 
+              {!scopeMissing && (
+                <p className="set-token-scopes">
+                  {newName.trim()} · {formatTokenScopes(messages, newScopes.join(','))} · {newExpiry ? formatDate(newExpiry) : t(messages, 'token_no_expiry')}
+                </p>
+              )}
               <div className="set-token-actions">
                 <button
                   type="submit"
@@ -258,7 +263,7 @@ export default function ApiTokensTab() {
                 >
                   <Plus size={14} /> {t(messages, 'create_token')}
                 </button>
-                <button type="button" className="btn-ghost" onClick={() => setShowCreate(false)}>
+                <button type="button" className="btn-ghost" onClick={() => { setNewScopes([]); setShowCreate(false); }}>
                   {t(messages, 'cancel')}
                 </button>
               </div>
