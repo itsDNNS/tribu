@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Archive,
@@ -78,6 +78,10 @@ function AdminPage(props) {
     sessionStorage.removeItem("tribu_admin_tab");
     if (!viewParam && TABS.some(([key]) => key === requested)) setActiveTab(requested);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const tabs = useRef(null);
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeTab]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [editor, setEditor] = useState(undefined);
@@ -178,22 +182,22 @@ function AdminPage(props) {
               <h1>{copy("title")}</h1>
             </div>
           </div>
-          <div className="fam-header-actions">
+          {activeTab === "members" && <div className="fam-header-actions">
             <button className="fam-button" disabled={demoMode} onClick={invite}>
               <Link size={16} />
               {copy("invite")}
             </button>
             <button
-              className={`fam-button${activeTab === "members" ? " primary" : ""}`}
+              className="fam-button primary"
               disabled={demoMode}
               onClick={() => setEditor(null)}
             >
               <Plus size={16} />
               {t(messages, "add_member")}
             </button>
-          </div>
+          </div>}
         </header>
-        <nav className="fam-tabs" aria-label={t(messages, "admin_sections")}>
+        <nav ref={tabs} className="fam-tabs" aria-label={t(messages, "admin_sections")}>
           {TABS.map(([key, label, Icon]) => (
             <button
               key={key}

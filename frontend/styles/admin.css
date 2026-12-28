@@ -106,8 +106,8 @@
   cursor: not-allowed;
 }
 .fam-tabs {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
+  overflow-x: auto;
   gap: 8px;
   padding: 7px;
   margin-bottom: 18px;
@@ -117,6 +117,7 @@
   box-shadow: 0 4px 18px #00000002;
 }
 .fam-tab {
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -783,16 +784,14 @@
     padding: 9px;
   }
   .fam-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 6px;
     gap: 5px;
     margin-bottom: 14px;
     border-radius: 14px;
   }
   .fam-tab {
-    padding: 8px 3px;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--type-label-size);
   }
   .fam-tab svg {
     width: 16px;
@@ -940,7 +939,6 @@
     font-size: 23px;
   }
   .fam-tab {
-    font-size: 10px;
     gap: 4px;
   }
   .fam-tab svg {
