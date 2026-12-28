@@ -459,6 +459,7 @@
   height: 100%;
   width: 100%;
 }
+.stage-block-time { display: none; }
 .stage-block {
   position: absolute;
   top: 8%;
@@ -1322,10 +1323,15 @@
 /* ---- Phone portrait and small low windows (200% zoom): single column, natural card heights, vertical scroll ---- */
 @media (max-width: 560px) and (orientation: portrait), (max-width: 720px) and (max-height: 450px) {
   .display-root--stage { overflow-y: auto; }
-  .stage { height: auto; min-height: 100dvh; padding: 1em; gap: 0.8em; }
+  .stage { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100dvh; padding: 1em; gap: 0.8em; }
   .stage-head { grid-template-columns: auto minmax(0, 1fr); gap: 0.75em 1em; }
-  .stage-greeting strong { font-size: 1.45em; }
+  .stage-greeting strong { font-size: 1.35em; white-space: normal; overflow-wrap: anywhere; }
   .stage-weather { grid-column: 1 / -1; justify-self: start; }
+  .stage-tl-hours, .stage-tl-body > i { display: none; }
+  .stage-lane { height: auto; max-height: none; flex: auto; }
+  .stage-lane-track { height: auto; display: grid; gap: 0.35em; }
+  .stage-block { position: static; width: auto !important; white-space: normal; overflow-wrap: anywhere; gap: 0.6em; padding-block: 0.4em; }
+  .stage-block-time { display: inline; flex: none; font-variant-numeric: tabular-nums; }
   .stage-grid { display: flex; flex-direction: column; gap: 0.8em; }
   .stage-hero-title { font-size: 2.1em; }
   .stage-lane { min-height: 2.2em; }

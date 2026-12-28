@@ -109,7 +109,7 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   );
 }
 
-function Timeline({ dashboard, members, t, locale, now, ahead }) {
+function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   const day = ahead ? addDays(now, 1) : now;
   const events = ahead ? dashboard.tomorrow_events : dashboard.today_events;
   const data = timeline(events, now, { day, showNow: !ahead });
@@ -168,6 +168,7 @@ function Timeline({ dashboard, members, t, locale, now, ahead }) {
                       }}
                       title={block.title}
                     >
+                      <span className="stage-block-time">{formatClock(block.start, locale, timeFormat)}</span>
                       {block.title}
                     </span>
                   ))}
