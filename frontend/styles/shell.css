@@ -21,7 +21,7 @@
   text-overflow: ellipsis;
   transition: font-size var(--motion-standard) ease-out;
 }
-.app-header-title strong { font-weight: inherit; }
+.app-header-title strong { font-weight: inherit; white-space: normal; overflow-wrap: anywhere; }
 .app-header-title small {
   display: flex;
   align-items: center;
