@@ -40,14 +40,11 @@ function RecipeCard({ recipe, messages, onOpen, onEdit, onToggleFavorite }) {
   return (
     // The whole card opens the recipe; its buttons and link keep their own jobs.
     <article className="recipe-card recipe-card-clickable" onClick={(e) => { if (!e.target.closest('button, a')) onOpen(recipe); }}>
-      <div className="recipe-card-visual" aria-hidden="true">
-        <BookOpen size={24} />
-      </div>
       <div className="recipe-card-header">
         <div className="recipe-card-title-row">
-          <h3 className="recipe-card-title">
+          <h2 className="recipe-card-title">
             <button type="button" className="recipe-card-open" onClick={() => onOpen(recipe)}>{recipe.title}</button>
-          </h3>
+          </h2>
         </div>
         <div className="recipe-card-actions">
           <FavoriteButton recipe={recipe} messages={messages} onToggle={onToggleFavorite} size={14} />
