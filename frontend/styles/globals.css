@@ -1834,6 +1834,9 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 .set-data-sub-heading { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-sm); }
 .set-data-sub-heading--block { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-sm); display: block; }
 .set-data-btn-row { display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+@media (max-width: 480px) {
+  .set-data-btn-row { flex-direction: column; }
+}
 .set-data-msg { margin-bottom: var(--space-sm); font-size: 0.88rem; }
 .set-data-warning { margin-bottom: var(--space-sm); font-size: 0.82rem; color: var(--warning, #f6ad55); }
 .set-data-warning-list { margin: 4px 0 0 16px; padding: 0; }
