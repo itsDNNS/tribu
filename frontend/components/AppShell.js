@@ -223,6 +223,18 @@ export default function AppShell() {
       ? now.toLocaleDateString(localeForLang(lang), { weekday: 'short', day: 'numeric', month: 'long' })
       : t(messages, 'module.kids.hello').replace('{name}', firstName)
     : activeGroup?.label || itemRegistry[renderedView === 'admin' ? 'settings' : renderedView]?.label || '';
+  useEffect(() => {
+    if (!collapsed || isMobile) return undefined;
+    function dismissHint(event) {
+      if (event.key !== 'Escape') return;
+      document.querySelectorAll('.sidebar .nav-item:is(:hover, :focus-visible)').forEach((item) => {
+        item.dataset.dismissed = 'true';
+      });
+    }
+    document.addEventListener('keydown', dismissHint);
+    return () => document.removeEventListener('keydown', dismissHint);
+  }, [collapsed, isMobile]);
+
   const sidebarClass = `sidebar${collapsed && !isMobile ? ' collapsed' : ''}`;
 
   return (
@@ -263,6 +275,8 @@ export default function AppShell() {
                     className={`nav-item${navKey === item.key ? ' active' : ''}`}
                     onClick={() => navigate(item.key)}
                     data-tooltip={item.label}
+                    onPointerEnter={(event) => { delete event.currentTarget.dataset.dismissed; }}
+                    onFocus={(event) => { delete event.currentTarget.dataset.dismissed; }}
                     aria-current={navKey === item.key ? 'page' : undefined}
                   >
                     <span className="nav-icon" aria-hidden="true"><item.icon size={20} /></span>
