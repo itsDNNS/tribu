@@ -345,6 +345,8 @@
 [data-dashboard-density="compact"] .today-row { min-height: 44px; padding-block: var(--space-1); }
 [data-dashboard-density="compact"] .today-week-day { min-height: 40px; padding-block: var(--space-2); }
 @media (max-width: 768px) {
+  .today-row-task:has(.today-row-time:empty) { grid-template-columns: 24px minmax(0, 1fr); }
+  .today-row-task .today-row-time:empty { display: none; }
   .today-row { min-height: 52px; padding-block: 5px; }
   .today-row-main { padding-block: var(--space-1); }
   [data-dashboard-density="compact"] :is(.today-page, .today-main, .today-side) { gap: var(--space-3); }
