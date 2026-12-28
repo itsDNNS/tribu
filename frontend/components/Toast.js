@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef } from 'react';
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
@@ -106,10 +107,10 @@ export function ToastRegion({ inDialog = false }) {
 // Toasts are announced through the live region below, which is in the page from the start.
 export function ToastContainer() {
   const modalStack = useModalStack();
-  const { scope } = useToast();
+  const { scope, inlineTarget } = useToast();
   return (
     <>
-      {!modalStack?.topModal && <ToastRegion />}
+      {!modalStack?.topModal && (inlineTarget ? createPortal(<ToastRegion inDialog />, inlineTarget) : <ToastRegion />)}
       {/* A new account or family gets a new text element: the old text goes, and a delayed one reaches nobody. */}
       <div id="a11y-announcer" className="sr-only" aria-live="polite" aria-atomic="true"><span key={scope} /></div>
     </>

@@ -34,12 +34,30 @@ test('a child sees only their own day and is cheered on', async ({ apiCtx, brows
       taskIds.push((await seedTask(apiCtx, familyId, { ...task, due_date: `${today}T00:00:00`, due_is_date: true })).id);
     }
 
+    const missed = ['Missed chore', 'Missed weekly chore'];
+    for (const title of missed) {
+      taskIds.push((await seedTask(apiCtx, familyId, {
+        title, assigned_to_user_id: childId, due_date: '2024-01-01T00:00:00', due_is_date: true,
+        recurrence: title === missed[1] ? 'weekly' : null, token_reward_amount: 3,
+      })).id);
+    }
+
     const child = await context.newPage();
     await child.goto('/');
     const day = child.getByRole('region', { name: 'Your day' });
     await expect(day.getByText('Kiddo tidies the room')).toBeVisible({ timeout: 15000 });
     await expect(child.getByText('Grown-up tax return')).toHaveCount(0);
     await expect(child.getByRole('button', { name: 'Suggest something' })).toBeVisible();
+
+    for (const title of missed) {
+      const task = child.getByRole('checkbox', { name: new RegExp(title) });
+      await task.click();
+      await expect(task).toHaveCount(0);
+      await expect(child.getByRole('status').filter({ hasText: 'Well done!' })).toContainText('+3');
+      await child.getByRole('button', { name: 'Undo', exact: true, disabled: false }).click();
+      await expect(task).toBeVisible();
+      await expect(child.getByText('Well done!')).toHaveCount(0);
+    }
 
     const box = day.getByRole('checkbox', { name: /Kiddo tidies the room/ });
     await box.click();

@@ -1,3 +1,4 @@
+import { useToast } from '../../contexts/ToastContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, Check, ChevronRight, GraduationCap, Lightbulb } from 'lucide-react';
 import { useRewards } from '../../hooks/useRewards';
@@ -53,7 +54,7 @@ function Stars({ rw, messages, onOpen }) {
   );
 }
 
-function KidsRow({ item, task, timeLabel, ctx, onDone }) {
+function KidsRow({ item, task, timeLabel, ctx, onDone, children }) {
   const { messages, locale, timeFormat, canComplete, currencyName, currencyIcon } = ctx;
   const allowed = item.kind === 'task' && Boolean(task) && canComplete(task);
   // Swipe right to finish, as on the grown-ups' Today (N-4).
@@ -94,11 +95,12 @@ function KidsRow({ item, task, timeLabel, ctx, onDone }) {
         )}
       </div>
     );
-    if (!swipeable) return <li>{row}</li>;
+    if (!swipeable) return <li>{row}{children}</li>;
     return (
       <li className="swipe-shell">
         <SwipeReveal offset={offset} right={{ icon: <Check size={18} />, label: t(messages, 'module.tasks.done'), tone: 'success' }} />
         {row}
+        {children}
       </li>
     );
   }
@@ -121,6 +123,8 @@ export default function KidsToday({
   day, placeholder, tasksById, toggleTask, canComplete, name, now, locale, timeFormat, messages,
   showRewards, schoolPlans = [], onOpenRewards, onSuggest,
 }) {
+  const { setInlineTarget, toasts } = useToast();
+  const [lastTask, setLastTask] = useState(null);
   const [cheer, setCheer] = useState(null);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -128,6 +132,7 @@ export default function KidsToday({
   const starsName = currencyName(rw.currency, messages);
 
   const onDone = (task, done) => {
+    setLastTask(done ? null : task.id);
     toggleTask(task);
     if (done) return;
     navigator.vibrate?.(15);
@@ -154,6 +159,16 @@ export default function KidsToday({
       .replace('{currency}', starsName)
     : '';
 
+  const feedback = tasksById.get(lastTask)?.status === 'done' && (
+    <>
+      {cheer && <p className="kids-cheer" role="status">
+        <strong>{t(messages, 'module.kids.cheer')}</strong>
+        {earned && <span>{earned}</span>}
+      </p>}
+      {toasts.some((toast) => toast.key === 'task.done') && <div className="kids-feedback" ref={setInlineTarget} />}
+    </>
+  );
+
   return (
     <div className="today-page kids-today">
       <header className="today-head">
@@ -165,15 +180,6 @@ export default function KidsToday({
 
       <div className="kids-main">
         {showRewards && <Stars rw={rw} messages={messages} onOpen={onOpenRewards} />}
-
-        <div className="kids-cheer-slot" aria-live="polite">
-          {cheer && (
-            <p key={cheer.id} className="kids-cheer">
-              <strong>{t(messages, 'module.kids.cheer')}</strong>
-              {earned && <span>{earned}</span>}
-            </p>
-          )}
-        </div>
 
         <section className="kids-day" aria-labelledby="kids-day-title" hidden={!placeholder && today.length === 0 && schoolDay?.offset === 0}>
           <h2 id="kids-day-title" className="today-section-title">{t(messages, 'module.kids.your_day')}</h2>
@@ -187,13 +193,18 @@ export default function KidsToday({
                   task={item.kind === 'task' ? tasksById.get(item.id) : null}
                   ctx={ctx}
                   onDone={onDone}
-                />
+                >
+                  {item.kind === 'task' && item.id === lastTask && feedback}
+                </KidsRow>
               ))}
             </ol>
           ) : !placeholder && (
             <p className="kids-empty">{t(messages, 'module.kids.empty')}</p>
           )}
         </section>
+
+        {/* Tasks due before today leave both lists on completion. */}
+        {!today.some((item) => item.kind === 'task' && item.id === lastTask) && feedback}
 
         {schoolDay && (
           <section className="kids-day kids-school" aria-labelledby="kids-school-title">
