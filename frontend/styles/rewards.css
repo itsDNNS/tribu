@@ -14,7 +14,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 
 .rewards-tabs { display: inline-flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 13px; background: color-mix(in srgb, var(--surface-soft) 70%, transparent); scrollbar-width: none; }
 .rewards-tabs::-webkit-scrollbar { display: none; }
-.rewards-tab { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.rewards-tab { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .rewards-tab.active { background: var(--surface-paper); border-color: var(--border-subtle); color: var(--text-primary); box-shadow: var(--shadow-soft); }
 .rewards-tab-badge { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent-rose) 18%, var(--surface-paper)); color: var(--accent-rose); font-size: 0.7rem; font-weight: 850; }
 
