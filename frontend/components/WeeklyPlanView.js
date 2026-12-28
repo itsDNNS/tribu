@@ -364,6 +364,7 @@ export default function WeeklyPlanView({
   const meals = initialMeals ?? (demoMode ? mealPlans : loadedMeals);
   const [loadedEvents, setWeeklyEvents] = useState(events);
   const weeklyEvents = initialEvents ?? (demoMode ? events : loadedEvents);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [recipes, setRecipes] = useState([]);
   const [visibleSections, setVisibleSections] = useState(
@@ -651,6 +652,13 @@ export default function WeeklyPlanView({
     >
       <header className="list-header weekly-plan-header">
         <h1>{t(messages, 'module.weekly_plan.title')}</h1>
+        {compact && !loadMissing && (
+          <button type="button" className="btn-secondary no-print" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            {t(messages, 'module.tasks.filters')}
+            {selectedMemberId && ` · ${members.find((member) => String(member.user_id) === selectedMemberId)?.display_name || t(messages, 'module.responsive.family_filter')}`}
+            {visibleSections.size < SECTION_CONFIG.length && ` · ${visibleSections.size}/${SECTION_CONFIG.length}`}
+          </button>
+        )}
         <div className="week-glance-nav">
           <div className="weekly-plan-nav no-print">
             <button
@@ -689,7 +697,7 @@ export default function WeeklyPlanView({
 
       {loadMissing && <ListPlaceholder failed={loadFailed} onRetry={retryWeek} messages={messages} />}
 
-      {!loadMissing && <div className="week-glance-filters no-print">
+      {!loadMissing && (!compact || filtersOpen) && <div className="week-glance-filters no-print">
         {memberChips}
         <div className="week-glance-kinds" role="group" aria-label={t(messages, 'module.weekly_plan.filter_sections')}>
           {SECTION_CONFIG.map((section) => {
