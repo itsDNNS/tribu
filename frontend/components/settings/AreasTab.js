@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
-import { errorText } from '../../lib/helpers';
 import { t } from '../../lib/i18n';
 import { OPTIONAL_AREAS, NO_HIDDEN_AREAS } from '../../lib/navigation';
 import * as api from '../../lib/api';
@@ -13,16 +12,16 @@ export default function AreasTab() {
   const { error: toastError } = useToast();
   const [busy, setBusy] = useState(false);
 
-  async function change(next) {
+  async function change(next, label) {
     const ordered = OPTIONAL_AREAS.filter((key) => next.includes(key));
     const previous = hiddenAreas;
     setHiddenAreas(ordered);
     setBusy(true);
-    const { ok, data } = await api.apiSetFamilyAreas(familyId, ordered);
+    const { ok } = await api.apiSetFamilyAreas(familyId, ordered).catch(() => ({ ok: false }));
     setBusy(false);
     if (!ok) {
       setHiddenAreas(previous);
-      toastError(errorText(data?.detail, t(messages, 'toast.error'), messages));
+      toastError(`${t(messages, 'toast.save_failed').replace('{name}', () => label)} ${t(messages, 'view_load_retry')}`);
     }
   }
 
