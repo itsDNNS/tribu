@@ -235,7 +235,6 @@ export function OccasionCard({ occasion, ctx, featured = false }) {
   const gifts = occasion.gift_ids.map((id) => giftsById.get(id)).filter(Boolean);
   // Children do not see the grown-ups' ideas, so they cannot tell what is missing.
   const attention = isAdult && !occasion.for_me && !family && occasion.claimed_count === 0;
-  const soon = occasion.days_until <= 14;
   const meta = [
     relativeDays(occasion.days_until, locale),
     occasion.turns ? t(messages, 'module.gifts.turns').replace('{age}', occasion.turns) : null,
@@ -262,7 +261,7 @@ export function OccasionCard({ occasion, ctx, featured = false }) {
 
       <div className="gifts-occasion-pills">
         {attention && (
-          <span className={`rewards-pill ${soon ? 'rejected' : 'waiting'}`}>{t(messages, 'module.gifts.nothing_yet')}</span>
+          <span className="rewards-pill">{t(messages, 'module.gifts.nothing_yet')}</span>
         )}
         {!occasion.for_me && occasion.gift_count > 0 && (
           <span className="rewards-pill">{tc(messages, 'module.gifts.gift_count', occasion.gift_count)}</span>
