@@ -279,6 +279,7 @@ def _apply_template(
 @router.get("", response_model=list[HouseholdTemplateResponse], summary="List household templates")
 def list_household_templates(
     family_id: int,
+    lang: str | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     _scope=require_scope("household_templates:read"),
@@ -290,7 +291,7 @@ def list_household_templates(
         .order_by(HouseholdTemplate.created_at, HouseholdTemplate.id)
         .all()
     )
-    builtins = _builtin_templates(user_language(db, user.id))
+    builtins = _builtin_templates(lang or user_language(db, user.id))
     return [_builtin_response(template) for template in builtins.values()] + [_custom_response(template) for template in custom]
 
 
@@ -357,11 +358,12 @@ def delete_household_template(
 def apply_builtin_household_template(
     template_key: str,
     payload: HouseholdTemplateApplyRequest,
+    lang: str | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     _scope=require_scope("household_templates:write"),
 ):
-    template = _builtin_templates(user_language(db, user.id)).get(template_key)
+    template = _builtin_templates(lang or user_language(db, user.id)).get(template_key)
     if not template:
         raise HTTPException(status_code=404, detail="Household template not found")
     if payload.family_id is None:

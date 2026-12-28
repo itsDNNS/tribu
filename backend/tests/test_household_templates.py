@@ -27,6 +27,8 @@ def test_built_in_gallery_and_custom_template_crud():
     assert gallery.status_code == 200, gallery.json()
     names = [template["name"] for template in gallery.json()]
     assert "School morning routine" in names
+    german = client.get(f"/household-templates?family_id={family_id}&lang=de", headers=auth(token))
+    assert german.json()[0]["name"] == "Schulmorgen-Routine"
     assert all(template["is_builtin"] for template in gallery.json())
     assert all("family_id" not in template for template in gallery.json())
 

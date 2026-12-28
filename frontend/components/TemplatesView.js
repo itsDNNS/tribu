@@ -40,7 +40,7 @@ function normalizeTemplate(template) {
 }
 
 export default function TemplatesView() {
-  const { familyId, messages, isChild } = useApp();
+  const { familyId, messages, isChild, lang } = useApp();
   const [saving, save] = useSubmitLock(saveTemplate);
   const [applying, apply] = useSubmitLock(applyTemplate);
   const [templates, setTemplates] = useState([]);
@@ -60,11 +60,11 @@ export default function TemplatesView() {
     if (!familyId || isChild) return;
     const finish = loadStatus.begin();
     setError('');
-    const { ok, data } = await apiGetHouseholdTemplates(familyId).catch(() => ({ ok: false }));
+    const { ok, data } = await apiGetHouseholdTemplates(familyId, lang).catch(() => ({ ok: false }));
     const loaded = finish(Boolean(ok && Array.isArray(data)));
     if (loaded) setTemplates(data.map(normalizeTemplate));
     else if (loaded === false && refresh === true) setError(t(messages, 'module.templates.error'));
-  }, [familyId, isChild, loadStatus.begin, messages]);
+  }, [familyId, isChild, lang, loadStatus.begin, messages]);
 
   useEffect(() => {
     loadTemplates();
@@ -150,7 +150,7 @@ export default function TemplatesView() {
       shopping_list_name: shoppingListName.trim() || undefined,
     };
     if (template.is_builtin) payload.family_id = Number(familyId);
-    const res = await apiApplyHouseholdTemplate(template, payload);
+    const res = await apiApplyHouseholdTemplate(template, payload, lang);
     if (res.ok) {
       setStatus(t(messages, 'module.templates.applied'));
     } else {
