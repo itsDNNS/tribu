@@ -27,7 +27,7 @@ import ListPlaceholder from './ListPlaceholder';
 import PersonFilter from './PersonFilter';
 import { apiGetEvents, apiListMealPlans, apiListRecipes } from '../lib/api';
 import { handOff, handoffDate } from '../lib/viewHandoff';
-import { startOfWeek, weekStartIndex } from '../lib/dates';
+import { formatWeekRange, startOfWeek, weekStartIndex } from '../lib/dates';
 import { parseDate } from '../lib/helpers';
 import { t } from '../lib/i18n';
 
@@ -237,10 +237,6 @@ function formatDate(value, locale) {
     day: '2-digit',
     month: '2-digit',
   });
-}
-
-function formatWeekLabel(range, locale) {
-  return `${range.start.toLocaleDateString(locale, { day: '2-digit', month: 'short' })} – ${range.end.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })}`;
 }
 
 function Section({
@@ -673,7 +669,7 @@ export default function WeeklyPlanView({
               <ChevronRight size={16} />
             </button>
           </div>
-          <strong className="weekly-plan-week-pill">{formatWeekLabel(range, locale)}</strong>
+          <strong className="weekly-plan-week-pill">{formatWeekRange(range.start, range.end, locale)}</strong>
           <button
             type="button"
             className="btn-secondary weekly-plan-icon-btn weekly-plan-print-btn no-print"
