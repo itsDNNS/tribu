@@ -2917,6 +2917,12 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 
 /* Week at a glance: the week by day, printing keeps the sections (#511). */
 .week-glance-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.week-glance[data-density='compact'] .week-glance-nav { justify-content: flex-start; gap: 4px; }
+.week-glance[data-density='compact'] .weekly-plan-header > button { padding: 0 12px; min-height: 44px; margin-left: auto; }
+.week-glance[data-density='compact'] .ui-day-strip { padding: 4px; }
+.week-glance[data-density='compact'] .ui-strip-day { min-height: 56px; padding-block: 2px; gap: 2px; }
+.week-glance[data-density='compact'] .weekly-plan-header { gap: 6px; margin-bottom: 6px; }
+.week-glance[data-density='compact'] .weekly-plan-week-pill { order: 1; }
 .week-glance-nav .weekly-plan-nav { display: flex; align-items: center; gap: 6px; }
 .week-glance-nav .btn-secondary { min-height: 40px; }
 .week-glance-nav .weekly-plan-icon-btn { display: inline-grid; place-items: center; min-width: 40px; padding: 0; }
