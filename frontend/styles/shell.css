@@ -178,21 +178,23 @@
   scrollbar-width: none;
 }
 .app-subnav::-webkit-scrollbar { display: none; }
-.app-subnav-chip {
-  flex: none;
+.app-subnav-chip, .app-header-new {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
   background: var(--color-surface);
-  color: var(--color-text-secondary);
   font: inherit;
   font-size: var(--type-body-small-size);
-  font-weight: 550;
   cursor: pointer;
+}
+.app-subnav-chip {
+  flex: none;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+  font-weight: 550;
 }
 .app-subnav-chip.active {
   border-color: var(--color-accent-fill);
@@ -226,17 +228,8 @@
 
 /* The global "+" on wide screens; phones have it in the tab bar. */
 .app-header-new {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 0;
   border-radius: var(--radius-control);
-  background: var(--grad-primary);
-  color: var(--color-text-on-accent);
-  font: inherit;
-  font-size: var(--type-body-small-size);
+  color: var(--color-text);
   font-weight: 650;
   cursor: pointer;
 }
