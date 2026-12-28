@@ -573,8 +573,8 @@ export default function RecipesView() {
 
       <header className="list-header">
         <h1>{t(messages, 'module.recipes.name')}</h1>
-        {!openRecipe && hasRecipes && (
-          <button type="button" className="list-header-action" onClick={openAdd}>
+        {!openRecipe && (hasRecipes || loadStatus.loading) && (
+          <button type="button" className="list-header-action" disabled={loadStatus.loading} aria-hidden={loadStatus.loading || undefined} onClick={openAdd}>
             <Plus size={16} aria-hidden="true" />
             {t(messages, 'module.recipes.add')}
           </button>
@@ -592,10 +592,11 @@ export default function RecipesView() {
           onPushToShopping={recipes.pushToShopping}
         />
       ) : (<>
-      {hasRecipes && (
+      {(hasRecipes || loadStatus.loading) && (
         <label className="recipe-search">
           <Search size={15} aria-hidden="true" />
           <input
+            disabled={loadStatus.loading}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(messages, 'module.recipes.search_placeholder')}
@@ -604,7 +605,14 @@ export default function RecipesView() {
         </label>
       )}
 
-      {loadStatus.missing ? (
+      {loadStatus.loading ? (
+        <div className="recipe-grid" role="status" aria-busy="true" aria-label={t(messages, 'loading')}>
+          <div className="recipe-card" aria-hidden="true">
+            <div className="recipe-card-header"><div className="skeleton skeleton-text lg" /></div>
+            <div className="skeleton skeleton-text" />
+          </div>
+        </div>
+      ) : loadStatus.failed ? (
         <ListPlaceholder failed={loadStatus.failed} onRetry={() => loadRecipes()} messages={messages} />
       ) : !hasRecipes ? (
         <div className="recipe-empty-rich">
