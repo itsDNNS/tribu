@@ -41,7 +41,6 @@ describe('ApiTokensTab', () => {
   it('offers every user scope module with the actions it supports', async () => {
     render(<ApiTokensTab />);
     openCreateForm();
-    fireEvent.click(screen.getByLabelText('Full access'));
 
     const messages = buildMessages('en');
     for (const mod of TOKEN_SCOPE_MODULES.filter((m) => !m.adminOnly)) {
@@ -59,7 +58,6 @@ describe('ApiTokensTab', () => {
     mockAppState = { ...mockAppState, isAdmin: true };
     render(<ApiTokensTab />);
     openCreateForm();
-    fireEvent.click(screen.getByLabelText('Full access'));
 
     expect(within(moduleGroup('Admin')).getAllByRole('checkbox')).toHaveLength(2);
   });
@@ -67,7 +65,6 @@ describe('ApiTokensTab', () => {
   it('creates a narrow token for tasks and shopping', async () => {
     render(<ApiTokensTab />);
     openCreateForm();
-    fireEvent.click(screen.getByLabelText('Full access'));
     fireEvent.click(within(moduleGroup('Tasks')).getByLabelText('Read'));
     fireEvent.click(within(moduleGroup('Tasks')).getByLabelText('Write'));
     fireEvent.click(within(moduleGroup('Shopping')).getByLabelText('Read'));
@@ -84,9 +81,7 @@ describe('ApiTokensTab', () => {
   it('never turns an empty selection into full access', () => {
     render(<ApiTokensTab />);
     openCreateForm();
-    expect(submitButton()).toBeEnabled();
-
-    fireEvent.click(screen.getByLabelText('Full access'));
+    expect(screen.getByLabelText('Full access')).not.toBeChecked();
     expect(submitButton()).toBeDisabled();
     expect(screen.getByText('Choose at least one permission or tick Full access.')).toBeInTheDocument();
     expect(submitButton()).toHaveAccessibleDescription('Choose at least one permission or tick Full access.');
@@ -106,6 +101,7 @@ describe('ApiTokensTab', () => {
   it('still creates full access tokens when Full access is ticked', async () => {
     render(<ApiTokensTab />);
     openCreateForm();
+    fireEvent.click(screen.getByLabelText('Full access'));
     fireEvent.click(submitButton());
 
     await waitFor(() => expect(api.apiCreateToken).toHaveBeenCalledWith({ name: 'Local assistant', scopes: ['*'] }));
@@ -116,6 +112,7 @@ describe('ApiTokensTab', () => {
     api.apiCreateToken.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
     render(<ApiTokensTab />);
     openCreateForm();
+    fireEvent.click(screen.getByLabelText('Full access'));
     const form = submitButton().closest('form');
     fireEvent.submit(form);
     fireEvent.submit(form);
@@ -130,7 +127,6 @@ describe('ApiTokensTab', () => {
   it('announces why Create is unavailable', () => {
     render(<ApiTokensTab />);
     openCreateForm();
-    fireEvent.click(screen.getByLabelText('Full access'));
     expect(screen.getByRole('status')).toHaveTextContent(/at least one permission/i);
   });
 
