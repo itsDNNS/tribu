@@ -365,7 +365,7 @@ export default function DataTab() {
               </p>
             )}
             {renderCalendarWarnings(icsSubErrors, 'module.calendar.subscription_warnings')}
-            <div className="settings-subsection">
+            <div>
               <div className="set-data-sub-heading">{t(messages, 'module.calendar.managed_subscriptions')}</div>
               {subscriptionsLoading && <p className="set-data-muted-info">...</p>}
               {!subscriptionsLoading && calendarSubscriptions.length === 0 && (
