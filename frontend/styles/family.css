@@ -47,6 +47,14 @@ button.family-row:focus-visible { outline: 2px solid var(--color-accent); outlin
 .family-row.family-person {
   grid-template: "avatar name points chevron" auto "avatar day day chevron" auto "avatar goal goal goal" auto / auto minmax(0, 1fr) auto auto;
 }
+@media (max-width: 400px) {
+  .family-birthday > strong { grid-column: 2 / -1; }
+  .family-birthday .family-birthday-date { place-self: start; }
+  .family-birthday .family-birthday-gifts { grid-column: 2 / -1; justify-self: start; }
+  .family-row.family-person {
+    grid-template: "avatar name chevron" auto "avatar points chevron" auto "avatar day day" auto "avatar goal goal" auto / auto minmax(0, 1fr) auto;
+  }
+}
 .family-person > :first-child { grid-area: avatar; align-self: start; }
 .family-person > strong { grid-area: name; }
 .family-person-details { display: contents; }

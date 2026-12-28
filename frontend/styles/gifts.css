@@ -173,7 +173,9 @@
   .rewards-tabs .rewards-tab { flex: 1 0 auto; justify-content: center; }
   .gifts-occasion.featured { padding: 18px; border-radius: 20px; }
   .gifts-occasion.featured .gifts-date { width: 60px; height: 66px; }
-  .gifts-occasion.featured .gifts-occasion-copy strong { font-size: 1.2rem; }
+  .gifts-occasion.featured .gifts-occasion-copy strong { font-size: 1.05rem; }
+  .gifts-occasion-head { gap: 8px; }
+  .gifts-occasion-copy strong { hyphens: auto; }
   .gifts-occasion.featured .gifts-row { grid-template-columns: 40px minmax(0, 1fr); }
   .gifts-occasion.featured .gifts-row > .gifts-thumb { grid-row: span 2; align-self: start; margin-top: 2px; }
   .gifts-occasion.featured .gifts-row > .gifts-claim { grid-column: 2; justify-content: flex-start; }
