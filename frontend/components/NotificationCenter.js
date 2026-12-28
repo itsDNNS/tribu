@@ -337,17 +337,6 @@ export default function NotificationCenter({ onClose } = {}) {
         </header>
       )}
 
-      {canManageHouseholdDestinations && (
-        <div className="notif-empty notification-destination-callout">
-          <Bell size={24} className="notif-empty-icon" />
-          <p><strong>{t(messages, 'notifications_external_destinations_title')}</strong></p>
-          <p>{t(messages, 'notifications_external_destinations_help')}</p>
-          <button type="button" className="bento-empty-action" onClick={handleConfigureHouseholdNotifications}>
-            {t(messages, 'notifications_external_destinations_action')}
-          </button>
-        </div>
-      )}
-
       <div className="notif-list">
         {shown.length === 0 && (['loading', 'failed'].includes(loadState.notifications) ? (
           <ListPlaceholder failed={loadState.notifications === 'failed'} onRetry={() => loadNotifications()} messages={messages} />
@@ -410,6 +399,11 @@ export default function NotificationCenter({ onClose } = {}) {
           <p className="notif-cleanup-hint">{t(messages, 'notifications_read_cleanup_hint')}</p>
         )}
       </div>
+      {canManageHouseholdDestinations && (
+        <button type="button" className="bento-empty-action" onClick={handleConfigureHouseholdNotifications}>
+          {t(messages, 'notifications_external_destinations_action')}
+        </button>
+      )}
     </div>
   );
 }
