@@ -574,7 +574,7 @@ dialog:not([open]) { display: none; }
 /* Tooltips in collapsed state: only the first one waits, the next ones follow at once. */
 @property --tooltip { syntax: '<number>'; inherits: true; initial-value: 0; }
 .sidebar.collapsed .sidebar-content:is(:hover, :focus-within) { --tooltip: 1; transition: --tooltip 0s 0.4s; }
-.sidebar.collapsed .nav-item:is(:hover, :focus-visible)::after { opacity: var(--tooltip); content: attr(data-tooltip); content: attr(data-tooltip) / ""; display: block; position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); background: var(--void-surface); color: var(--text-primary); padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; white-space: nowrap; z-index: 1000; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); border: 1px solid var(--glass-border); }
+.sidebar.collapsed .nav-item:is(:hover, :focus-visible):not([data-dismissed])::after { opacity: var(--tooltip); content: attr(data-tooltip); content: attr(data-tooltip) / ""; display: block; position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); background: var(--void-surface); color: var(--text-primary); padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; white-space: nowrap; z-index: 1000; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); border: 1px solid var(--glass-border); }
 
 /* ─── Mobile sidebar overlay ─── */
 .mobile-hamburger { background: none; border: none; color: var(--text-primary); cursor: pointer; padding: 4px; display: flex; }
