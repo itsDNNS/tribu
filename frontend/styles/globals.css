@@ -3105,23 +3105,14 @@ body:has(.toast-container:popover-open > :nth-child(3)) .main-content::after { h
 .template-card-visual-custom { background: color-mix(in srgb, var(--accent-sage) 13%, var(--surface-soft)); color: color-mix(in srgb, var(--accent-sage) 76%, var(--text-primary)); }
 .template-card h3 { margin: 0; color: var(--text-primary); font-size: 1rem; font-weight: 850; }
 .template-card p { margin: 6px 0 0; color: var(--text-secondary); line-height: 1.45; }
-.template-stats { display: flex; gap: var(--space-sm); }
-.template-stats span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface-soft) 74%, transparent);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-}
 .template-preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
 .template-preview-grid h4,
 .template-editor-section h3 { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .template-preview-grid ul,
 .template-editor-section ul { margin: 0; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; }
+.template-summary { display: grid; gap: 4px; font-size: var(--type-body-small-size); overflow-wrap: anywhere; }
+.template-result .btn-link { min-height: 44px; color: var(--color-accent); text-decoration: underline; overflow-wrap: anywhere; }
+.template-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
 .template-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: auto; }
 .btn-primary.small,
 .btn-ghost.small { padding: 7px 10px; font-size: 0.82rem; }
