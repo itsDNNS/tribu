@@ -81,6 +81,7 @@ const templates = [
 function setup(overrides = {}) {
   mockAppState = {
     familyId: 7,
+    lang: 'en',
     messages,
     isChild: false,
     ...overrides,
@@ -102,7 +103,7 @@ describe('TemplatesView', () => {
     setup();
 
     expect(screen.getByRole('heading', { name: 'Templates' })).toBeInTheDocument();
-    expect(apiGetHouseholdTemplates).toHaveBeenCalledWith(7);
+    expect(apiGetHouseholdTemplates).toHaveBeenCalledWith(7, 'en');
     const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
     expect(await screen.findByRole('heading', { name: messages['module.templates.gallery'] })).toBeInTheDocument();
     expect(section(messages['module.templates.gallery']).getByText('School morning routine')).toBeInTheDocument();
@@ -150,7 +151,7 @@ describe('TemplatesView', () => {
     await waitFor(() => expect(apiApplyHouseholdTemplate).toHaveBeenCalledWith(templates[1], expect.objectContaining({
       target_date: '2026-05-04',
       shopping_list_name: 'Template groceries',
-    })));
+    }), 'en'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Weekend reset' }));
     const confirm = () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Really delete "Weekend reset"?' })).getByRole('button', { name: 'Remove' }));

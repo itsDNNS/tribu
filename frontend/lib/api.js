@@ -504,8 +504,8 @@ export function apiDeleteShoppingStoreLink(storeLinkId) {
 }
 
 // Household templates
-export function apiGetHouseholdTemplates(familyId) {
-  return request(`/household-templates?family_id=${familyId}`);
+export function apiGetHouseholdTemplates(familyId, lang) {
+  return request(`/household-templates?family_id=${familyId}${lang ? `&lang=${encodeURIComponent(lang)}` : ''}`);
 }
 
 export function apiCreateHouseholdTemplate(payload) {
@@ -520,12 +520,12 @@ export function apiDeleteHouseholdTemplate(templateId) {
   return del(`/household-templates/${templateId}`);
 }
 
-export function apiApplyHouseholdTemplate(template, payload) {
+export function apiApplyHouseholdTemplate(template, payload, lang) {
   const isObject = template && typeof template === 'object';
   const templateId = isObject ? template.id : template;
   const builtin = isObject ? Boolean(template.is_builtin) : false;
   const path = builtin
-    ? `/household-templates/builtin/${encodeURIComponent(templateId)}/apply`
+    ? `/household-templates/builtin/${encodeURIComponent(templateId)}/apply${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`
     : `/household-templates/${templateId}/apply`;
   return post(path, payload).catch(formFailure);
 }
