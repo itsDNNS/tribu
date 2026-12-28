@@ -58,6 +58,7 @@ async function removeProduct(name) {
 async function removeTask(title) {
   await press(`Actions for ${title}`);
   await press('Delete task');
+  await press('Delete task');
 }
 
 beforeEach(() => {
