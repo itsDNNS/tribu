@@ -53,7 +53,7 @@ for (const width of [320, 390, 768, 1024, 1448])
       "Anmeldung",
       "Backups",
       "System",
-      "Audit Log",
+      "Änderungsprotokoll",
     ]) {
       await tabs.getByRole("button", { name, exact: true }).click();
       await expect(page.locator(".admin-subpage")).toBeVisible();
