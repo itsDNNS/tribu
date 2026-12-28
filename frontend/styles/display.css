@@ -574,13 +574,6 @@
 }
 
 /* ---- Cards ------------------------------------------------------------------ */
-.stage-meal-photo {
-  width: 100%;
-  height: 42%;
-  min-height: 0;
-  object-fit: cover;
-  flex: none;
-}
 .stage-zone--media .stage-card-body {
   padding-top: 0.9em;
 }
@@ -1062,7 +1055,6 @@
   background: none;
   border-left: 1px dotted #000;
 }
-.stage--eink .stage-meal-photo,
 .stage--eink .stage-progress,
 .stage--eink .stage-night-veil {
   display: none;
@@ -1329,7 +1321,6 @@
   .stage-grid { display: flex; flex-direction: column; gap: 0.8em; }
   .stage-hero-title { font-size: 2.1em; }
   .stage-lane { min-height: 2.2em; }
-  .stage-meal-photo { height: 7.5em; }
   .stage-zone[data-card="shopping"] .stage-card-body { padding: 1em 0.8em 0.8em; }
   .stage-checklist { margin-top: 0.35em; gap: 0.25em 0.45em; font-size: 0.88em; }
   .stage-checklist i { display: none; }
