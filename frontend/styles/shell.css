@@ -249,3 +249,10 @@
     border-radius: var(--radius-sheet);
   }
 }
+
+@media screen and (min-width: 769px) {
+  .view-enter > :is(.today-page, .weekly-plan-page, .tasks-page, .activity-page, .templates-view,
+    .meal-plans-page, .recipes-page, .family-hub, .rewards-page, .gifts-page, .contacts-page, .notifications-page) {
+    margin-inline-start: 0;
+  }
+}
