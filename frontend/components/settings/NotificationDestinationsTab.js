@@ -127,8 +127,8 @@ export default function NotificationDestinationsTab() {
         />
       )}
       <div className="settings-section">
+        <p className="settings-help"><strong>{t(messages, 'notification_destinations_privacy')}</strong></p>
         <p className="settings-help">{t(messages, 'notification_destinations_help')}</p>
-        <p className="settings-help">{t(messages, 'notification_destinations_privacy')}</p>
         {!providerAvailable && (
           <p className="settings-help" role="status">{t(messages, 'notification_destinations_provider_unavailable')}</p>
         )}
