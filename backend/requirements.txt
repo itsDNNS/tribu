@@ -1,4 +1,4 @@
-fastapi==0.168.3
+fastapi==0.168.4
 uvicorn[standard]==0.58.0
 pydantic==2.14.4
 email-validator==2.4.0
@@ -10,15 +10,15 @@ slowapi==0.1.10
 python-dateutil==4.0.0
 icalendar==7.3.3
 alembic==1.20.1
-apscheduler==3.11.3
-python-multipart==0.0.36
+apscheduler==3.11.4
+python-multipart==0.0.37
 redis==8.2.1
 pywebpush==2.5.0
-radicale==3.9.3
-vobject==0.9.12
+radicale==3.9.4
+vobject==0.9.13
 a2wsgi==1.10.11
 apprise==2.4.0
 cryptography==51.0.1
 pillow==13.0.0
-mcp==2.3.0
-httpx2==2.18.1
+mcp==2.4.1
+httpx2==2.18.2
