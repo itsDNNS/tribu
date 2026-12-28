@@ -24,6 +24,7 @@ export function ToastProvider({ children }) {
   const { me, familyId, messages } = useApp() || {};
   messagesRef.current = messages || {};
   const scope = me && `${me.id}:${familyId}`;
+  const [inlineTarget, setInlineTarget] = useState(null);
   const [toasts, setToasts] = useState([]);
   // id -> { timer, remaining, startedAt, pausable }; plain toasts wait while hovered or focused.
   const timersRef = useRef({});
@@ -104,7 +105,7 @@ export function ToastProvider({ children }) {
   const info = useCallback((message, action) => toast({ message, type: 'info', action }), [toast]);
 
   return (
-    <ToastContext.Provider value={{ toast, success, error, info, dismiss, setPaused, toasts, scope }}>
+    <ToastContext.Provider value={{ toast, success, error, info, dismiss, setPaused, toasts, scope, inlineTarget, setInlineTarget }}>
       {children}
     </ToastContext.Provider>
   );

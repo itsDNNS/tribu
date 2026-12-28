@@ -394,7 +394,8 @@
 .kids-stars-bar { display: block; height: 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-amber) 18%, var(--color-surface)); overflow: hidden; }
 .kids-stars-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-amber); transition: width 0.4s ease; }
 
-.kids-cheer-slot:empty { display: none; }
+.kids-feedback .toast-container { display: flex; position: static; width: 100%; }
+.kids-feedback .toast { width: 100%; min-width: 0; max-width: none; }
 .kids-cheer {
   display: flex;
   flex-wrap: wrap;
