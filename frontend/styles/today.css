@@ -334,7 +334,7 @@
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
-.today-week-birthday { color: var(--color-rose); }
+.today-week-birthday { color: var(--color-text); }
 
 .today-side .bento-card { margin: 0; }
 

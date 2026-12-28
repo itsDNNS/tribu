@@ -14,7 +14,7 @@
 
 /* A calendar leaf */
 .gifts-date { width: 56px; height: 60px; flex: none; display: grid; grid-template-rows: 20px 1fr; overflow: hidden; border: 1px solid color-mix(in srgb, var(--person-color) 30%, var(--border-subtle)); border-radius: 15px; background: var(--surface-paper); box-shadow: var(--shadow-soft); text-align: center; }
-.gifts-date-month { display: grid; place-items: center; background: var(--person-color); color: #fff; font-size: 0.66rem; font-weight: 850; letter-spacing: 0.08em; text-transform: uppercase; }
+.gifts-date-month { display: grid; place-items: center; background: var(--surface-soft); color: var(--text-primary); font-size: var(--type-label-size); font-weight: 850; letter-spacing: 0.08em; text-transform: uppercase; }
 .gifts-date-day { display: grid; place-items: center; color: var(--text-primary); font-size: 1.45rem; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* Pictures */
@@ -35,7 +35,7 @@
 .gifts-occasion.featured .gifts-occasion-copy strong { font-size: 1.35rem; }
 .gifts-occasion-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
 .gifts-occasion-copy { display: grid; gap: 2px; min-width: 0; }
-.gifts-occasion-kicker { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: color-mix(in srgb, var(--person-color) 80%, var(--text-primary)); }
+.gifts-occasion-kicker { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-label-size); font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-primary); }
 .gifts-occasion-copy strong { font-size: 1.08rem; font-weight: 780; color: var(--text-primary); overflow-wrap: anywhere; }
 .gifts-occasion-copy small { color: var(--text-secondary); font-size: 0.86rem; font-weight: 650; }
 .gifts-occasion-pills { display: flex; flex-wrap: wrap; gap: 6px; }
