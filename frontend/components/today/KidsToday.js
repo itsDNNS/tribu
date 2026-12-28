@@ -159,6 +159,16 @@ export default function KidsToday({
       .replace('{currency}', starsName)
     : '';
 
+  const feedback = tasksById.get(lastTask)?.status === 'done' && (
+    <>
+      {cheer && <p className="kids-cheer" role="status">
+        <strong>{t(messages, 'module.kids.cheer')}</strong>
+        {earned && <span>{earned}</span>}
+      </p>}
+      {toasts.some((toast) => toast.key === 'task.done') && <div className="kids-feedback" ref={setInlineTarget} />}
+    </>
+  );
+
   return (
     <div className="today-page kids-today">
       <header className="today-head">
@@ -184,15 +194,7 @@ export default function KidsToday({
                   ctx={ctx}
                   onDone={onDone}
                 >
-                  {item.kind === 'task' && item.id === lastTask && (
-                    <>
-                      {cheer && <p className="kids-cheer" role="status">
-                        <strong>{t(messages, 'module.kids.cheer')}</strong>
-                        {earned && <span>{earned}</span>}
-                      </p>}
-                      {toasts?.length > 0 && <div className="kids-feedback" ref={setInlineTarget} />}
-                    </>
-                  )}
+                  {item.kind === 'task' && item.id === lastTask && feedback}
                 </KidsRow>
               ))}
             </ol>
@@ -200,6 +202,9 @@ export default function KidsToday({
             <p className="kids-empty">{t(messages, 'module.kids.empty')}</p>
           )}
         </section>
+
+        {/* Tasks due before today leave both lists on completion. */}
+        {!today.some((item) => item.kind === 'task' && item.id === lastTask) && feedback}
 
         {schoolDay && (
           <section className="kids-day kids-school" aria-labelledby="kids-school-title">

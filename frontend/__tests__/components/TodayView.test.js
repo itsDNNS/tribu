@@ -14,7 +14,7 @@ let mockTasks = [];
 
 jest.mock('../../contexts/AppContext', () => ({ useApp: () => mockApp }));
 const mockToastError = jest.fn();
-jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ success: jest.fn(), error: mockToastError, dismiss: jest.fn() }) }));
+jest.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ toasts: [], success: jest.fn(), error: mockToastError, dismiss: jest.fn() }) }));
 jest.mock('../../hooks/useCurrentMinute', () => ({ useCurrentMinute: () => mockNow }));
 jest.mock('../../hooks/useTasks', () => ({
   useTasks: () => ({ visibleTasks: mockTasks, toggleTask: mockToggleTask }),
@@ -313,23 +313,31 @@ describe('TodayView', () => {
       expect(screen.queryByText(/Overdue|Since|Still/)).not.toBeInTheDocument();
     });
 
+    function showCompletedTask(rerender) {
+      expect(screen.queryByText('Well done!')).not.toBeInTheDocument();
+      mockTasks = mockTasks.map((task) => task.id === 12 ? { ...task, status: 'done' } : task);
+      rerender(<TodayView />);
+    }
+
     it('cheers when a task is done and names the stars it earns', async () => {
-      await renderToday(child);
+      const { rerender } = await renderToday(child);
       fireEvent.click(screen.getByRole('checkbox', { name: /Buy a present/ }));
       expect(mockToggleTask).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }));
+      showCompletedTask(rerender);
       expect(screen.getByText('Well done!')).toBeInTheDocument();
       expect(screen.getByText('+2 Stars')).toBeInTheDocument();
     });
 
     it('finishes a task with a swipe to the right', async () => {
       window.PointerEvent = window.PointerEvent || MouseEvent;
-      await renderToday(child);
+      const { rerender } = await renderToday(child);
       const title = screen.getByText('Buy a present');
       fireEvent.pointerDown(title, { clientX: 100, clientY: 10, button: 0 });
       fireEvent.pointerMove(title, { clientX: 150, clientY: 10 });
       fireEvent.pointerMove(title, { clientX: 200, clientY: 10 });
       fireEvent.pointerUp(title, { clientX: 200, clientY: 10 });
       expect(mockToggleTask).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }));
+      showCompletedTask(rerender);
       expect(screen.getByText('Well done!')).toBeInTheDocument();
     });
 
