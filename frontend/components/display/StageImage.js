@@ -98,7 +98,7 @@ function Box({ s, children, style = {} }) {
 
 function Label({ s, children }) {
   return (
-    <div style={{ display: 'flex', fontSize: 11 * s, fontWeight: 700, letterSpacing: 1.2 * s, textTransform: 'uppercase', marginBottom: 6 * s }}>
+    <div style={{ display: 'flex', fontSize: 12 * s, fontWeight: 700, marginBottom: 6 * s }}>
       {children}
     </div>
   );
@@ -574,13 +574,13 @@ export function StageImage({ dashboard, t: translate, locale, now, epochMs, form
       <div style={{ display: 'flex', flex: 1 }}>
         <div style={{ display: 'flex', flexDirection: 'column', flex: large ? 2.4 : 1.7, marginRight: 12 * s }}>
           <Box s={s} style={{ marginBottom: 10 * s }}>
-            <Label s={s}>{heroLabel}</Label>
             {hero ? (
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <span style={{ fontSize: 30 * s, fontWeight: 700, lineHeight: 1.15, whiteSpace: 'nowrap', flexShrink: 0, marginRight: 12 * s }}>{clock(hero.start)}</span>
                   <span style={{ fontSize: 28 * s, fontWeight: 700, lineHeight: 1.15, display: 'block', lineClamp: 3, flex: 1, minWidth: 0 }}>{hero.title}</span>
                 </div>
+                <Label s={s}>{heroLabel}</Label>
                 <div style={{ display: 'flex', alignItems: 'center', marginTop: 4 * s, fontSize: 14 * s }}>
                   {(hero.member_refs || []).slice(0, 3).map((ref) => (
                     <div key={ref} style={{ display: 'flex', marginRight: 4 * s }}><Initial s={s} member={members[ref]} /></div>

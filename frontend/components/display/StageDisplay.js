@@ -61,13 +61,13 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   return (
     <section className="stage-card stage-hero" data-testid="display-focus" aria-label={t('display.stage.next')}>
       <div className="stage-hero-main">
-        <p className="stage-label stage-hero-when">
-          <Clock size={16} aria-hidden="true" />
-          <span>{!ahead && hero && heroIsLater ? `${t('display.stage.nothing_today')} ${label}` : label}</span>
-        </p>
         {hero ? (
           <>
             <h1 className="stage-hero-title">{hero.title}</h1>
+            <p className="stage-label stage-hero-when">
+              <Clock size={16} aria-hidden="true" />
+              <span>{!ahead && heroIsLater ? `${t('display.stage.nothing_today')} ${label}` : label}</span>
+            </p>
             <p className="stage-hero-meta">
               {!!hero.member_refs?.length && <span className="stage-hero-people" data-testid="display-event-participants" title={(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(", ")} role="group" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
                 {(hero.member_refs || []).slice(0, 4).map((ref) => (

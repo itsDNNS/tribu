@@ -173,6 +173,18 @@ cd frontend
 npm run e2e:local
 ```
 
+### UI quality review
+
+For meaningful UI changes, follow the [Design and Frontend Guidelines](https://github.com/itsDNNS/tribu/wiki/Design-and-Frontend-Guidelines) and perform a visual review of the affected screens before requesting review.
+
+- Use direct labels, omit explanations of obvious controls, and keep only information relevant to the task.
+- Group related content with spacing rather than nested boxes. Reserve badges for meaningful states, use icons that communicate something, and use color for identity, status, or the primary action.
+- Prefer one primary action per context. Avoid redundant names next to identifiable avatars and decorative separators. Retain accessible names and labels wherever they convey information.
+- Use the existing design tokens and Lucide icons. Add motion, components, or libraries only for a demonstrated user benefit, not decoration.
+- Document concrete findings, fixes, and justified exceptions in the PR. Prefer functional clarity and accessibility over decorative elements or arbitrary consistency.
+- Compare actual before-and-after screenshots using equivalent data at desktop, tablet, and mobile widths; check dark mode, long and empty content, contrast, keyboard focus, overflow, and changed controls. Use synthetic data for shared evidence. On the read-only wall display, prioritize the next appointment and schedule, preserve member colors and meaningful time markers, and verify monochrome output when relevant.
+- Report any checks that could not be performed. Visual review complements functional tests and does not replace accessibility testing.
+
 ### Backend
 
 ```bash
