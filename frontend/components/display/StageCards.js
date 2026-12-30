@@ -45,14 +45,14 @@ export function WeatherIcon({ code, size = 24, night = false }) {
   return <Icon size={size} aria-hidden="true" />;
 }
 
-export function Avatar({ member, index, size = 36 }) {
+export function Avatar({ member, index, size = 36, labeled = false }) {
   if (!member) return null;
   const style = { '--avatar': `${size}px` };
   if (typeof member.profile_image === 'string' && member.profile_image.startsWith('data:image/')) {
-    return <img className="stage-avatar" src={member.profile_image} alt="" style={style} />;
+    return <img className="stage-avatar" src={member.profile_image} width={size} height={size} alt={labeled ? member.display_name : ""} title={labeled ? member.display_name : undefined} style={style} />;
   }
   return (
-    <span className="stage-avatar" aria-hidden="true" style={{ ...style, background: getMemberColor(member, index), color: getMemberInk(member, index) }}>
+    <span className="stage-avatar" aria-hidden={labeled ? undefined : true} role={labeled ? "img" : undefined} aria-label={labeled ? member.display_name : undefined} title={labeled ? member.display_name : undefined} style={{ ...style, background: getMemberColor(member, index), color: getMemberInk(member, index) }}>
       {initials(member.display_name)}
     </span>
   );
@@ -139,7 +139,7 @@ function WeatherCard({ dashboard, t, locale, timeFormat, ahead }) {
   const hours = weather.hourly.filter((_, index) => index % 3 === 0).slice(0, 5);
   return (
     <div className="stage-card-body">
-      <CardTitle icon={CloudSun}>{`${t('display.stage.weather_title')} · ${weather.location_name}`}</CardTitle>
+      <CardTitle icon={CloudSun}>{`${t('display.stage.weather_title')} ${weather.location_name}`}</CardTitle>
       <div className="stage-hours">
         {hours.map((hour) => {
           const rainy = (hour.precipitation_probability || 0) >= 50;
@@ -173,7 +173,7 @@ function RemindersCard({ dashboard, members, t, ahead }) {
         <ul className="stage-rows">
           {rows.map((task, index) => (
             <li key={`${task.title}-${index}`} className={task.due_state === 'overdue' ? 'is-overdue' : undefined}>
-              {task.member_ref != null ? <Avatar member={members[task.member_ref]} index={task.member_ref} size={30} /> : <span className="stage-dot" aria-hidden="true" />}
+              {task.member_ref != null ? <Avatar member={members[task.member_ref]} index={task.member_ref} size={30} labeled /> : <span className="stage-dot" aria-hidden="true" />}
               <span>
                 {task.title}
                 <small>{t(`display.stage.due_${task.due_state || 'today'}`)}</small>
@@ -224,10 +224,10 @@ function SchoolCard({ dashboard, t, ahead, locale, timeFormat, now }) {
         <>
           <p className="stage-school-kids">
             {group.children.map((child) => (
-              <Avatar key={child.display_name} member={child} size={26} />
+              <Avatar key={child.display_name} member={child} size={26} labeled />
             ))}
-            <b>{group.children.map((child) => child.display_name).join(' & ') || group.name}</b>
-            {group.class_label && <span>· {group.class_label}</span>}
+            {!group.children.length && <b>{group.name}</b>}
+            {group.class_label && <span>{group.class_label}</span>}
           </p>
           <SchoolLessonList
             lessons={group.lessons.slice(0, 6)}
@@ -291,10 +291,10 @@ function StarsCard({ dashboard, members, t }) {
             const ready = cost > 0 && row.balance >= cost;
             return (
               <li key={row.member_ref}>
-                <Avatar member={member} index={row.member_ref} size={32} />
+                <Avatar member={member} index={row.member_ref} size={32} labeled />
                 <div>
                   <b>
-                    {member?.display_name} · {row.balance}
+                    {row.balance}
                     {cost ? ` / ${cost}` : ''}
                   </b>
                   {cost > 0 && (
@@ -335,7 +335,7 @@ function BirthdaysCard({ dashboard, t, locale }) {
               <span>
                 {birthday.person_name}
                 <small>
-                  {format.format(parseLocal(`${birthday.occurs_on}T12:00:00`))} · {daysLabel(birthday.days_until, t)}
+                  {format.format(parseLocal(`${birthday.occurs_on}T12:00:00`))} {daysLabel(birthday.days_until, t)}
                 </small>
               </span>
             </li>
@@ -457,7 +457,7 @@ function TimetableCard({ dashboard, t, locale, ahead, now, round = 0 }) {
   return (
     <div className="stage-card-body stage-timetable-card">
       <CardTitle icon={GraduationCap}>
-        {week ? [week.name, week.class_label].filter(Boolean).join(' · ') : t('display.timetable.title')}
+        {week ? [week.name, week.class_label].filter(Boolean).join(' ') : t('display.timetable.title')}
       </CardTitle>
       {week ? (
         <TimetableWeek week={week} now={now} t={t} locale={locale} ahead={ahead} />

@@ -183,7 +183,7 @@ describe('arrangements', () => {
     renderAt('2026-09-29T07:12:00', payloadWith({ arrangement: 'bottom_large', zones: { d: { cards: ['timetable'] } } }));
     expect(screen.queryByTestId('display-events')).not.toBeInTheDocument();
     const zone = screen.getByTestId('display-zone-d');
-    expect(zone).toHaveTextContent('Lena · 4b');
+    expect(zone).toHaveTextContent('Lena 4b');
     expect(within(zone).getByRole('grid', { name: 'Lena' })).toHaveTextContent('Maths');
   });
 
@@ -193,7 +193,7 @@ describe('arrangements', () => {
       zones: { d: { cards: ['people', 'week'] } },
       timetable_pin: { enabled: true, from: '06:30', until: '08:00' },
     }));
-    expect(screen.getByTestId('display-zone-d')).toHaveTextContent('Lena · 4b');
+    expect(screen.getByTestId('display-zone-d')).toHaveTextContent('Lena 4b');
   });
 
   test('tall right leaves out the middle zone and keeps the timeline', () => {
@@ -218,13 +218,13 @@ test('shopping card distinguishes same-named items across lists in StageCards an
   renderAt('2026-09-29T07:12:00', payload);
   const rows = within(screen.getByTestId('display-zone-a')).getAllByRole('listitem');
   expect(rows).toHaveLength(9);
-  expect(rows[0]).toHaveTextContent('Milch · 2 lSupermarkt');
-  expect(rows[5]).toHaveTextContent('Milch · 1 lDrogerie');
+  expect(rows[0]).toHaveTextContent('Milch 2 lSupermarkt');
+  expect(rows[5]).toHaveTextContent('Milch 1 lDrogerie');
   expect(rows[8]).toHaveTextContent('display.stage.more');
 
   const { container } = render(<StageImage dashboard={payload} t={t} locale="en-GB" now={new Date('2026-09-29T07:12:00')} epochMs={0} format="compact" />);
-  expect(container).toHaveTextContent('Milch · 2 lSupermarkt');
-  expect(container).toHaveTextContent('Milch · 1 lDrogerie');
+  expect(container).toHaveTextContent('Milch 2 lSupermarkt');
+  expect(container).toHaveTextContent('Milch 1 lDrogerie');
   expect(container).not.toHaveTextContent('Seife');
   expect(container).toHaveTextContent('display.stage.more');
 });
@@ -246,4 +246,23 @@ test('fixed day context renders on both tablet and monochrome image without hidi
   const image = render(<StageImage dashboard={payload} t={t} locale="en-GB" now={new Date('2026-09-29T07:12:00')} epochMs={0} format="compact" />);
   expect(image.container).toHaveTextContent('School break');
   expect(image.container).toHaveTextContent('Birthday');
+});
+
+
+test('avatars identify participants without duplicate visible names or decorative separators', () => {
+  const base = buildStagePayload();
+  const payload = { ...base, today_events: [
+    ...base.today_events,
+    { title: 'Vacation', all_day: true, display_as_context: true, starts_at: '2026-09-29T00:00:00', ends_at: '2026-10-03T00:00:00', member_refs: [0] },
+  ] };
+  const { container } = renderAt('2026-09-29T07:12:00', payload);
+  const hero = screen.getByTestId('display-focus');
+  expect(hero).not.toHaveTextContent('Mia');
+  expect(within(within(hero).getByTestId('display-event-participants')).getByRole('img', { name: 'Mia' })).toBeVisible();
+  expect(hero).toHaveTextContent('07:45');
+  const context = screen.getByTestId('display-day-context');
+  expect(context).not.toHaveTextContent('Anna');
+  expect(within(context).getByRole('group', { name: 'Anna' })).toBeVisible();
+  expect(screen.getByTestId('display-events')).toHaveTextContent('Anna');
+  expect(container.textContent).not.toMatch(/[·•]/);
 });

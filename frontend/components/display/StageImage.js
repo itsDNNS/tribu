@@ -7,6 +7,7 @@ import {
   weekEventsForDay,
   orderedDisplayTasks,
   dayPart,
+  displayLabel,
   formatClock,
   initials,
   stageLooksAhead,
@@ -177,7 +178,7 @@ function CardContent({ card, ctx }) {
       if (!weather) return <div style={COLUMN}><Label s={s}>{t('display.stage.weather_title')}</Label><span style={{ fontSize: 13 * s }}>{t(weatherEmptyKey(dashboard))}</span></div>;
       return (
         <div style={COLUMN}>
-          <Label s={s}>{`${t('display.stage.weather_title')} · ${weather.location_name}`}</Label>
+          <Label s={s}>{`${t('display.stage.weather_title')} ${weather.location_name}`}</Label>
           <div style={{ display: 'flex' }}>
             {weather.hourly.filter((_, index) => index % 3 === 0).slice(0, 5).map((hour) => (
               <div key={hour.time} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, fontSize: 12 * s }}>
@@ -214,7 +215,7 @@ function CardContent({ card, ctx }) {
         <div style={COLUMN}>
           <Label s={s}>{t(ahead ? 'display.stage.school_tomorrow' : 'display.stage.school_today')}</Label>
           {!group && <Line s={s} size={13}>{t('display.stage.school_empty')}</Line>}
-          {group && <Line s={s} bold size={14}>{[group.children.map((child) => child.display_name).join(' & '), group.class_label].filter(Boolean).join(' · ')}</Line>}
+          {group && <Line s={s} bold size={14}>{[group.children.map((child) => child.display_name).join(' & '), group.class_label].filter(Boolean).join(' ')}</Line>}
           {group && group.lessons.filter((lesson) => lesson.kind !== 'break').slice(0, short ? 2 : 4).map((lesson, index) => (
             <Line key={index} s={s} size={13}>{`${lesson.start_time.slice(0, 5)}  ${lesson.subject || ''}`}</Line>
           ))}
@@ -255,7 +256,7 @@ function CardContent({ card, ctx }) {
             const filled = cost ? Math.min(10, Math.round((row.balance / cost) * 10)) : 0;
             return (
               <div key={row.member_ref} style={{ display: 'flex', flexDirection: 'column', marginBottom: 6 * s }}>
-                <span style={{ ...ELLIPSIS, fontSize: 13 * s, fontWeight: 700 }}>{`${members[row.member_ref]?.display_name || ''} · ${row.balance}${cost ? ` / ${cost}` : ''}${row.next_reward_name ? ` · ${row.next_reward_name}` : ''}`}</span>
+                <span style={{ ...ELLIPSIS, fontSize: 13 * s, fontWeight: 700 }}>{`${members[row.member_ref]?.display_name || ''} ${row.balance}${cost ? ` / ${cost}` : ''}${row.next_reward_name ? ` ${row.next_reward_name}` : ''}`}</span>
                 {cost > 0 && (
                   <div style={{ display: 'flex', marginTop: 3 * s }}>
                     {Array.from({ length: 10 }, (_, index) => (
@@ -321,7 +322,7 @@ function CardContent({ card, ctx }) {
       const week = weeks.length ? weeks[ctx.round % weeks.length] : null;
       return (
         <div style={{ ...COLUMN, flex: 1 }}>
-          <Label s={s}>{week ? [week.name, week.class_label].filter(Boolean).join(' · ') : t('display.timetable.title')}</Label>
+          <Label s={s}>{week ? [week.name, week.class_label].filter(Boolean).join(' ') : t('display.timetable.title')}</Label>
           {week ? <WeekGrid week={week} t={t} locale={locale} now={now} s={s} ahead={ahead} size={0.72} /> : <Line s={s} size={13}>{t('display.timetable.empty')}</Line>}
         </div>
       );
@@ -363,7 +364,7 @@ function Timeline({ ctx, style }) {
                   const { labels, compact } = laneLabels(lane.blocks);
                   if (compact || labels.some((block) => block.point && block.available < 21)) return (
                     <div style={{ display: 'flex', alignItems: 'center', fontSize: 11 * s, fontWeight: 700, background: WHITE, ...ELLIPSIS }}>
-                      {labels.map((block) => `${formatClock(block.start, locale, timeFormat)} ${block.title}`).join(' · ')}
+                      {labels.map((block, index) => <span key={index} style={{ marginRight: 10 * s, ...ELLIPSIS }}>{formatClock(block.start, locale, timeFormat)} {block.title}</span>)}
                     </div>
                   );
                   return labels.map((block, index) => (
@@ -470,7 +471,7 @@ function TimetableImage({ dashboard, t, locale, now, s }) {
         <span style={{ fontSize: 44 * s, fontWeight: 700, letterSpacing: -1.5 * s, lineHeight: 1 }}>{formatClock(now, locale, timeFormat)}</span>
         <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 14 * s }}>
           <span style={{ fontSize: 15 * s, fontWeight: 700 }}>{new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</span>
-          <span style={{ fontSize: 20 * s, fontWeight: 700 }}>{[week?.name || t('display.timetable.title'), week?.class_label].filter(Boolean).join(' · ')}</span>
+          <span style={{ fontSize: 20 * s, fontWeight: 700 }}>{[week?.name || t('display.timetable.title'), week?.class_label].filter(Boolean).join(' ')}</span>
         </div>
       </div>
       {week ? (
@@ -505,7 +506,7 @@ function ImageDayContext({ dashboard, members, t, locale, now, ahead, s }) {
           {entries.slice(0, 3).map((event) => (
             <span key={event.key} style={{ display: 'flex', marginRight: 9 * s, flex: 1, minWidth: 0, ...ELLIPSIS }}>
               <span style={{ fontWeight: 700, ...ELLIPSIS }}>{event.title}</span>
-              {!!event.member_refs.length && <span style={{ marginLeft: 4 * s, flexShrink: 0 }}>{event.member_refs.slice(0, 3).map((ref) => initials(members[ref]?.display_name)).join('·')}{event.member_refs.length > 3 ? '+' + (event.member_refs.length - 3) : ''}</span>}
+              {!!event.member_refs.length && <span style={{ marginLeft: 4 * s, flexShrink: 0 }}>{event.member_refs.slice(0, 3).map((ref) => initials(members[ref]?.display_name)).join(' ')}{event.member_refs.length > 3 ? '+' + (event.member_refs.length - 3) : ''}</span>}
               {event.until && <span style={{ marginLeft: 4 * s, flexShrink: 0 }}>{t('display.stage.context_until').replace('{date}', new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(event.until))}</span>}
             </span>
           ))}
@@ -516,7 +517,8 @@ function ImageDayContext({ dashboard, members, t, locale, now, ahead, s }) {
   );
 }
 
-export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
+export function StageImage({ dashboard, t: translate, locale, now, epochMs, format }) {
+  const t = (...args) => displayLabel(translate(...args));
   const config = normalizeStageConfig(dashboard.config);
   const { scale: s } = IMAGE_FORMATS[format];
   if (config.arrangement === 'timetable') {
@@ -583,7 +585,7 @@ export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
                   {(hero.member_refs || []).slice(0, 3).map((ref) => (
                     <div key={ref} style={{ display: 'flex', marginRight: 4 * s }}><Initial s={s} member={members[ref]} /></div>
                   ))}
-                  <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0, marginLeft: 4 * s }}>{[(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(', '), hero.location].filter(Boolean).join(' · ')}</span>
+                  <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0, marginLeft: 4 * s }}>{hero.location || ''}</span>
                 </div>
               </div>
             ) : (

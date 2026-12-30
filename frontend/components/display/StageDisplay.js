@@ -6,6 +6,7 @@ import DayContext from './DayContext';
 import {
   addDays,
   dayPart,
+  displayLabel,
   formatClock,
   stageLooksAhead,
   laneLabels,
@@ -53,8 +54,8 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
 
   let label = t('display.stage.nothing_upcoming');
   if (hero?.live) label = t('display.stage.now_until').replace('{time}', clock(hero.end));
-  else if (hero && !heroIsLater) label = `${t('display.stage.next')} · ${relativeStart(hero.start, now, locale)}`;
-  else if (hero && sameDay(hero.start, tomorrow)) label = `${t(ahead ? 'display.stage.tomorrow_morning' : 'display.stage.tomorrow')} · ${weekday.format(hero.start)}`;
+  else if (hero && !heroIsLater) label = `${t('display.stage.next')} ${relativeStart(hero.start, now, locale)}`;
+  else if (hero && sameDay(hero.start, tomorrow)) label = `${t(ahead ? 'display.stage.tomorrow_morning' : 'display.stage.tomorrow')} ${weekday.format(hero.start)}`;
   else if (hero) label = dateLabel.format(hero.start);
 
   return (
@@ -62,20 +63,19 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
       <div className="stage-hero-main">
         <p className="stage-label stage-hero-when">
           <Clock size={16} aria-hidden="true" />
-          <span>{!ahead && hero && heroIsLater ? `${t('display.stage.nothing_today')} · ${label}` : label}</span>
+          <span>{!ahead && hero && heroIsLater ? `${t('display.stage.nothing_today')} ${label}` : label}</span>
         </p>
         {hero ? (
           <>
             <h1 className="stage-hero-title">{hero.title}</h1>
             <p className="stage-hero-meta">
-              <span className="stage-hero-people" data-testid="display-event-participants" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
+              {!!hero.member_refs?.length && <span className="stage-hero-people" data-testid="display-event-participants" title={(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(", ")} role="group" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
                 {(hero.member_refs || []).slice(0, 4).map((ref) => (
-                  <Avatar key={ref} member={members[ref]} index={ref} size={34} />
+                  <Avatar key={ref} member={members[ref]} index={ref} size={34} labeled />
                 ))}
-              </span>
+                {hero.member_refs.length > 4 && <span className="stage-hero-more">+{hero.member_refs.length - 4}</span>}
+              </span>}
               <span>
-                {(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(', ')}
-                {hero.member_refs?.length ? ' · ' : ''}
                 {`${clock(hero.start)} – ${clock(hero.end)}`}
               </span>
             </p>
@@ -96,7 +96,7 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
           {following.map((event) => (
             <div key={`${event.title}-${event.starts_at}`} className="stage-next-row">
               {event.member_refs?.length ? (
-                <Avatar member={members[event.member_refs[0]]} index={event.member_refs[0]} size={30} />
+                <Avatar member={members[event.member_refs[0]]} index={event.member_refs[0]} size={30} labeled />
               ) : (
                 <span className="stage-avatar stage-avatar--all" aria-hidden="true"><Users size={15} /></span>
               )}
@@ -140,7 +140,7 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   for (let hour = data.startHour; hour <= data.endHour; hour += 2) hours.push(hour);
   const pos = (hour) => ((hour - data.startHour) / (data.endHour - data.startHour)) * 100;
   const title = ahead
-    ? `${t('display.stage.timeline_tomorrow')} · ${new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}`
+    ? `${t('display.stage.timeline_tomorrow')} ${new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}`
     : t('display.stage.timeline_today');
   return (
     <section className="stage-card stage-timeline" data-testid="display-events" aria-label={title}>
@@ -173,7 +173,7 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
                     ) : (
                       <Avatar member={members[lane.ref]} index={lane.ref} size={30} />
                     )}
-                    <span className="stage-lane-name">{name}</span>
+                    <span className="stage-lane-name" title={name}>{name}</span>
                   </span>
                   <div className={`stage-lane-track${compact ? ' stage-lane-track--compact' : ''}`}>
                     {labels.map((block, index) => (
@@ -185,7 +185,7 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
                           width: `${compact ? 100 : block.point ? block.available : block.width}%`,
                           '--block-color': lane.ref === null ? 'var(--stage-accent)' : getMemberColor(members[lane.ref], lane.ref),
                         }}
-                        title={`${formatClock(block.start, locale, timeFormat)} – ${formatClock(block.end, locale, timeFormat)} · ${block.title}`}
+                        title={`${formatClock(block.start, locale, timeFormat)} – ${formatClock(block.end, locale, timeFormat)} ${block.title}`}
                       >
                         <span className="stage-block-time">{formatClock(block.start, locale, timeFormat)}</span>
                         <span className="stage-block-title">{block.title}</span>
@@ -274,7 +274,8 @@ function Zone({ zone, index, zoneCount, config, dashboard, context, ahead, now }
   );
 }
 
-export default function StageDisplay({ me, dashboard, t, locale, offlineSince = null }) {
+export default function StageDisplay({ me, dashboard, t: translate, locale, offlineSince = null }) {
+  const t = (...args) => displayLabel(translate(...args));
   const now = useMinuteClock();
   const config = useMemo(() => normalizeStageConfig(dashboard?.config || me?.config), [dashboard?.config, me?.config]);
   const part = dayPart(now, config.dayParts);

@@ -17,13 +17,13 @@ function Group({ entries, label, members, locale, t }) {
       <ul className="stage-context-items">
         {entries.slice(0, limit).map((event) => (
           <li key={event.key} className="stage-context-event" title={event.title}>
-            <span className="stage-context-person" role="group" aria-label={event.member_refs.length ? event.member_refs.map((ref) => members[ref]?.display_name).filter(Boolean).join(", ") : undefined}>
+            <span className="stage-context-person" title={event.member_refs.map((ref) => members[ref]?.display_name).filter(Boolean).join(", ")} role="group" aria-label={event.member_refs.length ? event.member_refs.map((ref) => members[ref]?.display_name).filter(Boolean).join(", ") : undefined}>
               {event.member_refs.length
                 ? event.member_refs.slice(0, 4).map((ref) => <Avatar key={ref} member={members[ref]} index={ref} size={22} />)
                 : <CalendarDays size={18} aria-hidden="true" />}
               {event.member_refs.length > 4 && <small>+{event.member_refs.length - 4}</small>}
             </span>
-            <strong>{event.member_refs.length === 1 && members[event.member_refs[0]]?.display_name && <span className="stage-context-person-name">{members[event.member_refs[0]].display_name} · </span>}{event.title}</strong>
+            <strong>{event.title}</strong>
             {contextDate(event, locale, t) && <small>{contextDate(event, locale, t)}</small>}
           </li>
         ))}

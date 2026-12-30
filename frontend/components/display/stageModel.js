@@ -291,10 +291,15 @@ export function mealsFor(dashboard, day) {
   return (dashboard.meals || []).filter((meal) => meal.plan_date === iso);
 }
 
+// Strip only presentation separators, never the source calendar titles.
+export function displayLabel(text) {
+  return String(text ?? '').replace(/\s*[·•]\s*/g, ' ');
+}
+
 export function shoppingItems(lists, limit) {
   const multi = lists.length > 1;
   return lists.flatMap((list, li) =>
-    list.items.map((label, ii) => ({ key: `${li}-${ii}-${label}`, label, listName: multi ? list.name : '' })),
+    list.items.map((label, ii) => ({ key: `${li}-${ii}-${label}`, label: displayLabel(label), listName: multi ? list.name : '' })),
   ).slice(0, limit);
 }
 

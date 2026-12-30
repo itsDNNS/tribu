@@ -1465,3 +1465,8 @@
 /* A compact list is not positioned on the hour axis; keep both the current
    time rule and past-time veil behind this lane instead of crossing its text. */
 .stage-lane-track--compact { z-index: 4; }
+
+.stage-hero-more { align-self: center; margin-inline-start: 0.35em; font-size: 0.75em; font-weight: 650; color: var(--stage-text); }
+@media (max-width: 560px) and (orientation: portrait) {
+  .stage-hero-title { -webkit-line-clamp: 4; overflow-wrap: anywhere; }
+}
