@@ -2445,5 +2445,9 @@
   "module.calendar.delete_action": "Slet begivenhed",
   "module.calendar.delete_recurring_hint": "“{title}” ({date}): Fjern kun denne begivenhed eller slet alle begivenheder i serien fra jeres kalender.",
   "module.tasks.delete_recurring_task": "Slet opgave og fremtidige gentagelser",
-  "module.tasks.edit_recurring_scope": "Ændringer gælder for denne opgave og fremtidige gentagelser. Allerede fuldførte forbliver uændrede."
+  "module.tasks.edit_recurring_scope": "Ændringer gælder for denne opgave og fremtidige gentagelser. Allerede fuldførte forbliver uændrede.",
+  "module.calendar.display_as_context": "Vis som dagskontekst",
+  "display.stage.context_today": "Dagens kontekst",
+  "display.stage.context_tomorrow": "Morgendagens kontekst",
+  "display.stage.context_until": "til {date}"
 }

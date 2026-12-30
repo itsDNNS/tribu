@@ -2434,5 +2434,9 @@
   "module.calendar.delete_action": "Dzēst notikumu",
   "module.calendar.delete_recurring_hint": "“{title}” ({date}): Noņemiet tikai šo notikumu vai dzēsiet visus sērijas notikumus no kalendāra.",
   "module.tasks.delete_recurring_task": "Dzēst uzdevumu un turpmākos atkārtojumus",
-  "module.tasks.edit_recurring_scope": "Izmaiņas attiecas uz šo uzdevumu un turpmākajiem atkārtojumiem. Jau paveiktie paliek nemainīgi."
+  "module.tasks.edit_recurring_scope": "Izmaiņas attiecas uz šo uzdevumu un turpmākajiem atkārtojumiem. Jau paveiktie paliek nemainīgi.",
+  "module.calendar.display_as_context": "Rādīt kā dienas kontekstu",
+  "display.stage.context_today": "Šodienas konteksts",
+  "display.stage.context_tomorrow": "Rītdienas konteksts",
+  "display.stage.context_until": "līdz {date}"
 }

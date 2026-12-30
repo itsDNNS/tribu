@@ -2432,5 +2432,9 @@
   "module.calendar.delete_action": "Scrios imeacht",
   "module.calendar.delete_recurring_hint": "“{title}” ({date}): Bain an t-imeacht seo amháin nó scrios gach imeacht sa tsraith ón bhféilire.",
   "module.tasks.delete_recurring_task": "Scrios tasc agus athdhéanta amach anseo",
-  "module.tasks.edit_recurring_scope": "Baineann athruithe leis an tasc seo agus le hathdhéanta amach anseo. Fanann cinn chríochnaithe mar atá."
+  "module.tasks.edit_recurring_scope": "Baineann athruithe leis an tasc seo agus le hathdhéanta amach anseo. Fanann cinn chríochnaithe mar atá.",
+  "module.calendar.display_as_context": "Taispeáin mar chomhthéacs an lae",
+  "display.stage.context_today": "Comhthéacs an lae inniu",
+  "display.stage.context_tomorrow": "Comhthéacs an lae amárach",
+  "display.stage.context_until": "go dtí {date}"
 }

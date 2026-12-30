@@ -4,10 +4,13 @@
 // and emoji would be fetched from the internet.
 import {
   addDays,
+  weekEventsForDay,
+  orderedDisplayTasks,
   dayPart,
   formatClock,
   initials,
-  looksAhead,
+  stageLooksAhead,
+  dayContext,
   mealsFor,
   activeZones,
   normalizeStageConfig,
@@ -16,7 +19,8 @@ import {
   shoppingItems,
   soonItems,
   timeline,
-  upcomingEvents,
+  laneLabels,
+  focusEvents,
   weatherEmptyKey,
   weatherKind,
   zoneCards,
@@ -37,7 +41,7 @@ const WHITE = '#fff';
 // Which card each zone shows: one page per refresh, like the e-ink browser
 // mode. The round counts full turns, so several timetables take turns.
 export function imageCards(config, dashboard, { now, epochMs }) {
-  const ahead = looksAhead(dayPart(now, config.dayParts));
+  const ahead = stageLooksAhead(dayPart(now, config.dayParts), dashboard, now);
   const page = Math.floor(epochMs / (config.refreshSeconds * 1000));
   const cards = {};
   const rounds = {};
@@ -140,7 +144,7 @@ function CardContent({ card, ctx }) {
       return (
         <div style={COLUMN}>
           <Label s={s}>{t(ahead ? 'display.stage.meals_tomorrow' : 'display.stage.meals_today')}</Label>
-          <Line s={s} bold size={20}>{main ? main.meal_name : t('display.stage.meals_empty')}</Line>
+          <span style={{ display: 'block', fontSize: 20 * s, fontWeight: 700, lineHeight: 1.12, lineClamp: 3, marginBottom: 5 * s }}>{main ? main.meal_name : t('display.stage.meals_empty')}</span>
           {meals.filter((meal) => meal !== main).map((meal) => (
             <Line key={meal.slot} s={s} size={13}>{`${t(`module.meal_plans.slot.${meal.slot}`)}: ${meal.meal_name}`}</Line>
           ))}
@@ -187,7 +191,7 @@ function CardContent({ card, ctx }) {
       );
     }
     case 'reminders': {
-      const tasks = (dashboard.due_tasks || []).slice(0, short ? 2 : 3);
+      const tasks = orderedDisplayTasks(dashboard.due_tasks).slice(0, short ? 2 : 3);
       return (
         <div style={COLUMN}>
           <Label s={s}>{t(ahead ? 'display.stage.reminders_open' : 'display.stage.reminders_title')}</Label>
@@ -297,7 +301,7 @@ function CardContent({ card, ctx }) {
           <Label s={s}>{t('display.stage.week_title')}</Label>
           <div style={{ display: 'flex' }}>
             {Array.from({ length: 7 }, (_, index) => addDays(monday, index)).map((day) => {
-              const events = (dashboard.week_events || []).filter((event) => sameDay(parseLocal(event.starts_at), day));
+              const events = weekEventsForDay(dashboard.week_events, day, now);
               const today = sameDay(day, now);
               return (
                 <div key={day.toISOString()} style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, marginRight: 4 * s, padding: 5 * s, border: `${1.5 * s}px solid ${BLACK}`, borderRadius: 6 * s, background: today ? BLACK : WHITE, color: today ? WHITE : BLACK }}>
@@ -328,7 +332,7 @@ function CardContent({ card, ctx }) {
 }
 
 function Timeline({ ctx, style }) {
-  const { dashboard, members, t, now, ahead, s } = ctx;
+  const { dashboard, members, t, now, ahead, s, locale, timeFormat } = ctx;
   const day = ahead ? addDays(now, 1) : now;
   const data = timeline(ahead ? dashboard.tomorrow_events : dashboard.today_events, now, { day, showNow: !ahead });
   const hours = [];
@@ -355,28 +359,26 @@ function Timeline({ ctx, style }) {
                 <div style={{ display: 'flex', position: 'absolute', left: -30 * s, top: 1 * s }}>
                   {lane.ref === null ? <Initial s={s} member={{ display_name: '*' }} filled={false} /> : <Initial s={s} member={members[lane.ref]} />}
                 </div>
-                {lane.blocks.map((block, index) => (
-                  <div
-                    key={index}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      position: 'absolute',
-                      left: `${block.left}%`,
-                      width: `${block.width}%`,
-                      height: 22 * s,
-                      padding: `0 ${4 * s}px`,
-                      borderRadius: 5 * s,
-                      background: BLACK,
-                      color: WHITE,
-                      fontSize: 11 * s,
-                      fontWeight: 700,
-                      ...ELLIPSIS,
-                    }}
-                  >
-                    {block.title}
-                  </div>
-                ))}
+                {(() => {
+                  const { labels, compact } = laneLabels(lane.blocks);
+                  if (compact || labels.some((block) => block.point && block.available < 21)) return (
+                    <div style={{ display: 'flex', alignItems: 'center', fontSize: 11 * s, fontWeight: 700, background: WHITE, ...ELLIPSIS }}>
+                      {labels.map((block) => `${formatClock(block.start, locale, timeFormat)} ${block.title}`).join(' · ')}
+                    </div>
+                  );
+                  return labels.map((block, index) => (
+                    <div key={index} style={{
+                      display: 'flex', alignItems: 'center', position: 'absolute',
+                      left: `${block.left}%`, width: `${block.point ? block.available : block.width}%`,
+                      height: 22 * s, padding: `0 ${4 * s}px`,
+                      borderLeft: `${3 * s}px solid ${BLACK}`, borderRadius: block.point ? 0 : 4 * s,
+                      background: block.point ? WHITE : BLACK, color: block.point ? BLACK : WHITE,
+                      fontSize: 11 * s, fontWeight: 700, ...ELLIPSIS,
+                    }}>
+                      {formatClock(block.start, locale, timeFormat)} {block.title}
+                    </div>
+                  ));
+                })()}
               </div>
             ))}
           </div>
@@ -485,6 +487,35 @@ function TimetableImage({ dashboard, t, locale, now, s }) {
   );
 }
 
+// E-ink is monochrome; initials carry the same participant information
+// that colour and initials communicate on the tablet.
+function ImageDayContext({ dashboard, members, t, locale, now, ahead, s }) {
+  const day = ahead ? addDays(now, 1) : now;
+  const { contexts, allDay } = dayContext(ahead ? dashboard.tomorrow_events : dashboard.today_events, day);
+  const groups = [
+    { entries: contexts, label: t(ahead ? 'display.stage.context_tomorrow' : 'display.stage.context_today') },
+    { entries: allDay, label: t('all_day') },
+  ].filter((group) => group.entries.length);
+  if (!groups.length) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', borderBottom: `${s}px solid ${BLACK}`, marginBottom: 8 * s, paddingBottom: 4 * s }}>
+      {groups.map(({ entries, label }) => (
+        <div key={label} style={{ display: 'flex', alignItems: 'center', minHeight: 23 * s, fontSize: 13 * s }}>
+          <span style={{ fontWeight: 700, marginRight: 10 * s, flexShrink: 0 }}>{label}</span>
+          {entries.slice(0, 3).map((event) => (
+            <span key={event.key} style={{ display: 'flex', marginRight: 9 * s, flex: 1, minWidth: 0, ...ELLIPSIS }}>
+              <span style={{ fontWeight: 700, ...ELLIPSIS }}>{event.title}</span>
+              {!!event.member_refs.length && <span style={{ marginLeft: 4 * s, flexShrink: 0 }}>{event.member_refs.slice(0, 3).map((ref) => initials(members[ref]?.display_name)).join('·')}{event.member_refs.length > 3 ? '+' + (event.member_refs.length - 3) : ''}</span>}
+              {event.until && <span style={{ marginLeft: 4 * s, flexShrink: 0 }}>{t('display.stage.context_until').replace('{date}', new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(event.until))}</span>}
+            </span>
+          ))}
+          {entries.length > 3 && <span style={{ flexShrink: 0 }}>+{entries.length - 3}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
   const config = normalizeStageConfig(dashboard.config);
   const { scale: s } = IMAGE_FORMATS[format];
@@ -492,13 +523,13 @@ export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
     return <TimetableImage dashboard={dashboard} t={t} locale={locale} now={now} s={s} />;
   }
   const part = dayPart(now, config.dayParts);
-  const ahead = looksAhead(part);
+  const ahead = stageLooksAhead(part, dashboard, now);
   const timeFormat = dashboard.time_format === '12h' ? '12h' : '24h';
   const members = Array.isArray(dashboard.members) ? dashboard.members : [];
   const ctx = { dashboard, members, t, locale, timeFormat, now, ahead, s };
   const { cards, rounds } = imageCards(config, dashboard, { now, epochMs });
   const clock = (date) => formatClock(date, locale, timeFormat);
-  const events = upcomingEvents(dashboard, now);
+  const events = focusEvents(dashboard, now);
   const hero = events[0];
   const weather = dashboard.weather;
   const large = format === 'large';
@@ -537,6 +568,7 @@ export function StageImage({ dashboard, t, locale, now, epochMs, format }) {
         )}
       </div>
 
+      <ImageDayContext {...ctx} />
       <div style={{ display: 'flex', flex: 1 }}>
         <div style={{ display: 'flex', flexDirection: 'column', flex: large ? 2.4 : 1.7, marginRight: 12 * s }}>
           <Box s={s} style={{ marginBottom: 10 * s }}>

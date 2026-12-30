@@ -70,6 +70,7 @@ export function useCalendar() {
   const [startsAt, setStartsAt] = useState(() => formatLocalDateTimeInput(defaultFocusDate, 9, 0));
   const [endsAt, setEndsAt] = useState('');
   const [allDay, setAllDay] = useState(false);
+  const [displayAsContext, setDisplayAsContext] = useState(false);
   const [recurrence, setRecurrence] = useState('');
   const [recurrenceEnd, setRecurrenceEnd] = useState('');
   const [recurrenceWeekdays, setRecurrenceWeekdays] = useState([]);
@@ -101,6 +102,7 @@ export function useCalendar() {
   const [editDescription, setEditDescription] = useState('');
   const [editLocation, setEditLocation] = useState('');
   const [editAllDay, setEditAllDay] = useState(false);
+  const [editDisplayAsContext, setEditDisplayAsContext] = useState(false);
   const [editRecurrence, setEditRecurrence] = useState('');
   const [editRecurrenceEnd, setEditRecurrenceEnd] = useState('');
   const [editRecurrenceWeekdays, setEditRecurrenceWeekdays] = useState([]);
@@ -311,7 +313,7 @@ export function useCalendar() {
   function resetCreateFields(nextStartsAt = '') {
     setTitle(''); setDescription(''); setLocation(''); setStartsAt(nextStartsAt); setEndsAt(''); setAllDay(false);
     setRecurrence(''); setRecurrenceEnd(''); setRecurrenceWeekdays([]); setAssignedTo([]); setColor(''); setCategory(''); setIcon('');
-    setRemindOnlyCreator(false);
+    setRemindOnlyCreator(false); setDisplayAsContext(false);
   }
 
   function startDuplicate(ev) {
@@ -327,6 +329,7 @@ export function useCalendar() {
     setStartsAt(toInputDateTime(ev.starts_at));
     setEndsAt(toInputDateTime(ev.ends_at));
     setAllDay(ev.all_day || false);
+    setDisplayAsContext(Boolean(ev.all_day && ev.display_as_context));
     setRecurrence('');
     setRecurrenceEnd('');
     setRecurrenceWeekdays([]);
@@ -386,6 +389,7 @@ export function useCalendar() {
         family_id: Number(familyId), title, description: description || null,
         location: location || null,
         starts_at: toIsoOrNull(startsAt), ends_at: toIsoOrNull(endsAt), all_day: allDay,
+        ...(allDay && displayAsContext ? { display_as_context: true } : {}),
         recurrence: recurrence || null,
         recurrence_end: recurrenceEnd ? `${recurrenceEnd}T00:00:00` : null,
         recurrence_weekdays: weekdaysPayload(recurrence, recurrenceWeekdays),
@@ -437,6 +441,7 @@ export function useCalendar() {
     setEditDescription(ev.description || '');
     setEditLocation(ev.location || '');
     setEditAllDay(ev.all_day || false);
+    setEditDisplayAsContext(Boolean(ev.all_day && ev.display_as_context));
     setEditRecurrence(occurrenceOnly ? '' : ev.recurrence || '');
     setEditRecurrenceEnd(baseTimes.recurrenceEnd);
     setEditRecurrenceWeekdays(Array.isArray(ev.recurrence_weekdays) ? ev.recurrence_weekdays : []);
@@ -475,6 +480,9 @@ export function useCalendar() {
       color: editColor,
       icon: editIcon || null,
     };
+    if (editAllDay && editDisplayAsContext !== Boolean(editingEvent.display_as_context)) {
+      payload.display_as_context = editDisplayAsContext;
+    }
     const baseTimes = editBaseTimes(editingEvent, editingOccurrence);
     const series = isSeriesEvent(editingEvent);
     const startsChanged = editStartsAt !== baseTimes.startsAt;
@@ -629,7 +637,7 @@ export function useCalendar() {
     location, setLocation,
     startsAt, setStartsAt,
     endsAt, setEndsAt,
-    allDay, setAllDay,
+    allDay, setAllDay, displayAsContext, setDisplayAsContext,
     recurrence, setRecurrence,
     recurrenceEnd, setRecurrenceEnd,
     recurrenceWeekdays, setRecurrenceWeekdays,
@@ -651,7 +659,7 @@ export function useCalendar() {
     editTitle, setEditTitle, editStartsAt, setEditStartsAt,
     editEndsAt, setEditEndsAt, editDescription, setEditDescription,
     editLocation, setEditLocation,
-    editAllDay, setEditAllDay,
+    editAllDay, setEditAllDay, editDisplayAsContext, setEditDisplayAsContext,
     editRecurrence, setEditRecurrence,
     editRecurrenceEnd, setEditRecurrenceEnd,
     editRecurrenceWeekdays, setEditRecurrenceWeekdays,

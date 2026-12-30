@@ -555,3 +555,34 @@ describe('My reminder in the calendar', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('optional display context control', () => {
+  const holiday = { ...event, all_day: true, starts_at: '2026-05-04T00:00:00', ends_at: '2026-05-05T00:00:00' };
+  const label = en['module.calendar.display_as_context'];
+  it('allows an adult to opt in on an existing all-day event, without changing its schedule', async () => {
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [holiday] });
+    render(<Harness initialEvents={[holiday]} demoMode={false} />);
+    openEditor();
+    const check = screen.getByRole('checkbox', { name: label });
+    expect(check).not.toBeChecked();
+    fireEvent.click(check);
+    expect(check).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ display_as_context: true })));
+    expect(api.apiUpdateEvent.mock.calls[0][1]).not.toHaveProperty('all_day');
+  });
+  it('keeps the option hidden for timed events', () => {
+    render(<Harness />);
+    openEditor();
+    expect(screen.queryByRole('checkbox', { name: label })).not.toBeInTheDocument();
+  });
+  it('allows the local context preference on a read-only subscription without editing the feed', async () => {
+    const feed = { ...holiday, source_type: 'subscription', source_name: 'School feed' };
+    api.apiGetEvents.mockResolvedValue({ ok: true, data: [feed] });
+    render(<Harness initialEvents={[feed]} demoMode={false} />);
+    openEvent();
+    fireEvent.click(screen.getByRole('checkbox', { name: label }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, { display_as_context: true }));
+  });
+});

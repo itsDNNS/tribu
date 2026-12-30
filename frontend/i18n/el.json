@@ -2438,5 +2438,9 @@
   "module.calendar.delete_action": "Διαγραφή συμβάντος",
   "module.calendar.delete_recurring_hint": "«{title}» ({date}): Αφαιρέστε μόνο αυτό το συμβάν ή διαγράψτε όλα τα συμβάντα της σειράς από το ημερολόγιο.",
   "module.tasks.delete_recurring_task": "Διαγραφή εργασίας και μελλοντικών επαναλήψεων",
-  "module.tasks.edit_recurring_scope": "Οι αλλαγές ισχύουν για αυτήν την εργασία και τις μελλοντικές επαναλήψεις. Οι ολοκληρωμένες μένουν ως έχουν."
+  "module.tasks.edit_recurring_scope": "Οι αλλαγές ισχύουν για αυτήν την εργασία και τις μελλοντικές επαναλήψεις. Οι ολοκληρωμένες μένουν ως έχουν.",
+  "module.calendar.display_as_context": "Εμφάνιση ως πλαίσιο ημέρας",
+  "display.stage.context_today": "Πλαίσιο σήμερα",
+  "display.stage.context_tomorrow": "Πλαίσιο αύριο",
+  "display.stage.context_until": "έως {date}"
 }

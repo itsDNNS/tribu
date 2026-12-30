@@ -131,6 +131,8 @@ class CalendarEvent(Base):
     starts_at = Column(DateTime, nullable=False)
     ends_at = Column(DateTime, nullable=True)
     all_day = Column(Boolean, nullable=False, default=False)
+    # Local presentation preference, independent of calendar/DAV event semantics.
+    display_as_context = Column(Boolean, nullable=False, default=False, server_default=false())
     recurrence = Column(String, nullable=True)
     recurrence_end = Column(DateTime, nullable=True)
     # Weekdays (0 = Monday) a weekly or biweekly series repeats on. NULL

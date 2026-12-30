@@ -2436,5 +2436,9 @@
   "module.calendar.delete_action": "Kustuta sündmus",
   "module.calendar.delete_recurring_hint": "„{title}“ ({date}): Eemalda ainult see sündmus või kustuta kalendrist kõik sarja sündmused.",
   "module.tasks.delete_recurring_task": "Kustuta ülesanne ja tulevased kordused",
-  "module.tasks.edit_recurring_scope": "Muudatused kehtivad sellele ülesandele ja tulevastele kordustele. Juba tehtud jäävad samaks."
+  "module.tasks.edit_recurring_scope": "Muudatused kehtivad sellele ülesandele ja tulevastele kordustele. Juba tehtud jäävad samaks.",
+  "module.calendar.display_as_context": "Kuva päeva kontekstina",
+  "display.stage.context_today": "Tänane kontekst",
+  "display.stage.context_tomorrow": "Homne kontekst",
+  "display.stage.context_until": "kuni {date}"
 }

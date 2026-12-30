@@ -2434,5 +2434,9 @@
   "module.calendar.delete_action": "Smazat událost",
   "module.calendar.delete_recurring_hint": "„{title}“ ({date}): Odeberte jen tuto událost, nebo smažte všechny události v sérii z kalendáře.",
   "module.tasks.delete_recurring_task": "Smazat úkol a budoucí opakování",
-  "module.tasks.edit_recurring_scope": "Změny se použijí pro tento úkol a budoucí opakování. Již dokončené zůstávají beze změny."
+  "module.tasks.edit_recurring_scope": "Změny se použijí pro tento úkol a budoucí opakování. Již dokončené zůstávají beze změny.",
+  "module.calendar.display_as_context": "Zobrazit jako kontext dne",
+  "display.stage.context_today": "Dnešní kontext",
+  "display.stage.context_tomorrow": "Zítřejší kontext",
+  "display.stage.context_until": "do {date}"
 }

@@ -22,6 +22,8 @@ import TimetableWeek from './TimetableWeek';
 import { getMemberColor, getMemberInk } from '../../lib/member-colors';
 import {
   addDays,
+  weekEventsForDay,
+  orderedDisplayTasks,
   formatClock,
   initials,
   mealsFor,
@@ -161,7 +163,7 @@ function WeatherCard({ dashboard, t, locale, timeFormat, ahead }) {
 }
 
 function RemindersCard({ dashboard, members, t, ahead }) {
-  const tasks = dashboard.due_tasks || [];
+  const tasks = orderedDisplayTasks(dashboard.due_tasks);
   const openRoutines = (dashboard.routines || []).filter((routine) => !routine.done);
   const rows = tasks.slice(0, 4);
   return (
@@ -425,12 +427,7 @@ function WeekCard({ dashboard, members, t, locale, now }) {
       <CardTitle icon={CalendarDays}>{t('display.stage.week_title')}</CardTitle>
       <div className="stage-week-days">
         {days.map((day) => {
-          const events = (dashboard.week_events || []).filter((event) => {
-            const start = parseLocal(event.starts_at);
-            const end = parseLocal(event.ends_at) || start;
-            const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-            return start && start < addDays(dayStart, 1) && (end > dayStart || sameDay(start, day));
-          });
+          const events = weekEventsForDay(dashboard.week_events, day, now);
           return (
             <div key={day.toISOString()} className={`stage-week-day${sameDay(day, now) ? ' is-today' : ''}`}>
               <b>

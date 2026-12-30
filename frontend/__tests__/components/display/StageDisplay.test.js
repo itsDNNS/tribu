@@ -228,3 +228,22 @@ test('shopping card distinguishes same-named items across lists in StageCards an
   expect(container).not.toHaveTextContent('Seife');
   expect(container).toHaveTextContent('display.stage.more');
 });
+
+test('fixed day context renders on both tablet and monochrome image without hiding ordinary all-day appointments', () => {
+  const base = buildStagePayload();
+  const payload = { ...base, today_events: [
+    ...base.today_events,
+    { title: 'School break', all_day: true, display_as_context: true, starts_at: '2026-09-22T00:00:00', ends_at: '2026-10-11T00:00:00', member_refs: [1, 2] },
+    { title: 'Birthday', all_day: true, starts_at: '2026-09-29T00:00:00', ends_at: '2026-09-30T00:00:00', member_refs: [0] },
+  ] };
+  const view = renderAt('2026-09-29T07:12:00', payload);
+  const context = screen.getByTestId('display-day-context');
+  expect(context).toHaveTextContent('School break');
+  expect(context).toHaveTextContent('Birthday');
+  expect(context.querySelectorAll('.stage-context-person .stage-avatar')).toHaveLength(3);
+  expect(screen.getByTestId('display-events')).not.toHaveTextContent('School break');
+  view.unmount();
+  const image = render(<StageImage dashboard={payload} t={t} locale="en-GB" now={new Date('2026-09-29T07:12:00')} epochMs={0} format="compact" />);
+  expect(image.container).toHaveTextContent('School break');
+  expect(image.container).toHaveTextContent('Birthday');
+});

@@ -2432,5 +2432,9 @@
   "module.calendar.delete_action": "Ištrinti įvykį",
   "module.calendar.delete_recurring_hint": "„{title}“ ({date}): Pašalinkite tik šį įvykį arba ištrinkite visus serijos įvykius iš kalendoriaus.",
   "module.tasks.delete_recurring_task": "Ištrinti užduotį ir būsimus kartojimus",
-  "module.tasks.edit_recurring_scope": "Pakeitimai taikomi šiai užduočiai ir būsimiems kartojimams. Jau atliktos išlieka nepakitusios."
+  "module.tasks.edit_recurring_scope": "Pakeitimai taikomi šiai užduočiai ir būsimiems kartojimams. Jau atliktos išlieka nepakitusios.",
+  "module.calendar.display_as_context": "Rodyti kaip dienos kontekstą",
+  "display.stage.context_today": "Šiandienos kontekstas",
+  "display.stage.context_tomorrow": "Rytojaus kontekstas",
+  "display.stage.context_until": "iki {date}"
 }

@@ -2444,5 +2444,9 @@
   "module.calendar.delete_action": "Radera händelse",
   "module.calendar.delete_recurring_hint": "”{title}” ({date}): Ta bara bort den här händelsen eller radera alla händelser i serien från kalendern.",
   "module.tasks.delete_recurring_task": "Radera uppgift och framtida upprepningar",
-  "module.tasks.edit_recurring_scope": "Ändringar gäller den här uppgiften och framtida upprepningar. Redan slutförda förblir oförändrade."
+  "module.tasks.edit_recurring_scope": "Ändringar gäller den här uppgiften och framtida upprepningar. Redan slutförda förblir oförändrade.",
+  "module.calendar.display_as_context": "Visa som dagskontext",
+  "display.stage.context_today": "Dagens sammanhang",
+  "display.stage.context_tomorrow": "Morgondagens sammanhang",
+  "display.stage.context_until": "till {date}"
 }

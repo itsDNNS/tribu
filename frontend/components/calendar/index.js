@@ -889,6 +889,7 @@ export default function CalendarView(props) {
               return next;
             }}
             onAssigned={!isChild ? (assigned_to) => patchSelectedEvent(selectedEvent, { assigned_to }) : undefined}
+            onContextChange={!isChild ? (display_as_context) => patchSelectedEvent(selectedEvent, { display_as_context }) : undefined}
           />
         </CalendarDialog>
       )}

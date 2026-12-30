@@ -481,6 +481,7 @@ def _event_projection(row: dict, colors: dict[int, str], refs: dict[int, int]) -
         starts_at=row["starts_at"],
         ends_at=row.get("ends_at"),
         all_day=bool(row.get("all_day", False)),
+        display_as_context=bool(row.get("all_day") and row.get("display_as_context")),
         occurrence_date=row.get("occurrence_date"),
         color=row.get("color"),
         category=row.get("category"),

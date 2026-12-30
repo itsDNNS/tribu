@@ -20,28 +20,33 @@ const dateKey = calendarDateKey;
 const toSelection = (value) =>
   value === "all" ? ["all"] : Array.isArray(value) ? value.map(Number) : [];
 
-function FeedAssignEditor({ event, members, messages, onAssigned }) {
+function FeedAssignEditor({ event, members, messages, onAssigned, onContextChange }) {
   const { demoMode, setEvents, loadDashboard } = useApp();
   const saved = toSelection(event.assigned_to);
   const [draft, setDraft] = useState(saved);
+  const [context, setContext] = useState(Boolean(event.display_as_context));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const dirty = draft.length !== saved.length || draft.some((v) => !saved.includes(v));
+  const assignmentDirty = draft.length !== saved.length || draft.some((v) => !saved.includes(v));
+  const contextDirty = Boolean(event.all_day && onContextChange && context !== Boolean(event.display_as_context));
+  const dirty = assignmentDirty || contextDirty;
   const save = async () => {
     if (busy || !dirty) return;
     const next = draft.includes("all") ? "all" : draft;
+    const patch = { ...(assignmentDirty ? { assigned_to: next } : {}), ...(contextDirty ? { display_as_context: context } : {}) };
     setBusy(true);
     setError("");
     try {
       if (!demoMode) {
-        const { ok, data } = await apiUpdateEvent(event.id, { assigned_to: next });
+        const { ok, data } = await apiUpdateEvent(event.id, patch);
         if (!ok) {
           setError(errorText(data?.detail, t(messages, "toast.error"), messages));
           return;
         }
       }
-      setEvents?.((prev) => prev.map((ev) => (ev.id === event.id ? { ...ev, assigned_to: next } : ev)));
-      onAssigned(next);
+      setEvents?.((prev) => prev.map((ev) => (ev.id === event.id ? { ...ev, ...patch } : ev)));
+      if (assignmentDirty) onAssigned(next);
+      if (contextDirty) onContextChange(context);
       if (!demoMode) Promise.resolve(loadDashboard?.()).catch(() => {});
     } catch {
       setError(t(messages, "toast.error"));
@@ -54,6 +59,12 @@ function FeedAssignEditor({ event, members, messages, onAssigned }) {
       <div role="group" aria-label={t(messages, "module.calendar.assign_to")}>
         <AssignChips members={members} assignedTo={draft} setAssignedTo={setDraft} messages={messages} disabled={busy} />
       </div>
+      {event.all_day && onContextChange && (
+        <label className="tc-check">
+          <input type="checkbox" checked={context} onChange={(e) => setContext(e.target.checked)} disabled={busy} />
+          {t(messages, "module.calendar.display_as_context")}
+        </label>
+      )}
       {event.is_recurring && <p className="tc-remind-hint">{t(messages, "module.calendar.edit_recurring_warning")}</p>}
       <button type="button" className="tc-btn primary small" disabled={!dirty || busy} onClick={save}>
         {t(messages, "save")}
@@ -75,6 +86,7 @@ export default function EventDetails({
   me,
   onReminderChange,
   onAssigned,
+  onContextChange,
   reminderRef,
 }) {
   const time = (value) => {
@@ -136,6 +148,7 @@ export default function EventDetails({
             members={members}
             messages={messages}
             onAssigned={onAssigned}
+            onContextChange={onContextChange}
           />
         ) : (
           <div className="tc-people">
