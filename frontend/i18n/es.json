@@ -2445,5 +2445,9 @@
   "module.calendar.delete_action": "Eliminar evento",
   "module.calendar.delete_recurring_hint": "«{title}» ({date}): Quita solo este evento o elimina todos los eventos de la serie del calendario.",
   "module.tasks.delete_recurring_task": "Eliminar tarea y repeticiones futuras",
-  "module.tasks.edit_recurring_scope": "Los cambios se aplican a esta tarea y a las repeticiones futuras. Las ya completadas no cambian."
+  "module.tasks.edit_recurring_scope": "Los cambios se aplican a esta tarea y a las repeticiones futuras. Las ya completadas no cambian.",
+  "module.calendar.display_as_context": "Mostrar como contexto del día",
+  "display.stage.context_today": "Contexto de hoy",
+  "display.stage.context_tomorrow": "Contexto de mañana",
+  "display.stage.context_until": "hasta {date}"
 }

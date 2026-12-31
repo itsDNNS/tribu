@@ -2443,5 +2443,9 @@
   "module.calendar.delete_action": "Termin löschen",
   "module.calendar.delete_recurring_hint": "„{title}“ ({date}): Nur diesen Termin entfernen oder alle Termine der Reihe aus eurem Kalender löschen.",
   "module.tasks.delete_recurring_task": "Aufgabe und künftige Wiederholungen löschen",
-  "module.tasks.edit_recurring_scope": "Änderungen gelten für diese Aufgabe und künftige Wiederholungen. Bereits erledigte bleiben unverändert."
+  "module.tasks.edit_recurring_scope": "Änderungen gelten für diese Aufgabe und künftige Wiederholungen. Bereits erledigte bleiben unverändert.",
+  "module.calendar.display_as_context": "Als Tageskontext anzeigen",
+  "display.stage.context_today": "Heute gilt",
+  "display.stage.context_tomorrow": "Morgen gilt",
+  "display.stage.context_until": "bis {date}"
 }

@@ -25,6 +25,10 @@
 
 Add screenshots or short recordings for meaningful UI changes.
 
+For meaningful UI changes, include visual findings, viewport/theme checks,
+justified exceptions, and any unverified conditions. See
+[UI quality review](../CONTRIBUTING.md#ui-quality-review).
+
 ## Docs impact
 
 - [ ] no docs changes needed

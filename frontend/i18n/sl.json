@@ -2434,5 +2434,9 @@
   "module.calendar.delete_action": "Izbriši dogodek",
   "module.calendar.delete_recurring_hint": "»{title}« ({date}): Odstranite samo ta dogodek ali izbrišite vse dogodke v seriji iz koledarja.",
   "module.tasks.delete_recurring_task": "Izbriši opravilo in prihodnje ponovitve",
-  "module.tasks.edit_recurring_scope": "Spremembe veljajo za to opravilo in prihodnje ponovitve. Že opravljena ostanejo nespremenjena."
+  "module.tasks.edit_recurring_scope": "Spremembe veljajo za to opravilo in prihodnje ponovitve. Že opravljena ostanejo nespremenjena.",
+  "module.calendar.display_as_context": "Prikaži kot kontekst dneva",
+  "display.stage.context_today": "Današnji kontekst",
+  "display.stage.context_tomorrow": "Jutrišnji kontekst",
+  "display.stage.context_until": "do {date}"
 }

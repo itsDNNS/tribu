@@ -2444,5 +2444,9 @@
   "module.calendar.delete_action": "Afspraak verwijderen",
   "module.calendar.delete_recurring_hint": "“{title}” ({date}): Verwijder alleen deze afspraak of alle afspraken in de reeks uit de agenda.",
   "module.tasks.delete_recurring_task": "Taak en toekomstige herhalingen verwijderen",
-  "module.tasks.edit_recurring_scope": "Wijzigingen gelden voor deze taak en toekomstige herhalingen. Al voltooide blijven ongewijzigd."
+  "module.tasks.edit_recurring_scope": "Wijzigingen gelden voor deze taak en toekomstige herhalingen. Al voltooide blijven ongewijzigd.",
+  "module.calendar.display_as_context": "Weergeven als dagcontext",
+  "display.stage.context_today": "Context vandaag",
+  "display.stage.context_tomorrow": "Context morgen",
+  "display.stage.context_until": "tot {date}"
 }

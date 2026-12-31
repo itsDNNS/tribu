@@ -2440,5 +2440,9 @@
   "module.calendar.delete_action": "Изтриване на събитие",
   "module.calendar.delete_recurring_hint": "„{title}“ ({date}): Премахнете само това събитие или изтрийте всички събития от серията в календара.",
   "module.tasks.delete_recurring_task": "Изтриване на задачата и бъдещите повторения",
-  "module.tasks.edit_recurring_scope": "Промените важат за тази задача и бъдещите повторения. Вече завършените остават непроменени."
+  "module.tasks.edit_recurring_scope": "Промените важат за тази задача и бъдещите повторения. Вече завършените остават непроменени.",
+  "module.calendar.display_as_context": "Показване като контекст на деня",
+  "display.stage.context_today": "Контекст днес",
+  "display.stage.context_tomorrow": "Контекст утре",
+  "display.stage.context_until": "до {date}"
 }

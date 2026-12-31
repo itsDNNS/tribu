@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, MapPin, Moon, Sun, Sunrise, Umbrella, Users, WifiOff } from 'lucide-react';
+import { Clock, MapPin, Umbrella, Users, WifiOff } from 'lucide-react';
 import { Avatar, CARD_COMPONENTS, WeatherIcon } from './StageCards';
-import { getMemberColor, getMemberInk } from '../../lib/member-colors';
+import { getMemberColor } from '../../lib/member-colors';
+import DayContext from './DayContext';
 import {
   addDays,
   dayPart,
+  displayLabel,
   formatClock,
-  looksAhead,
+  stageLooksAhead,
+  laneLabels,
   normalizeStageConfig,
   activeZones,
   sameDay,
   timeline,
-  upcomingEvents,
+  focusEvents,
   zoneCards,
 } from './stageModel';
 import { useStageRotation } from './useStageRotation';
 
-const PART_ICONS = { morning: Sunrise, day: Sun, evening: Moon, night: Moon };
 const SWIPE_DISTANCE = 60;
 
 export function useMinuteClock() {
@@ -36,11 +38,11 @@ export function useMinuteClock() {
 function relativeStart(start, now, locale) {
   const minutes = Math.max(1, Math.round((start - now) / 60000));
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  return minutes < 60 ? format.format(minutes, 'minute') : format.format(Math.round(minutes / 60), 'hour');
+  return minutes < 120 ? format.format(minutes, 'minute') : format.format(Math.round(minutes / 60), 'hour');
 }
 
 function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
-  const events = upcomingEvents(dashboard, now);
+  const events = focusEvents(dashboard, now);
   const tomorrow = addDays(now, 1);
   // In the evening the hero looks at tomorrow once today has nothing left.
   const hero = events[0];
@@ -52,29 +54,28 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
 
   let label = t('display.stage.nothing_upcoming');
   if (hero?.live) label = t('display.stage.now_until').replace('{time}', clock(hero.end));
-  else if (hero && !heroIsLater) label = `${t('display.stage.next')} · ${relativeStart(hero.start, now, locale)}`;
-  else if (hero && sameDay(hero.start, tomorrow)) label = `${t(ahead ? 'display.stage.tomorrow_morning' : 'display.stage.tomorrow')} · ${weekday.format(hero.start)}`;
+  else if (hero && !heroIsLater) label = `${t('display.stage.next')} ${relativeStart(hero.start, now, locale)}`;
+  else if (hero && sameDay(hero.start, tomorrow)) label = `${t(ahead ? 'display.stage.tomorrow_morning' : 'display.stage.tomorrow')} ${weekday.format(hero.start)}`;
   else if (hero) label = dateLabel.format(hero.start);
 
   return (
     <section className="stage-card stage-hero" data-testid="display-focus" aria-label={t('display.stage.next')}>
       <div className="stage-hero-main">
-        <p className="stage-label stage-hero-when">
-          <Clock size={16} aria-hidden="true" />
-          <span>{!ahead && hero && heroIsLater ? `${t('display.stage.nothing_today')} · ${label}` : label}</span>
-        </p>
         {hero ? (
           <>
             <h1 className="stage-hero-title">{hero.title}</h1>
+            <p className="stage-label stage-hero-when">
+              <Clock size={16} aria-hidden="true" />
+              <span>{!ahead && heroIsLater ? `${t('display.stage.nothing_today')} ${label}` : label}</span>
+            </p>
             <p className="stage-hero-meta">
-              <span className="stage-hero-people" data-testid="display-event-participants" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
+              {!!hero.member_refs?.length && <span className="stage-hero-people" data-testid="display-event-participants" title={(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(", ")} role="group" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
                 {(hero.member_refs || []).slice(0, 4).map((ref) => (
-                  <Avatar key={ref} member={members[ref]} index={ref} size={34} />
+                  <Avatar key={ref} member={members[ref]} index={ref} size={34} labeled />
                 ))}
-              </span>
+                {hero.member_refs.length > 4 && <span className="stage-hero-more">+{hero.member_refs.length - 4}</span>}
+              </span>}
               <span>
-                {(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(', ')}
-                {hero.member_refs?.length ? ' · ' : ''}
                 {`${clock(hero.start)} – ${clock(hero.end)}`}
               </span>
             </p>
@@ -95,7 +96,7 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
           {following.map((event) => (
             <div key={`${event.title}-${event.starts_at}`} className="stage-next-row">
               {event.member_refs?.length ? (
-                <Avatar member={members[event.member_refs[0]]} index={event.member_refs[0]} size={30} />
+                <Avatar member={members[event.member_refs[0]]} index={event.member_refs[0]} size={30} labeled />
               ) : (
                 <span className="stage-avatar stage-avatar--all" aria-hidden="true"><Users size={15} /></span>
               )}
@@ -113,22 +114,37 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   const day = ahead ? addDays(now, 1) : now;
   const events = ahead ? dashboard.tomorrow_events : dashboard.today_events;
   const data = timeline(events, now, { day, showNow: !ahead });
+  const chartRef = useRef(null);
+  const [chartSize, setChartSize] = useState(null);
+  useEffect(() => {
+    const node = chartRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      const style = window.getComputedStyle(node);
+      const width = node.clientWidth;
+      const fontSize = Number.parseFloat(style.fontSize) * 0.88;
+      setChartSize((previous) => previous?.width === width && previous.fontSize === fontSize ? previous : { width, fontSize });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [data.lanes.length]);
+  const canFit = (block) => {
+    if (!chartSize?.width) return true;
+    const labelLength = formatClock(block.start, locale, timeFormat).length + block.title.length + 1;
+    const pixelWidth = chartSize.width * (block.point ? block.available : block.width) / 100;
+    return pixelWidth >= labelLength * chartSize.fontSize * 0.53 + chartSize.fontSize;
+  };
   const hours = [];
   for (let hour = data.startHour; hour <= data.endHour; hour += 2) hours.push(hour);
   const pos = (hour) => ((hour - data.startHour) / (data.endHour - data.startHour)) * 100;
   const title = ahead
-    ? `${t('display.stage.timeline_tomorrow')} · ${new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}`
+    ? `${t('display.stage.timeline_tomorrow')} ${new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}`
     : t('display.stage.timeline_today');
   return (
     <section className="stage-card stage-timeline" data-testid="display-events" aria-label={title}>
       <p className="stage-label">{title}</p>
-      {data.allDay.length > 0 && (
-        <p className="stage-allday">
-          {data.allDay.map((event) => (
-            <span key={event.title}>{event.title}</span>
-          ))}
-        </p>
-      )}
       {data.lanes.length ? (
         <div className="stage-tl">
           <div className="stage-tl-hours" aria-hidden="true">
@@ -136,7 +152,7 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
               <span key={hour} style={{ left: `${pos(hour)}%` }}>{hour}</span>
             ))}
           </div>
-          <div className="stage-tl-body">
+          <div className="stage-tl-body" ref={chartRef}>
             {hours.map((hour) => (
               <i key={hour} className="stage-tl-grid" style={{ left: `${pos(hour)}%` }} aria-hidden="true" />
             ))}
@@ -146,35 +162,39 @@ function Timeline({ dashboard, members, t, locale, timeFormat, now, ahead }) {
                 <i className="stage-tl-now" style={{ left: `${data.nowPct}%` }} aria-hidden="true" />
               </>
             )}
-            {data.lanes.map((lane) => (
-              <div key={lane.ref ?? 'all'} className="stage-lane">
-                <span className="stage-lane-who">
-                  {lane.ref === null ? (
-                    <span className="stage-avatar stage-avatar--all" aria-label={t('display.stage.everyone')}><Users size={15} /></span>
-                  ) : (
-                    <Avatar member={members[lane.ref]} index={lane.ref} size={30} />
-                  )}
-                </span>
-                <div className="stage-lane-track">
-                  {lane.blocks.map((block, index) => (
-                    <span
-                      key={`${block.title}-${index}`}
-                      className="stage-block"
-                      style={{
-                        left: `${block.left}%`,
-                        width: `${block.width}%`,
-                        '--block-color': lane.ref === null ? 'var(--stage-accent)' : getMemberColor(members[lane.ref], lane.ref),
-                        '--block-ink': lane.ref === null ? undefined : getMemberInk(members[lane.ref], lane.ref),
-                      }}
-                      title={block.title}
-                    >
-                      <span className="stage-block-time">{formatClock(block.start, locale, timeFormat)}</span>
-                      {block.title}
-                    </span>
-                  ))}
+            {data.lanes.map((lane) => {
+              const { labels, compact } = laneLabels(lane.blocks, canFit);
+              const name = lane.ref === null ? t('display.stage.everyone') : members[lane.ref]?.display_name;
+              return (
+                <div key={lane.ref ?? 'all'} className="stage-lane">
+                  <span className="stage-lane-who">
+                    {lane.ref === null ? (
+                      <span className="stage-avatar stage-avatar--all" aria-label={name}><Users size={15} /></span>
+                    ) : (
+                      <Avatar member={members[lane.ref]} index={lane.ref} size={30} />
+                    )}
+                    <span className="stage-lane-name" title={name}>{name}</span>
+                  </span>
+                  <div className={`stage-lane-track${compact ? ' stage-lane-track--compact' : ''}`}>
+                    {labels.map((block, index) => (
+                      <span
+                        key={`${block.title}-${index}`}
+                        className={`stage-block${block.point || compact ? ' stage-block--point' : ''}`}
+                        style={{
+                          left: `${block.left}%`,
+                          width: `${compact ? 100 : block.point ? block.available : block.width}%`,
+                          '--block-color': lane.ref === null ? 'var(--stage-accent)' : getMemberColor(members[lane.ref], lane.ref),
+                        }}
+                        title={`${formatClock(block.start, locale, timeFormat)} – ${formatClock(block.end, locale, timeFormat)} ${block.title}`}
+                      >
+                        <span className="stage-block-time">{formatClock(block.start, locale, timeFormat)}</span>
+                        <span className="stage-block-title">{block.title}</span>
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -254,18 +274,18 @@ function Zone({ zone, index, zoneCount, config, dashboard, context, ahead, now }
   );
 }
 
-export default function StageDisplay({ me, dashboard, t, locale, offlineSince = null }) {
+export default function StageDisplay({ me, dashboard, t: translate, locale, offlineSince = null }) {
+  const t = (...args) => displayLabel(translate(...args));
   const now = useMinuteClock();
   const config = useMemo(() => normalizeStageConfig(dashboard?.config || me?.config), [dashboard?.config, me?.config]);
   const part = dayPart(now, config.dayParts);
-  const ahead = looksAhead(part);
+  const ahead = stageLooksAhead(part, dashboard, now);
   const members = Array.isArray(dashboard.members) ? dashboard.members : [];
   const timeFormat = dashboard.time_format === '12h' ? '12h' : '24h';
   const eink = config.mode === 'eink';
   const context = { dashboard, members, t, locale, timeFormat };
-  const PartIcon = PART_ICONS[part];
   const weather = dashboard.weather;
-  const dark = config.themeMode === 'auto' ? !eink && ahead : !eink && config.themeMode === 'dark';
+  const dark = config.themeMode === 'auto' ? !eink && (part === 'evening' || part === 'night') : !eink && config.themeMode === 'dark';
   const zones = activeZones(config.arrangement);
 
   return (
@@ -282,17 +302,13 @@ export default function StageDisplay({ me, dashboard, t, locale, offlineSince = 
       <header className="stage-head">
         <div className="stage-clock-block">
           <div className="stage-clock" data-testid="display-time">{formatClock(now, locale, timeFormat)}</div>
-          <div className="stage-date">{new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</div>
         </div>
         <div className="stage-greeting">
+          <div className="stage-date">{new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</div>
           <strong data-testid="display-family-name">
             {t(`display.stage.greeting_${part}`)}
             {dashboard.family_name ? `, ${dashboard.family_name}` : ''}
           </strong>
-          <span className="stage-mode">
-            <PartIcon size={16} aria-hidden="true" />
-            {t(`display.stage.mode_${part}`)}
-          </span>
         </div>
         {offlineSince && (
           <span className="stage-offline" role="status">
@@ -320,6 +336,8 @@ export default function StageDisplay({ me, dashboard, t, locale, offlineSince = 
           </div>
         )}
       </header>
+      <DayContext events={ahead ? dashboard.tomorrow_events : dashboard.today_events}
+        day={ahead ? addDays(now, 1) : now} ahead={ahead} members={members} locale={locale} t={t} />
       <div className={`stage-grid stage-grid--${config.arrangement}`} data-arrangement={config.arrangement}>
         <Hero {...context} now={now} ahead={ahead} />
         {/* "Large bottom" gives the timeline's room to zone d. */}
