@@ -258,7 +258,6 @@ export default function PhoneSyncTab() {
 
         <div className="sync-health-panel">
           <div className="sync-section-heading">{t(messages, 'phone_sync_health_heading')}</div>
-          <p className="set-data-section-desc">{t(messages, 'phone_sync_health_body')}</p>
           {createdToken && (
             <div className="set-token-banner sync-health-token-banner">
               <div className="set-token-banner-header">

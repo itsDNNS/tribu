@@ -158,6 +158,9 @@ export default function BackupSection() {
             <h2 className="view-title">{t(messages, 'backup_title')}</h2>
           </div>
         </div>
+        <button className="fam-button primary" onClick={handleTrigger} disabled={creating}>
+          {creating ? t(messages, 'backup_creating') : t(messages, 'backup_now')}
+        </button>
       </div>
 
       <div className="settings-section backup-confidence-panel">
@@ -189,7 +192,7 @@ export default function BackupSection() {
               {status.latest_backup ? (
                 <>
                   <strong>{status.latest_backup.filename}</strong>
-                  <small>{parseServerInstant(status.latest_backup.created_at)?.toLocaleString()} · {formatBytes(status.latest_backup.size_bytes)}</small>
+                  <small>{parseServerInstant(status.latest_backup.created_at)?.toLocaleString()} {formatBytes(status.latest_backup.size_bytes)}</small>
                 </>
               ) : (
                 <strong>{t(messages, 'backup_last_none')}</strong>
@@ -239,7 +242,6 @@ export default function BackupSection() {
               value={retention}
               onChange={(e) => setRetention(parseInt(e.target.value) || 1)}
             />
-            <span className="adm-retention-hint">{t(messages, 'backup_retention_hint')}</span>
           </label>
           <div>
             <button className="btn-ghost" onClick={handleSaveConfig} disabled={saving}>
@@ -259,20 +261,15 @@ export default function BackupSection() {
       </div>
 
       <div className="settings-section">
-        <div className="adm-backup-header">
-          <span className="adm-field-title">{t(messages, 'backup_list')}</span>
-          <button className="btn-primary" onClick={handleTrigger} disabled={creating}>
-            {creating ? t(messages, 'backup_creating') : t(messages, 'backup_now')}
-          </button>
-        </div>
+        <div className="adm-field-title">{t(messages, 'backup_list')}</div>
         {backups.length === 0 && <p className="adm-empty">{t(messages, 'backup_no_backups')}</p>}
         {backups.map((b) => (
           <div key={b.filename} className="adm-list-item">
             <div>
               <div className="adm-backup-filename">{b.filename}</div>
               <div className="adm-backup-meta">
-                {parseServerInstant(b.created_at)?.toLocaleString()} &middot; {formatBytes(b.size_bytes)}
-                {b.alembic_revision && ` · rev ${b.alembic_revision}`}
+                {parseServerInstant(b.created_at)?.toLocaleString()} {formatBytes(b.size_bytes)}
+                {b.alembic_revision && ` rev ${b.alembic_revision}`}
               </div>
             </div>
             <div className="adm-btn-row">

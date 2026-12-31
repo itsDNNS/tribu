@@ -93,7 +93,6 @@ export default function StoreLinksTab() {
         />
       )}
       <div className="settings-section">
-        <p className="settings-help">{t(messages, 'store_links_help')}</p>
         <p className="settings-help">{t(messages, 'store_links_privacy')}</p>
         <form className="settings-form" onSubmit={handleSubmit}>
           <div className="form-field">

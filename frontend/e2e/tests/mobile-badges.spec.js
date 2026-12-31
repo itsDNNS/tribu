@@ -47,13 +47,13 @@ for (const width of [320, 390]) {
     await menu.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(avatar).toHaveAttribute('aria-expanded', 'false');
 
-    await page.getByRole('switch', { name: 'Notification badge', exact: true }).click();
+    await page.getByRole('switch', { name: 'Unread notification count', exact: true }).click();
     await expect(bell.locator('.app-header-badge')).toHaveCount(0);
     await expect(bell).toHaveAccessibleDescription('');
     await page.reload();
-    await expect(page.getByRole('switch', { name: 'Notification badge', exact: true })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Unread notification count', exact: true })).not.toBeChecked();
     await expect(bell.locator('.app-header-badge')).toHaveCount(0);
-    await page.getByRole('switch', { name: 'Notification badge', exact: true }).click();
+    await page.getByRole('switch', { name: 'Unread notification count', exact: true }).click();
     await expect(bell).toHaveAccessibleDescription('7 unread');
     await expect(listsTab).toHaveAccessibleDescription(`Shopping: ${shoppingCount}`);
 

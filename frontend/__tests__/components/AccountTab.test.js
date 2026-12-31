@@ -40,7 +40,6 @@ const messages = {
   theme: 'Theme',
   language: 'Language',
   week_start_title: 'Week starts on',
-  week_start_desc: 'Choose which day your calendar week begins.',
   week_start_monday: 'Monday',
   week_start_sunday: 'Sunday',
   child: 'Child',

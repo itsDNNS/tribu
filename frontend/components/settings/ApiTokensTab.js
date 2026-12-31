@@ -120,10 +120,6 @@ export default function ApiTokensTab() {
         />
       )}
       <div className="settings-section">
-        <p className="set-token-section-desc">
-          {t(messages, 'api_tokens_desc')}
-        </p>
-
         {/* Token Created Banner */}
         {createdToken && (
           <div className="set-token-banner">

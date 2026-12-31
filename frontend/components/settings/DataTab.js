@@ -22,8 +22,8 @@ export default function DataTab() {
   const [icsSubUrl, setIcsSubUrl] = useState('');
   const [icsSubName, setIcsSubName] = useState('');
   const [icsSubColor, setIcsSubColor] = useState('');
-  const [icsSubMsg, setIcsSubMsg] = useState('');
-  const [icsSubErrors, setIcsSubErrors] = useState([]);
+  const [icsSubStatus, setIcsSubStatus] = useState(null);
+  const icsSubErrors = icsSubStatus?.errors ?? [];
   const [calendarSubscriptions, setCalendarSubscriptions] = useState([]);
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(false);
@@ -75,7 +75,7 @@ export default function DataTab() {
     if (res.ok) {
       setCalendarSubscriptions(res.data || []);
     } else {
-      setIcsSubMsg(t(messages, 'module.calendar.subscription_loaded_error'));
+      setIcsSubStatus({ ok: false, text: t(messages, 'module.calendar.subscription_loaded_error') });
     }
   }
 
@@ -156,20 +156,18 @@ export default function DataTab() {
   }
 
   async function handlePreviewSubscribeIcs() {
-    setIcsSubMsg('');
-    setIcsSubErrors([]);
+    setIcsSubStatus(null);
     const { ok, data } = await api.apiPreviewSubscribeCalendarIcs(Number(familyId), icsSubUrl, icsSubName);
     if (!ok) {
       const detail = data?.detail ? `: ${data.detail}` : '';
-      return setIcsSubMsg(`${t(messages, 'module.calendar.preview_error')}${detail}`);
+      return setIcsSubStatus({ ok: false, text: `${t(messages, 'module.calendar.preview_error')}${detail}` });
     }
-    setIcsSubMsg(formatPreviewMessage(data));
-    if (data.errors?.length) setIcsSubErrors(data.errors);
+    setIcsSubStatus({ ok: true, text: formatPreviewMessage(data), errors: data?.errors });
   }
 
   function setSubscriptionError(data) {
     const detail = data?.detail ? `: ${data.detail}` : '';
-    setIcsSubMsg(`${t(messages, 'module.calendar.subscription_error')}${detail}`);
+    setIcsSubStatus({ ok: false, text: `${t(messages, 'module.calendar.subscription_error')}${detail}` });
   }
 
   function applySubscriptionSyncResult(ok, data) {
@@ -177,9 +175,8 @@ export default function DataTab() {
       setSubscriptionError(data);
       return false;
     }
-    setIcsSubMsg(formatCalendarImportResult(data.last_created, data.last_updated, data.last_skipped));
     const latestErrors = data.sync_history?.[0]?.error_summary ? [{ index: 0, summary: data.name, error: data.sync_history[0].error_summary }] : [];
-    if (latestErrors.length) setIcsSubErrors(latestErrors);
+    setIcsSubStatus({ ok: true, text: formatCalendarImportResult(data.last_created, data.last_updated, data.last_skipped), errors: latestErrors });
     return true;
   }
 
@@ -194,8 +191,7 @@ export default function DataTab() {
   async function withSubscriptionBusy(fn) {
     if (subscriptionBusy) return;
     setSubscriptionBusy(true);
-    setIcsSubMsg('');
-    setIcsSubErrors([]);
+    setIcsSubStatus(null);
     try {
       await fn();
     } catch {
@@ -257,7 +253,7 @@ export default function DataTab() {
     await withSubscriptionBusy(async () => {
       const { ok, data } = await api.apiDeleteCalendarSubscription(subscriptionId);
       if (!ok) return setSubscriptionError(data);
-      setIcsSubMsg(t(messages, 'module.calendar.subscription_deleted'));
+      setIcsSubStatus({ ok: true, text: t(messages, 'module.calendar.subscription_deleted') });
       await reloadCalendarData();
     });
   }
@@ -309,10 +305,6 @@ export default function DataTab() {
     <div className="settings-grid">
       {/* Data Management */}
       <div className="settings-section">
-        <p className="set-data-section-desc">
-          {t(messages, 'data_management_desc')}
-        </p>
-
         {/* Calendar (ICS) */}
         <div className="set-data-block">
           <div className="set-data-sub-heading">
@@ -359,9 +351,9 @@ export default function DataTab() {
                 </button>
               </div>
             </form>
-            {icsSubMsg && (
-              <p className="set-data-msg" style={{ color: icsSubErrors.length === 0 && !icsSubMsg.includes(t(messages, 'module.calendar.subscription_error')) ? 'var(--success)' : 'var(--danger)' }}>
-                {icsSubMsg}
+            {icsSubStatus && (
+              <p className="set-data-msg" role={icsSubStatus.ok ? 'status' : 'alert'} style={{ color: icsSubStatus.ok && icsSubErrors.length === 0 ? 'var(--success)' : 'var(--danger)' }}>
+                {icsSubStatus.text}
               </p>
             )}
             {renderCalendarWarnings(icsSubErrors, 'module.calendar.subscription_warnings')}
@@ -447,7 +439,7 @@ export default function DataTab() {
           {showCalImport && (
             <div className="settings-subsection">
               {calStatus && (
-                <p className="set-data-msg" style={{ color: calStatus.ok && calErrors.length === 0 ? 'var(--success)' : 'var(--danger)' }}>
+                <p className="set-data-msg" role={calStatus.ok ? 'status' : 'alert'} style={{ color: calStatus.ok && calErrors.length === 0 ? 'var(--success)' : 'var(--danger)' }}>
                   {calStatus.text}
                 </p>
               )}
@@ -612,9 +604,6 @@ export default function DataTab() {
           </div>
         ) : (
           <div>
-            <p className="set-data-muted-info">
-              {t(messages, 'sub_token_missing')}
-            </p>
             <button className="btn-sm" onClick={handleCreateSubToken} disabled={subCreating}>
               <Plus size={14} /> {subCreating ? t(messages, 'sub_creating') : t(messages, 'sub_create_token')}
             </button>

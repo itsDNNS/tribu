@@ -73,7 +73,7 @@ describe('AdminView', () => {
     expect(within(nav).getByRole('button', { name: en.backup_title })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: en.audit_log_title })).toBeInTheDocument();
 
-    expect(screen.getByText(en.admin_layout_time_title)).toBeInTheDocument();
+    expect(screen.getByText(en.time_format)).toBeInTheDocument();
     expect(screen.queryByText(en.admin_layout_invitations_list)).not.toBeInTheDocument();
     expect(screen.queryByLabelText('SSO panel')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Backups panel')).not.toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('AdminView', () => {
     expect(within(nav).getByRole('button', { name: en.admin_tab_sign_in })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('SSO panel')).toBeInTheDocument();
     expect(primaryButtons()).toHaveLength(0);
-    expect(screen.queryByText(en.admin_layout_time_title)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.time_format)).not.toBeInTheDocument();
 
     const activeInvites = [
       { id: 1, role_preset: 'member', is_adult_preset: true, revoked: false, use_count: 0, max_uses: null, expires_at: '2099-01-01T00:00:00Z' },

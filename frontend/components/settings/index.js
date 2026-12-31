@@ -81,20 +81,19 @@ export default function SettingsView() {
   const level = key => t(messages, `settings.${key}`);
   const familyName = families.find(family => String(family.family_id) === String(familyId))?.family_name;
   const openButton = (label, onClick) => (
-    <button className="ms-button" aria-label={label} onClick={onClick}>{copy('open')}<ChevronRight size={13}/></button>
+    <button className="ms-button" aria-label={label} onClick={onClick}><ChevronRight size={16} aria-hidden="true"/></button>
   );
   const tabRow = key => {
     const tab = visibleTabs.find(item => item.key === key);
     if (!tab) return null;
     const label = t(messages, tab.labelKey);
-    const description = key === 'areas' ? level('areas_desc') : copy(`${key}_desc`);
-    return <SettingRow key={key} title={label} description={description}>
+    return <SettingRow key={key} title={label}>
       {openButton(label, () => setActiveTab(key, { push: true }))}
     </SettingRow>;
   };
   const adminRow = ([key, labelKey]) => {
     const label = t(messages, labelKey);
-    return <SettingRow key={key} title={label} description={level(`admin_${key}_desc`)}>
+    return <SettingRow key={key} title={label}>
       {openButton(label, () => {
         sessionStorage.setItem('tribu_admin_tab', key);
         setActiveView('admin');
@@ -110,8 +109,8 @@ export default function SettingsView() {
   const appearances = ['system', ...themes.map(item => item.key)];
 
   const device = <section className="ms-card" aria-labelledby="ms-device" key="device">
-    <h2 id="ms-device">{level('device_title')}</h2><p>{level('device_intro')}</p>
-    <SettingRow title={level('appearance')} description={level('appearance_desc')}>
+    <h2 id="ms-device">{level('device_title')}</h2>
+    <SettingRow title={level('appearance')}>
       <select aria-label={level('appearance')} value={appearances.includes(theme) ? theme : 'light'} onChange={event => setTheme(event.target.value)}>
         {appearances.map(key => <option key={key} value={key}>{themeName(key)}</option>)}
       </select>
@@ -121,15 +120,15 @@ export default function SettingsView() {
         {availableLanguages.map(item => <option key={item.key} value={item.key}>{item.nativeName}</option>)}
       </select>
     </SettingRow>
-    <SettingRow title={t(messages, 'week_start_title')} description={t(messages, 'week_start_desc')}>
+    <SettingRow title={t(messages, 'week_start_title')}>
       <select aria-label={t(messages, 'week_start_title')} value={weekStart} onChange={event => setWeekStart(event.target.value)}>
         {['monday', 'sunday'].map(day => <option key={day} value={day}>{t(messages, `week_start_${day}`)}</option>)}
       </select>
     </SettingRow>
-    <SettingRow title={copy('compact')} description={level('compact_desc')}>
+    <SettingRow title={copy('compact')}>
       <button className="ms-switch" role="switch" aria-label={copy('compact')} aria-checked={compactDashboard} onClick={() => setCompactDashboard(!compactDashboard)}><span/></button>
     </SettingRow>
-    <SettingRow title={copy('badge')} description={copy('badge_desc')}>
+    <SettingRow title={copy('badge')}>
       <button className="ms-switch" role="switch" aria-label={copy('badge')} aria-checked={showNotificationBadge} onClick={() => setShowNotificationBadge(!showNotificationBadge)}><span/></button>
     </SettingRow>
   </section>;

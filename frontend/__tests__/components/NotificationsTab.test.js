@@ -129,11 +129,11 @@ describe('NotificationsTab push diagnostics', () => {
     expect(eveningToggle).not.toBeChecked();
     expect(allDayToggle).toBeChecked();
 
-    const assignmentToggle = screen.getByLabelText(/Event assignments/i);
+    const assignmentToggle = screen.getByLabelText(/Events assigned to you/i);
     expect(screen.getByLabelText(/Calendar reminders/i)).toBeChecked();
     expect(assignmentToggle).not.toBeChecked();
 
-    fireEvent.click(screen.getByText(/Events where someone assigns or mentions you/i));
+    fireEvent.click(screen.getByText(/Events assigned to you/i));
     expect(assignmentToggle).toBeChecked();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

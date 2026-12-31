@@ -56,20 +56,6 @@
   background: var(--fam-tint);
   color: var(--fam-purple);
 }
-.fam-title .fam-badge {
-  width: 54px;
-  height: 54px;
-  border: 1px solid var(--fam-line);
-  border-radius: 18px;
-}
-.fam-badge.blue {
-  color: #528bd2;
-  background: color-mix(in srgb, #528bd2 10%, var(--surface-paper));
-}
-.fam-badge.green {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 12%, var(--surface-paper));
-}
 .fam-header-actions {
   display: flex;
   align-items: center;
@@ -328,24 +314,6 @@
   background: var(--surface-raised);
   border: 1px solid var(--fam-line);
 }
-.fam-member-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 13px 22px;
-  border-top: 1px solid var(--fam-line);
-  background: var(--surface-raised);
-}
-.fam-member-footer > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.fam-member-footer > span svg,
 .fam-latest > svg {
   color: var(--success);
   flex: none;
@@ -571,6 +539,14 @@
   gap: 15px;
   border-color: var(--fam-line);
 }
+.mockup-admin-page :is(.admin-subpage-invites, .admin-subpage-backups) .adm-list-item {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.mockup-admin-page :is(.admin-subpage-invites, .admin-subpage-backups) .adm-list-item + .adm-list-item {
+  border-top: 1px solid var(--fam-line);
+}
 .mockup-admin-page .adm-list-item-meta {
   line-height: 1.8;
 }
@@ -584,13 +560,7 @@
   align-items: start;
 }
 .fam-invite-aside {
-  display: grid;
-  gap: 18px;
   overflow-wrap: anywhere;
-}
-.fam-invite-aside h3 {
-  font-size: 16px;
-  color: var(--text-primary);
 }
 .fam-invite-aside p {
   color: var(--text-muted);
@@ -721,9 +691,6 @@
   .fam-invite-layout {
     grid-template-columns: 1fr;
   }
-  .fam-invite-aside {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @container (max-width:730px) {
   .fam-member-groups {
@@ -764,11 +731,6 @@
   }
   .fam-title p {
     font-size: 11px;
-  }
-  .fam-title .fam-badge {
-    width: 45px;
-    height: 45px;
-    border-radius: 15px;
   }
   .fam-header-actions {
     width: 100%;
@@ -821,15 +783,6 @@
   .fam-member-actions .fam-button {
     min-width: 44px;
     min-height: 44px;
-  }
-  .fam-member-footer {
-    padding: 13px 16px;
-  }
-  .fam-member-footer > span {
-    font-size: 10px;
-  }
-  .fam-invite-aside {
-    grid-template-columns: 1fr;
   }
   .fam-invite-heading {
     flex-wrap: wrap;
@@ -953,9 +906,11 @@
   padding: 0;
   margin: 0;
 }
+.admin-subpage-invites .adm-list-item { flex-wrap: wrap; }
 .fam-invite-record {
-  flex: 1;
+  flex: 1 1 9rem;
 }
+.fam-invite-record .adm-list-item-header { flex-wrap: wrap; }
 .fam-base-field {
   display: grid;
   gap: 8px;

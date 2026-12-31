@@ -172,10 +172,7 @@ export default function SetupWizard() {
           {/* Step 0: Welcome */}
           {currentStep === 'welcome' && (
             <div style={{ textAlign: 'center' }}>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>{t(messages, 'setup_welcome_title')}</h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
-                {t(messages, 'setup_welcome_desc')}
-              </p>
+              <h2 style={{ margin: '0 0 20px', fontSize: '1.3rem' }}>{t(messages, 'module.dashboard.setup_checklist_title')}</h2>
               <div style={{ display: 'grid', gap: 12 }}>
                 <button className="btn-primary" onClick={() => choosePath('fresh')}>
                   {t(messages, 'setup_welcome_fresh')}
@@ -369,10 +366,7 @@ export default function SetupWizard() {
           {currentStep === 'done' && (
             <div style={{ textAlign: 'center' }}>
               <CheckCircle size={48} style={{ color: 'var(--success)', marginBottom: 12 }} />
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>{t(messages, 'setup_done_title')}</h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
-                {t(messages, 'setup_done_desc')}
-              </p>
+              <h2 style={{ margin: '0 0 20px', fontSize: '1.3rem' }}>{t(messages, 'setup_done_title')}</h2>
               <button className="btn-primary" style={{ width: '100%' }} onClick={finish} disabled={submitting}>
                 {t(messages, 'setup_done_go')}
               </button>

@@ -19,7 +19,7 @@ jest.mock('../../contexts/AppContext', () => ({
   }),
 }));
 
-jest.mock('../../lib/i18n', () => ({ t: (_m, k) => k }));
+jest.mock('../../lib/i18n', () => ({ t: (_m, k) => k === 'invite_page_title' ? 'Join {family}' : k }));
 jest.mock('../../lib/helpers', () => ({ errorText: (_d, f) => f }));
 
 jest.mock('../../lib/api', () => ({
@@ -52,7 +52,7 @@ describe('InvitePage OIDC integration', () => {
     });
     render(<InvitePage />);
     expect(screen.getByRole('status')).toHaveTextContent('invite_page_checking');
-    await screen.findByText('Mueller Family');
+    await screen.findByRole('heading', { name: 'Join Mueller Family' });
     const btn = screen.queryByTestId('sso-invite-button');
     if (ready) {
       expect(btn).toHaveAttribute('href', '/auth/oidc/login?invite=inv%2F123%20with%20space');

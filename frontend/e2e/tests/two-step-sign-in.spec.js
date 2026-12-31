@@ -34,7 +34,7 @@ test.describe('Two-step sign-in', () => {
 
     await navigateTo(page, 'Settings');
     // isVisible does not wait, so wait until either the Account entry or the section itself is there.
-    const accountItem = page.getByRole('button', { name: 'Account', exact: true });
+    const accountItem = page.getByRole('button', { name: 'Profile & security', exact: true });
     const section = page.getByTestId('two-step-section');
     await expect(accountItem.or(section).first()).toBeVisible({ timeout: 10000 });
     if (await accountItem.isVisible()) await accountItem.click();

@@ -25,8 +25,8 @@ export default function MemberEditor({
   const own = memberId === me?.user_id;
   const protectedRole = own || member?.role === "owner";
   const copy = (key) => adminText(messages, key);
-  const [name, setName] = useState(member?.display_name || "");
-  const [email, setEmail] = useState(member?.email || "");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [adult, setAdult] = useState(member?.is_adult ?? false);
   const [role, setRole] = useState(member?.role || "member");
   const [birthday, setBirthday] = useState(member?.date_of_birth || "");
@@ -208,30 +208,32 @@ export default function MemberEditor({
             </div>
           )}
           <div className="fam-form-grid">
-            <label>
-              {t(messages, "member_name")}
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                readOnly={!creating}
-                maxLength={120}
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              {t(messages, "email_or_username")}
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                readOnly={!creating}
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-            </label>
+            {creating && (
+              <>
+                <label>
+                  {t(messages, "member_name")}
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    maxLength={120}
+                    autoComplete="off"
+                  />
+                </label>
+                <label>
+                  {t(messages, "email_or_username")}
+                  <input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                  />
+                </label>
+              </>
+            )}
             <label>
               {copy("profile_type")}
               <select

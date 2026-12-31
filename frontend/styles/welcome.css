@@ -75,7 +75,7 @@
 .welcome-dot--plum { background: var(--member-1); }
 .welcome-dot--sky { background: var(--accent-sky); }
 .welcome-check { width: 16px; height: 16px; border: 2px solid var(--text-muted); border-radius: 5px; }
-.welcome-preview-title { font-size: 0.95rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome-preview-title { font-size: 0.95rem; color: var(--text-primary); overflow-wrap: anywhere; }
 .welcome-preview-who { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 0.7rem; font-weight: 750; }
 .welcome-preview-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .welcome-preview-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--surface-paper); box-shadow: var(--shadow-sm); font-size: 0.88rem; line-height: 1.35; color: var(--text-primary); }

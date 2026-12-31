@@ -256,6 +256,10 @@ describe('DataTab imports', () => {
     expect(api.apiCreateCalendarSubscription).not.toHaveBeenCalled();
     expect(await screen.findByText('Preview: would create 3, update 0, skip 1. No calendar changes yet.')).toBeInTheDocument();
     expect(await screen.findByText(/Dup/)).toBeInTheDocument();
+    api.apiPreviewSubscribeCalendarIcs.mockResolvedValue({ ok: false, data: { detail: 'Invalid feed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview feed' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Preview failed: Invalid feed');
+    expect(api.apiCreateCalendarSubscription).not.toHaveBeenCalled();
   });
 
   test('states the 500-contact CSV limit, keeps input on overflow, and localizes birthday row warnings', async () => {

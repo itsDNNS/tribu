@@ -356,26 +356,12 @@ function AdminPage(props) {
                     </section>
                   ))}
                 </div>
-                <footer className="fam-member-footer">
-                  <button
-                    className="fam-link"
-                    disabled={demoMode}
-                    onClick={() => setEditor(null)}
-                  >
-                    <Plus size={14} />
-                    {t(messages, "add_member")}
-                  </button>
-                  <span>
-                    <ShieldCheck size={14} />
-                    {copy("protected")}
-                  </span>
-                </footer>
               </section>
               <div className="fam-support-grid">
                 <section className="fam-panel fam-support-card fam-time-card">
                   <h3>
                     <Clock size={16} />
-                    {copy("time_title")}
+                    {t(messages, "time_format")}
                   </h3>
                   <div className="fam-time-example">
                     {timeFormat === "12h" ? "2:30 PM" : "14:30"}{" "}
@@ -394,14 +380,12 @@ function AdminPage(props) {
                       </button>
                     ))}
                   </div>
-                  <p>{copy("time_hint")}</p>
                 </section>
                 <section className="fam-panel fam-support-card fam-access-card">
                   <h3>
                     <ShieldCheck size={16} />
                     {copy("roles_title")}
                   </h3>
-                  <p>{copy("roles_hint")}</p>
                   <button className="fam-link" onClick={() => setHelp(true)}>
                     <ArrowRight size={15} />
                     {copy("roles_link")}

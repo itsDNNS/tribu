@@ -9,7 +9,7 @@ async function openAccountSettings(page) {
     return birthdateInput;
   }
 
-  const accountItem = page.getByRole('button', { name: 'Account', exact: true });
+  const accountItem = page.getByRole('button', { name: 'Profile & security', exact: true });
   if (await accountItem.waitFor({ state: 'visible', timeout: 10000 }).then(() => true).catch(() => false)) {
     await accountItem.click();
   }
@@ -44,7 +44,7 @@ test.describe('Settings', () => {
     await navigateTo(page, 'Settings');
 
     // Open the account detail from the settings overview.
-    const accountItem = page.getByRole('button', { name: 'Account', exact: true });
+    const accountItem = page.getByRole('button', { name: 'Profile & security', exact: true });
     if (await accountItem.isVisible({ timeout: 2000 }).catch(() => false)) {
       await accountItem.click();
     }
@@ -163,7 +163,7 @@ test.describe('Settings', () => {
 
   test('hides an area for the family and brings it back', async ({ authedPage: page, apiCtx }) => {
     await navigateTo(page, 'Settings');
-    await page.getByRole('region', { name: 'Family' }).getByRole('button', { name: 'Areas', exact: true }).click();
+    await page.getByRole('region', { name: 'Family' }).getByRole('button', { name: 'Visible areas', exact: true }).click();
     const recipes = page.getByRole('switch', { name: 'Recipes' });
     await expect(recipes).toHaveAttribute('aria-checked', 'true');
     await recipes.click();
@@ -185,7 +185,7 @@ test.describe('Settings', () => {
     await navigateTo(page, 'Settings');
     const again = page.getByRole('switch', { name: 'Recipes' });
     if (!(await again.isVisible().catch(() => false))) {
-      await page.getByRole('region', { name: 'Family' }).getByRole('button', { name: 'Areas', exact: true }).click();
+      await page.getByRole('region', { name: 'Family' }).getByRole('button', { name: 'Visible areas', exact: true }).click();
     }
     await again.click();
     await expect.poll(async () => (await (await apiCtx.get('/api/families/me')).json())[0].hidden_areas).toEqual([]);
@@ -205,7 +205,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('heading', { name: 'Family' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
     await expect(page.getByLabel(/Calendar reminders/i)).toBeVisible();
-    await expect(page.getByLabel(/Event assignments/i)).toBeVisible();
+    await expect(page.getByLabel(/Events assigned to you/i)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enable push notifications' })).toBeDisabled();
   });
 
