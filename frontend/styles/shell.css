@@ -37,15 +37,17 @@
   flex: none;
   display: inline-block;
   margin-left: 9px;
-  padding: 0 7px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
+  margin-right: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.75rem;
   line-height: 1.35;
   font-weight: 400;
   letter-spacing: 0;
   vertical-align: middle;
+}
+.app-header-title small .app-header-demo {
+  border-inline-start: 1px solid var(--color-line);
+  padding-inline-start: var(--space-2);
 }
 .account-sheet .account-sheet-demo {
   margin: 0 0 var(--space-3);
@@ -56,7 +58,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  width: min(100%, 360px);
+  width: min(100%, 400px);
   min-width: 0;
   min-height: 44px;
   margin-right: auto;
@@ -171,7 +173,7 @@
 /* The pages of the open area, on phones. */
 .app-subnav {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-4);
   margin: 0 calc(-1 * var(--page-x, 16px)) var(--space-4);
   padding: 0 var(--page-x, 16px) 2px;
   overflow-x: auto;
@@ -192,20 +194,19 @@
 }
 .app-subnav-chip {
   flex: none;
-  border-radius: var(--radius-pill);
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--color-text-secondary);
   font-weight: 550;
 }
 .app-subnav-chip.active {
-  border-color: var(--color-accent-fill);
-  background: var(--color-accent-soft);
+  border-color: var(--color-text);
   color: var(--color-text);
+  font-weight: 650;
 }
-.app-subnav-count {
-  color: var(--color-text-muted);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
+.app-subnav-chip:focus-visible { outline-offset: -2px; }
 
 /* The account menu opens below the avatar on wide screens. */
 .account-sheet .account-sheet-person { margin-bottom: var(--space-3); }
@@ -228,24 +229,115 @@
 
 /* The global "+" on wide screens; phones have it in the tab bar. */
 .app-header-new {
+  flex: none;
+  border-color: transparent;
   border-radius: var(--radius-control);
-  color: var(--color-text);
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-accent);
   font-weight: 650;
   cursor: pointer;
+}
+.app-header-new:hover {
+  background: var(--color-accent-fill-end);
+}
+.main-content:has(.list-header-action, .tasks-new-btn, .shop-list-extra .shop-mode-button, .shop-listbar > .primary, .recipe-empty-cta, .school-empty-cta, .fam-header-actions .primary) .app-header-new {
+  color: var(--color-text-secondary);
+  background: none;
+  border-color: transparent;
+}
+.main-content:has(.list-header-action, .tasks-new-btn, .shop-list-extra .shop-mode-button, .shop-listbar > .primary, .recipe-empty-cta, .school-empty-cta, .fam-header-actions .primary) .app-header-new:hover { background: var(--color-surface-hover); }
+.app-shell :is(.app-header, .today-page, .tasks-v2, .person-filter) button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.app-shell button:is(.today-row-main, .task-row-main):focus-visible {
+  /* Their ::after already outlines the complete row. */
+  outline: none;
+}
+.app-shell :is(.person-filter-chip, .today-week-day):focus-visible {
+  outline-offset: -3px;
+}
+.app-header-search-short { display: none; }
+@media (min-width: 769px) and (max-width: 900px) {
+  .app-header-search-full { display: none; }
+  .app-header-search-short { display: inline; }
+}
+@media (max-width: 379px) {
+  .app-header { gap: var(--space-1); }
+  .app-header-title small > :first-child { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 768px) {
   .app-header-new { display: none; }
 }
-@media (min-width: 769px) {
-  .ui-bottom-sheet.ui-new-sheet {
-    margin: auto;
-    border-radius: var(--radius-sheet);
-  }
-}
 
 @media screen and (min-width: 769px) {
-  .view-enter > :is(.today-page, .weekly-plan-page, .tasks-page, .activity-page, .templates-view,
-    .meal-plans-page, .recipes-page, .family-hub, .rewards-page, .gifts-page, .contacts-page, .notifications-page) {
+  .main-content:has(.today-page) { --page-width: 1320px; }
+  .main-content:has(.tasks-v2) { --page-width: 960px; }
+  .main-content:has(.rewards-page, .gifts-page) { --page-width: 1040px; }
+  .main-content:has(.weekly-plan-page) { --page-width: 1080px; }
+  .main-content:has(.activity-page) { --page-width: 980px; }
+  .main-content:has(.school-timetables-view) { --page-width: 1180px; }
+  .main-content:has(.family-hub, .templates-view, .recipes-page, .contacts-page) { --page-width: 1120px; }
+  .main-content:has(.kids-today) { --page-width: 640px; }
+  .app-header, .view-enter { max-width: var(--page-width, none); margin-inline: auto; }
+  .view-enter > :is(.tasks-page:not(.tasks-v2), .activity-page, .templates-view,
+    .meal-plans-page, .recipes-page, .gifts-page, .contacts-page, .notifications-page) {
     margin-inline-start: 0;
   }
 }
+
+/* Give the action for the current page precedence over global capture. */
+.app-shell:has(.shop-mobile-dock, .list-header-action, .duties-page .tasks-new-btn, .shop-listbar > .primary, .recipe-empty-cta, .school-empty-cta, .fam-header-actions .primary) .ui-nav-plus {
+  background: none;
+  color: var(--color-text);
+  box-shadow: none;
+}
+.app-shell .ui-nav-icon > .ui-count-badge { display: none; }
+.app-shell :is(.view-enter, .app-subnav) :is(button, summary, a):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+@media screen and (max-width: 768px) {
+  /* The selected subpage already names these screens. */
+  .main-content:has(.app-subnav) :is(.meal-plans-page, .weekly-plan-page, .gifts-page, .rewards-page, .contacts-page, .templates-view, .recipes-page, .school-timetables-view) .list-header > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .main-content:has(.app-subnav) :is(.meal-plans-page, .templates-view, .recipes-page, .school-timetables-view) .list-header:has(> h1:only-child) { margin: 0; min-height: 0; }
+  .main-content:has(.app-subnav) :is(.gifts-page, .rewards-page, .contacts-page, .templates-view, .recipes-page) .list-header { justify-content: flex-end; }
+}
+
+/* Tabs with a single selected page; multiple-selection filters use checks. */
+.app-shell :is(.contacts-filter, .rewards-tabs, .fam-tabs) {
+  padding: 0;
+  gap: var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-shell :is(.contacts-filter-chip, .rewards-tab, .fam-tab) {
+  min-height: 44px;
+  padding-inline: 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  box-shadow: none;
+  font-size: var(--type-body-small-size);
+  font-weight: 500;
+}
+.app-shell :is(.contacts-filter-chip, .rewards-tab, .fam-tab).active {
+  border-color: currentColor;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-weight: 650;
+}
+.app-shell :is(.contacts-filter-chip, .rewards-tab, .fam-tab):hover { color: var(--color-text); }

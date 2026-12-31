@@ -1,7 +1,6 @@
 import { useShoppingText } from "./useShoppingText";
 import { useLayoutEffect, useRef } from 'react';
-import { ShoppingCart, X } from 'lucide-react';
-import ModalDialog, { requestClose } from '../ModalDialog';
+import ModalDialog, { DialogHeader } from '../ModalDialog';
 export default function ShoppingDialog({
   title,
   children,
@@ -18,6 +17,11 @@ export default function ShoppingDialog({
     if (busy) focusRef.current = document.activeElement;
     else focusRef.current?.focus({ preventScroll: true });
   }, [busy]);
-  return <ModalDialog className={`shop-dialog ${wide ? 'wide' : ''}`} onClose={onClose} aria-label={title} busy={busy} {...props}>
- <header className="shop-modal-header"><span className="badge-icon"><ShoppingCart size={21} /></span><div><h2>{title}</h2></div><button className="icon-button bare" aria-label={tr("module.shopping.visual.schlie_en")} disabled={busy} onClick={requestClose}><X size={17} /></button></header><div className="shop-modal-body" inert={busy}>{children}</div>{actions && <footer className="shop-modal-actions">{actions}</footer>}</ModalDialog>;
+  return (
+    <ModalDialog className={`shop-dialog ${wide ? 'wide' : ''}`} onClose={onClose} aria-label={title} busy={busy} {...props}>
+      <DialogHeader title={title} closeLabel={tr("module.shopping.visual.schlie_en")} busy={busy} />
+      <div className="shop-modal-body" inert={busy}>{children}</div>
+      {actions && <footer className="shop-modal-actions">{actions}</footer>}
+    </ModalDialog>
+  );
 }

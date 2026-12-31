@@ -697,7 +697,6 @@ export default function WeeklyPlanView({
         {memberChips}
         <div className="week-glance-kinds" role="group" aria-label={t(messages, 'module.weekly_plan.filter_sections')}>
           {SECTION_CONFIG.map((section) => {
-            const Icon = section.icon;
             return (
               <button
                 type="button"
@@ -706,9 +705,8 @@ export default function WeeklyPlanView({
                 onClick={() => toggleSection(section.key)}
                 aria-pressed={visibleSections.has(section.key)}
               >
-                <Icon size={15} aria-hidden="true" />
                 {t(messages, section.labelKey)}
-                <strong>{sections[section.key]?.length || 0}</strong>
+                <span className="sr-only">{sections[section.key]?.length || 0}</span>
               </button>
             );
           })}

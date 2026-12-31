@@ -29,7 +29,9 @@ export function Stars({ currency, name, amount, sign = '' }) {
 }
 
 /** A soft progress bar; `color` tints the fill. */
-export function Progress({ value, color, label, max, now }) {
+export function Progress({ color, label, max, now }) {
+  const amount = Math.max(0, Math.min(now, max));
+  const percent = max > 0 ? (amount / max) * 100 : 0;
   return (
     <span
       className="rewards-bar"
@@ -37,10 +39,10 @@ export function Progress({ value, color, label, max, now }) {
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={max}
-      aria-valuenow={now}
+      aria-valuenow={amount}
       style={color ? { '--bar-color': color } : undefined}
     >
-      <span className="rewards-bar-fill" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
+      <span className="rewards-bar-fill" style={{ width: `${percent}%` }} />
     </span>
   );
 }

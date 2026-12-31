@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { daysInMonth, hasBirthday, monthName } from './contactUtils';
-import ModalDialog, { requestClose } from '../ModalDialog';
+import ModalDialog, { DialogHeader, requestClose } from '../ModalDialog';
 import { inBody } from '../inBody';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -53,12 +53,12 @@ export default function ContactFormModal({ editing, draft, setDraft, onSubmit, s
 
   return inBody(
     <ModalDialog className="ui-modal contact-modal-panel" aria-labelledby="contact-form-title" onClose={onClose} busy={saving} initialFocusRef={firstInputRef}>
-      <div className="modal-header">
-        <h2 id="contact-form-title" className="modal-title">{t(messages, editing ? 'module.contacts.edit' : 'module.contacts.add')}</h2>
-        <button type="button" onClick={requestClose} disabled={saving} className="btn-ghost modal-close" aria-label={t(messages, 'close')}>
-          <X size={18} />
-        </button>
-      </div>
+      <DialogHeader
+        titleId="contact-form-title"
+        title={t(messages, editing ? 'module.contacts.edit' : 'module.contacts.add')}
+        closeLabel={t(messages, 'close')}
+        busy={saving}
+      />
       <form data-unsaved={changed || undefined} onSubmit={onSubmit} className="modal-form ui-sheet-form">
         <div className="ui-sheet-body">
           <div className="form-field">

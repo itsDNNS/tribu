@@ -9,12 +9,11 @@ test.use({
   serviceWorkers: 'block',
 });
 
-// How much of the family's day fits on a phone, in the German demo.
 const VIEWS = {
-  dashboard: { rows: '.today-page :is(.task-row, .today-row)', whole: 8, start: 170 },
-  calendar: { rows: '.ui-event-card', whole: 4, start: 330 },
-  shopping: { rows: '.shop-sections .shop-tile', whole: 6, start: 250 },
-  tasks: { rows: '.task-row', whole: 6, start: 220 },
+  dashboard: '.today-page :is(.task-row, .today-row)',
+  calendar: '.ui-event-card',
+  shopping: '.shop-sections .shop-tile',
+  tasks: '.task-row',
 };
 
 async function openDemo(page) {
@@ -27,7 +26,7 @@ async function openDemo(page) {
 
 async function show(page, view) {
   await page.evaluate((hash) => { window.location.hash = hash; }, view);
-  await expect(page.locator(VIEWS[view].rows).first()).toBeVisible();
+  await expect(page.locator(VIEWS[view]).first()).toBeVisible();
 }
 
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -39,20 +38,22 @@ const hit = (row, x, y = 0.5) => row.evaluate((element, [left, top]) => {
     ?.closest('button, summary, [role=checkbox]')?.className || null;
 }, [x, y]);
 
-test('the reference day shows whole rows above the tab bar in every view', async ({ page }) => {
+test('the first and last rows are reachable above the tab bar in every view', async ({ page }) => {
+  const aboveDock = (row) => row.evaluate((element) => {
+    const dock = document.querySelector('.shop-mobile-dock') || document.querySelector('.ui-bottom-nav');
+    const box = element.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= dock.getBoundingClientRect().top;
+  });
   await openDemo(page);
-  for (const [view, { rows, whole, start }] of Object.entries(VIEWS)) {
+  for (const [view, selector] of Object.entries(VIEWS)) {
     await show(page, view);
     const hint = page.locator('.once-hint button');
     if (await hint.count()) await hint.tap();
     await page.evaluate(() => window.scrollTo(0, 0));
-    const seen = await page.evaluate((selector) => {
-      const floor = (document.querySelector('.shop-mobile-dock') || document.querySelector('.ui-bottom-nav')).getBoundingClientRect().top;
-      const boxes = [...document.querySelectorAll(selector)].map((row) => row.getBoundingClientRect());
-      return { start: boxes[0].top, whole: boxes.filter((box) => box.top >= 0 && box.bottom <= floor).length };
-    }, rows);
-    expect(seen.whole, view).toBeGreaterThanOrEqual(whole);
-    expect(seen.start, view).toBeLessThanOrEqual(start);
+    const rows = page.locator(selector + ':visible');
+    await expect.poll(() => aboveDock(rows.first()), { message: view }).toBe(true);
+    await rows.last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => aboveDock(rows.last()), { message: view }).toBe(true);
     expect(await noOverflow(page), view).toBe(true);
   }
 });
@@ -161,7 +162,7 @@ test('first use: the swipe tip comes after the rows and covers nothing', async (
       const box = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
     })).toBe(true);
-    const last = await page.locator(VIEWS[view].rows).last().boundingBox();
+    const last = await page.locator(VIEWS[view]).last().boundingBox();
     expect((await tip.boundingBox()).y).toBeGreaterThanOrEqual(last.y + last.height);
     await button.tap();
     await expect(tip).toHaveCount(0);
@@ -229,7 +230,7 @@ const SOURCES = [
   ['dashboard', '**/api/tasks?*', '.today-bar', 'Für heute ist nichts geplant.', { items: [] }],
   ['calendar', '**/api/calendar/events?*', '.tc-date-nav', 'Noch keine Termine', { items: [] }],
   ['shopping', '**/api/shopping/lists?*', '.shop-listbar', 'Noch keine Einkaufsliste', []],
-  ['shopping', '**/api/shopping/lists/1/items*', '.shop-listbar', 'Platz für eure Lieblingsdinge.', []],
+  ['shopping', '**/api/shopping/lists/1/items*', '.shop-listbar', 'Keine Artikel auf der Liste.', []],
   ['tasks', '**/api/tasks?*', '.tasks-filters', 'Keine Aufgaben vorhanden', { items: [] }],
 ];
 

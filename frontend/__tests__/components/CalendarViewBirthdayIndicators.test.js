@@ -124,9 +124,9 @@ describe('Mockup calendar and event overlays', () => {
   it('creates a dated event through a modal and displays it in the calendar', async () => {
     render(<Harness initialEvents={[]} createRequest={{ kind: 'event', id: 1 }} />);
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByLabelText('What is happening?')).toHaveFocus();
+    expect(within(dialog).getByLabelText('Title')).toHaveFocus();
     expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-05-04');
-    fireEvent.change(within(dialog).getByLabelText('What is happening?'),{target:{value:'New plan'}});
+    fireEvent.change(within(dialog).getByLabelText('Title'),{target:{value:'New plan'}});
     fireEvent.change(within(dialog).getByLabelText('Notes'),{target:{value:'Remember this'}});
     fireEvent.click(within(dialog).getByRole('button',{name:'Save',exact:true}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -143,7 +143,7 @@ describe('Mockup calendar and event overlays', () => {
     expect(screen.getByLabelText('End date')).toHaveValue('2026-05-06');
     fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-05-05'}});
     expect(screen.getByLabelText('End date')).toHaveValue('2026-05-07');
-    fireEvent.change(screen.getByLabelText('What is happening?'),{target:{value:'Updated lesson'}});
+    fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated lesson'}});
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getAllByRole('button',{name:/Updated lesson/})).toHaveLength(3);
@@ -202,10 +202,10 @@ describe('Mockup calendar and event overlays', () => {
     api.apiUpdateEvent.mockResolvedValueOnce({ok:false,data:{detail:'failed'}}).mockResolvedValueOnce({ok:true,data:{}});
     render(<Harness demoMode={false} />);
     openEditor();
-    fireEvent.change(screen.getByLabelText('What is happening?'),{target:{value:'Keep my draft'}});
+    fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Keep my draft'}});
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));
     await screen.findByRole('alert');
-    expect(screen.getByLabelText('What is happening?')).toHaveValue('Keep my draft');
+    expect(screen.getByLabelText('Title')).toHaveValue('Keep my draft');
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.apiUpdateEvent).toHaveBeenCalledTimes(2);
@@ -229,7 +229,7 @@ describe('Mockup calendar and event overlays', () => {
     render(<Harness initialEvents={[{...event,source_type:'subscription'}]} />);openEvent();
     expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Duplicate event',exact:true}));
-    expect(screen.getByLabelText('What is happening?')).toHaveValue('Piano lesson');
+    expect(screen.getByLabelText('Title')).toHaveValue('Piano lesson');
     expect(screen.getByLabelText('Notes')).toHaveValue('Bring music');
     expect(screen.getByRole('button',{name:'Save',exact:true})).toBeVisible();
   });
@@ -327,7 +327,7 @@ describe('Mockup calendar and event overlays', () => {
     openEditor();
     fireEvent.click(screen.getByRole('button', { name: en['module.calendar.delete_all'], exact: true }));
     expect(screen.getByLabelText('Date')).toHaveValue('2026-04-27');
-    fireEvent.change(screen.getByLabelText('What is happening?'), { target: { value: 'Bin collection' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Bin collection' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
     await waitFor(() => expect(api.apiUpdateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Bin collection' })));
   });
@@ -335,7 +335,7 @@ describe('Mockup calendar and event overlays', () => {
     let resolve;
     api.apiUpdateEvent.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
     render(<Harness demoMode={false} />);openEditor();
-    const form = screen.getByLabelText('What is happening?').closest('form');
+    const form = screen.getByLabelText('Title').closest('form');
     fireEvent.submit(form);fireEvent.submit(form);
     expect(api.apiUpdateEvent).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
@@ -396,7 +396,7 @@ describe('Mockup calendar and event overlays', () => {
     for (const [label, hasRecurrence] of [['Moved lesson', false], ['Split lesson', true]]) {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
       fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-      expect(screen.getByLabelText('What is happening?')).toHaveValue(label);
+      expect(screen.getByLabelText('Title')).toHaveValue(label);
       expect(Boolean(screen.queryByLabelText(en['module.calendar.recurring']))).toBe(hasRecurrence);
       fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
     }
@@ -414,13 +414,15 @@ describe('Mockup calendar and event overlays', () => {
   });
   it('creates automatic member colors by default and allows a manual override', async () => {
     render(<Harness demoMode={false} createRequest={{ kind: 'event', id: 1 }} />);
+    fireEvent.click(screen.getByText('Repeat, color and more'));
     expect(screen.getByRole('button',{name:'Family colors',exact:true})).toHaveAttribute('aria-pressed','true');
-    fireEvent.change(screen.getByLabelText('What is happening?'),{target:{value:'Automatic plan'}});
+    fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Automatic plan'}});
     fireEvent.click(screen.getByRole('checkbox',{name:'Sam',exact:true}));
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));
     await waitFor(()=>expect(api.apiCreateEvent).toHaveBeenCalledWith(expect.objectContaining({color:null,assigned_to:[1,2]})));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     openEditor();
+    fireEvent.click(screen.getByText('Repeat, color and more'));
     expect(screen.getByRole('button',{name:'Family colors',exact:true})).toHaveAttribute('aria-pressed','false');
     fireEvent.click(screen.getByRole('button',{name:'Green',exact:true}));
     fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));

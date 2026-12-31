@@ -13,6 +13,7 @@ jest.mock('../../hooks/useRewards', () => ({
 }));
 
 const messages = {
+  'family.goal_reached': '{reward} kann eingelöst werden',
   'module.rewards.name': 'Belohnungen',
   'module.rewards.view_all': 'Alle anzeigen',
   'module.rewards.no_currency': 'Noch keine Belohnungs-Währung eingerichtet.',
@@ -69,12 +70,39 @@ describe('RewardsDashboardWidget', () => {
   });
 
   test('keeps the dashboard card visible while the stars load', () => {
-    mockRewards = baseRewards({ currency: null, balances: [] });
+    mockRewards = baseRewards({ loading: true, currency: null, balances: [] });
 
     renderWidget();
 
     expect(screen.getByRole('heading', { name: 'Belohnungen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alle anzeigen' })).toBeInTheDocument();
+  });
+
+  test('explains a missing currency once loading finishes', () => {
+    mockRewards = baseRewards({ currency: null, balances: [] });
+    renderWidget();
+    expect(screen.getByText(messages['module.rewards.no_currency'])).toBeVisible();
+  });
+
+  test.each([[3, 3, '60%'], [7, 5, '100%']])('shows the full balance of %i while capping progress at the goal', (balance, amount, width) => {
+    mockRewards = baseRewards({
+      balances: [{ user_id: 2, display_name: 'Mia', balance, goal_reward_id: 8 }],
+      catalog: [{ id: 8, name: 'Kino', cost: 5 }],
+    });
+    renderWidget();
+    const bar = screen.getByRole('progressbar', { name: 'Kino' });
+    expect(bar).toHaveAttribute('aria-valuenow', String(amount));
+    expect(bar).toHaveAttribute('aria-valuemax', '5');
+    expect(bar.firstChild).toHaveStyle({ width });
+    expect(screen.getByRole('listitem')).toHaveTextContent(/Kino/);
+    expect(screen.getByText(String(balance))).toBeVisible();
+  });
+
+  test('offers a retry instead of an indefinite skeleton on a failed request', () => {
+    mockRewards = baseRewards({ failed: true, currency: null, loadAll: jest.fn() });
+    renderWidget();
+    fireEvent.click(screen.getByRole('alert').querySelector('button'));
+    expect(mockRewards.loadAll).toHaveBeenCalledTimes(1);
   });
 
   test('shows what waits for grown-ups and the family goal', () => {
@@ -83,9 +111,13 @@ describe('RewardsDashboardWidget', () => {
       catalog: [{ id: 9, name: 'Zoo', cost: 40, kind: 'family', is_active: true, progress: 10, contributions: [] }],
     });
 
-    renderWidget();
+    const setActiveView = jest.fn();
+    renderWidget({ setActiveView });
 
-    expect(screen.getByText('1 warten auf dich')).toBeInTheDocument();
+    const pending = screen.getByRole('button', { name: '1 warten auf dich' });
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(pending);
+    expect(setActiveView).toHaveBeenCalledWith('rewards');
     expect(screen.getByRole('progressbar', { name: 'Zoo' })).toHaveAttribute('aria-valuenow', '10');
   });
 });

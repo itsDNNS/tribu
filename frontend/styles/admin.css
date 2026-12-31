@@ -33,7 +33,7 @@
   gap: 16px;
 }
 .fam-title h1 {
-  font-size: 30px;
+  font-size: 1.5rem;
   line-height: 1.2;
   letter-spacing: -0.8px;
   margin: 0;
@@ -150,10 +150,9 @@
 }
 .fam-panel {
   border: 1px solid var(--fam-line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface-paper);
   overflow: hidden;
-  box-shadow: 0 4px 14px #00000002;
 }
 .fam-panel-head {
   display: flex;
@@ -218,16 +217,13 @@
 }
 .fam-segmented {
   display: flex;
-  gap: 3px;
-  padding: 4px;
-  border: 1px solid var(--fam-line);
-  border-radius: 12px;
-  background: var(--surface-raised);
+  gap: var(--space-3);
 }
 .fam-segmented button {
   flex: 1;
   border: 0;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   padding: 6px 12px;
   min-height: 32px;
   background: transparent;
@@ -236,9 +232,8 @@
   cursor: pointer;
 }
 .fam-segmented button.active {
-  background: var(--surface-paper);
-  color: var(--fam-purple);
-  box-shadow: 0 1px 4px #00000005;
+  border-color: currentColor;
+  color: var(--color-text);
 }
 .fam-member-groups {
   display: grid;
@@ -456,6 +451,8 @@
   outline-offset: 3px;
 }
 .admin-dialog {
+  --dashboard-line: var(--glass-border);
+  --dashboard-purple: var(--amethyst);
   --fam-purple: var(--dashboard-purple);
   font: 13px/1.5 var(--font-ui);
 }
@@ -589,6 +586,7 @@
 .fam-invite-aside {
   display: grid;
   gap: 18px;
+  overflow-wrap: anywhere;
 }
 .fam-invite-aside h3 {
   font-size: 16px;
@@ -764,9 +762,6 @@
   .fam-title {
     gap: 13px;
   }
-  .fam-title h1 {
-    font-size: 26px;
-  }
   .fam-title p {
     font-size: 11px;
   }
@@ -935,9 +930,6 @@
   .fam-form-grid {
     grid-template-columns: 1fr;
   }
-  .fam-title h1 {
-    font-size: 23px;
-  }
   .fam-tab {
     gap: 4px;
   }
@@ -967,13 +959,6 @@
 .fam-base-field {
   display: grid;
   gap: 8px;
-}
-.fam-invite-aside {
-  overflow-wrap: anywhere;
-}
-.admin-dialog {
-  --dashboard-line: var(--glass-border);
-  --dashboard-purple: var(--amethyst);
 }
 
 .fam-filters .fam-segmented button {
@@ -1638,3 +1623,5 @@
   .fam-search input { height: 100%; }
   .fam-icon-button { width: 44px; height: 44px; }
 }
+
+.admin-page .fam-header-actions .fam-button:not(.primary) { background: none; border-color: transparent; }

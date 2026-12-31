@@ -77,7 +77,7 @@ export default function ResponsiveUI({
             >
               <span className="ui-nav-icon">
                 <Icon size={21} />
-                <MobileBadge count={count} />
+                {(isChild || activeView !== 'dashboard') && <MobileBadge count={count} />}
               </span>
               <span>{group.label}</span>
             </button>

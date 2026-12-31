@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BookOpen, History, Star, X, Trash2, ShoppingCart } from 'lucide-react';
+import { History, Star, Trash2, ShoppingCart } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { t } from '../lib/i18n';
 import { createEmptyMealIngredient, MEAL_SLOTS, toFormIngredients } from '../lib/meal-plans';
 import { scaleRecipeIngredients } from '../lib/recipes';
 import { inBody } from './inBody';
-import ModalDialog, { requestClose } from './ModalDialog';
+import ModalDialog, { DialogHeader, requestClose } from './ModalDialog';
 import IngredientFields from './recipes/IngredientFields';
 import ServingsStepper from './recipes/ServingsStepper';
 import { SuggestIngredients } from './responsive/SuggestSheet';
@@ -103,21 +103,12 @@ export default function MealPlanDialog({
       onClose={onClose}
       initialFocusRef={firstFieldRef}
     >
-      <div className="meal-dialog-header">
-        <h2 id={titleId} className="meal-dialog-title">
-          {isEditing
-            ? t(messages, 'module.meal_plans.edit_title')
-            : t(messages, 'module.meal_plans.add_title')}
-        </h2>
-        <button
-          type="button"
-          className="meal-dialog-close"
-          onClick={requestClose}
-          aria-label={t(messages, 'module.meal_plans.cancel')}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      </div>
+      <DialogHeader
+        titleId={titleId}
+        title={t(messages, isEditing ? 'module.meal_plans.edit_title' : 'module.meal_plans.add_title')}
+        closeLabel={t(messages, 'close')}
+        busy={submitting}
+      />
       <form className="meal-form ui-sheet-form" onSubmit={handleSubmit}><div className="ui-sheet-body">
         {!isEditing && !form.meal_name && suggestions.length > 0 && (
           <div className="meal-suggestions" role="group" aria-label={t(messages, 'module.meal_plans.suggestions')}>
@@ -141,7 +132,6 @@ export default function MealPlanDialog({
         {recipes.length > 0 && (
           <div className="meal-recipe-picker">
             <label className="meal-recipe-picker-label" htmlFor={`${fieldId}-recipe`}>
-              <BookOpen size={14} aria-hidden="true" />
               {t(messages, 'module.meal_plans.recipe_select')}
             </label>
             <select

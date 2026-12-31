@@ -207,6 +207,30 @@ describe('TodayView', () => {
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
   });
 
+  it('filters the agenda without extra count badges and keeps the filter when the panel reopens', async () => {
+    await renderToday();
+    const day = screen.getByRole('region', { name: 'Today' });
+    expect(day.querySelector('.task-group-count')).toBeNull();
+    const count = () => day.querySelectorAll('.today-row').length;
+    expect(count()).toBe(4);
+    const toggle = screen.getByRole('button', { name: 'Upcoming days, Rewards' });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('rewards-widget')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Lena/ }));
+    expect(count()).toBe(1);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('rewards-widget')).toBeVisible();
+    expect(count()).toBe(1);
+  });
+
+  it('does not offer an empty side panel when rewards are hidden', async () => {
+    await renderToday({ hiddenAreas: ['rewards'], summary: {} });
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(document.querySelector('[aria-controls="today-side"]')).toBeNull();
+  });
+
   it('filters the whole view by person', async () => {
     await renderToday();
     fireEvent.click(screen.getByRole('button', { name: /Lena/ }));
@@ -622,9 +646,10 @@ describe('TodayView', () => {
     expect(mockApp.loadShoppingLists).not.toHaveBeenCalled();
   });
 
-  it('greets once and gives the date', async () => {
+  it('names the page and gives the date', async () => {
     await renderToday();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good morning, Max');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Today$/);
+    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeVisible();
     expect(screen.getByText('Wednesday, September 30')).toBeInTheDocument();
   });
   it('opens an event\'s details over Today, then the calendar', async () => {

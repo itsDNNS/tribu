@@ -165,7 +165,8 @@ describe('AppShell mobile bottom navigation', () => {
     mockAppState = baseState();
     render(<AppShell />, { wrapper: UndoProvider });
     const buttons = within(tabBar()).getAllByRole('button');
-    expect(buttons.map((button) => button.textContent)).toEqual(['Today', 'Plan', 'New', '2Lists', 'Family']);
+    expect(buttons.map((button) => button.textContent)).toEqual(['Today', 'Plan', 'New', 'Lists', 'Family']);
+    expect(buttons[3]).toHaveAccessibleDescription('Shopping: 2');
     expect(buttons[0]).toHaveAttribute('aria-current', 'page');
     expect(buttons[2]).toHaveAttribute('aria-haspopup', 'dialog');
   });
@@ -201,13 +202,13 @@ describe('AppShell mobile bottom navigation', () => {
   it.each([
     ['en', 'Thu, December 24'],
     ['de', 'Do., 24. Dezember'],
-  ])('greets above the date on Today and names the group elsewhere (%s)', (lang, date) => {
+  ])('names Today above the date and names the group elsewhere (%s)', (lang, date) => {
     jest.useFakeTimers({ now: new Date(2026, 11, 24, 18, 36) });
     try {
       mockAppState = baseState({ lang });
       const { rerender } = render(<AppShell />, { wrapper: UndoProvider });
       const header = document.querySelector('.app-header-title');
-      expect(header.querySelector('small')).toHaveTextContent(/^Good evening, Dennis$/);
+      expect(header.querySelector('small')).toHaveTextContent(/^Today$/);
       expect(header.querySelector('strong')).toHaveTextContent(date);
       mockAppState = { ...mockAppState, activeView: 'rewards' };
       rerender(<AppShell />);
@@ -230,7 +231,7 @@ describe('AppShell mobile bottom navigation', () => {
   });
 
   it('carries the shopping count on Lists and caps it', () => {
-    mockAppState = baseState({ shoppingLists: [{ item_count: 150, checked_count: 1 }] });
+    mockAppState = baseState({ activeView: 'calendar', shoppingLists: [{ item_count: 150, checked_count: 1 }] });
     const { rerender, container } = render(<AppShell />, { wrapper: UndoProvider });
     const lists = within(tabBar()).getByRole('button', { name: /Lists/ });
     expect(lists).toHaveTextContent('99+');

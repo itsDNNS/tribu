@@ -1,6 +1,7 @@
 import { useToast } from '../../contexts/ToastContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cake, Check, ChevronRight, GraduationCap, Lightbulb } from 'lucide-react';
+import { Progress } from '../rewards/parts';
 import { useRewards } from '../../hooks/useRewards';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { CurrencyIcon } from '../../lib/currency-icons';
@@ -36,16 +37,7 @@ function Stars({ rw, messages, onOpen }) {
                 ? t(messages, 'family.goal_reached').replace('{reward}', goal.name)
                 : t(messages, 'family.goal').replace('{count}', goal.cost - balance).replace('{reward}', goal.name)}
             </span>
-            <span
-              className="kids-stars-bar"
-              role="progressbar"
-              aria-label={goal.name}
-              aria-valuemin={0}
-              aria-valuemax={goal.cost}
-              aria-valuenow={Math.max(0, balance)}
-            >
-              <span style={{ width: `${Math.max(0, Math.min(100, (balance / goal.cost) * 100))}%` }} />
-            </span>
+            <Progress color="var(--color-amber)" label={goal.name} max={goal.cost} now={balance} />
           </>
         )}
       </span>

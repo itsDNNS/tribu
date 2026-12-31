@@ -108,7 +108,7 @@ button.family-row:focus-visible { outline: 2px solid var(--color-accent); outlin
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
-.family-birthday-date { place-self: start end; color: var(--color-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.family-birthday-date { place-self: start end; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .family-birthday-when { white-space: nowrap; }
 .family-birthday-gifts { justify-self: end; display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-accent); font-weight: 600; }
 
@@ -180,3 +180,6 @@ button.family-row:focus-visible { outline: 2px solid var(--color-accent); outlin
 .area-switch .ms-switch[aria-checked=true] span { transform: translateX(15px); }
 .area-switch .ms-switch:disabled { opacity: 0.6; cursor: default; }
 .setup-areas-intro { margin: 0 0 var(--space-2); color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; }
+
+.family-hub .dashboard-badge { background: transparent; color: var(--color-text-secondary); box-shadow: none; }
+.family-hub .bento-activity { box-shadow: none; }

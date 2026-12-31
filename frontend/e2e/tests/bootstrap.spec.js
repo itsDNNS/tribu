@@ -65,7 +65,7 @@ test.describe('Bootstrap', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Tester/ })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 5000 });
     await expect(page).toHaveTitle('Tribu');
 
     expect(slowTasksRequested).toBe(true);
@@ -84,7 +84,7 @@ test.describe('Bootstrap', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Tester/ })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Heute', exact: true })).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#main-content')).toBeVisible();
     await expect(page.locator('.mesh-bg, .grain')).toHaveCount(0);
     await expect(page.getByText('Einkauf').first()).toBeAttached();

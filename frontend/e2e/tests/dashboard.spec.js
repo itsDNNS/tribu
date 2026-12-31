@@ -26,14 +26,40 @@ function localIsoDaysFromToday(daysFromToday, hour = 9, minute = 0) {
 }
 
 test.describe('Today', () => {
-  test('greets once and keeps search in the header', async ({ authedPage: page, testUser }, testInfo) => {
-    const heading = page.getByRole('heading', { level: 1 });
-    await expect(heading).toContainText(testUser.displayName.split(' ')[0], { timeout: 10000 });
-    await expect(page.locator('.today-head p')).toBeVisible();
+  test('resizes the agenda and keeps the selected person when the side panel reopens', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.getByRole('button', { name: /try demo/i }).first().click();
+    const agenda = page.locator('.today-main');
+    const panel = page.locator('#today-side');
+    const toggle = page.locator('.today-panel-toggle');
+    const person = page.locator('.today-bar').getByRole('button', { name: /Anna/ });
+    await person.click();
+    await expect(panel).toBeVisible();
+    const narrow = await agenda.boundingBox();
+    expect((await panel.boundingBox()).y).toBeCloseTo(narrow.y);
+    await toggle.click();
+    await expect(panel).toBeHidden();
+    expect((await agenda.boundingBox()).width).toBeGreaterThan(narrow.width);
+    await toggle.press('Enter');
+    await expect(panel).toBeVisible();
+    await expect(person).toHaveAttribute('aria-pressed', 'true');
 
-    // One header on every page; phones name the area and greet on Today.
+    for (const width of [900, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator('.today-bar select')).toHaveValue('2');
+      await expect.poll(async () => (await panel.boundingBox()).y).toBeGreaterThan((await agenda.boundingBox()).y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('names Today, shows the date and keeps search in the header', async ({ authedPage: page }, testInfo) => {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today', { timeout: 10000 });
     if (testInfo.project.name.includes('Mobile')) {
-      await expect(page.locator('.app-header-title')).toContainText(testUser.displayName.split(' ')[0]);
+      await expect(page.locator('.app-header-title small')).toHaveText('Today');
+      await expect(page.locator('.app-header-title strong')).toHaveText(/\d/);
+    } else {
+      await expect(page.locator('.today-head p')).toHaveText(/\d/);
     }
     await page.locator('.app-header').getByRole('button', { name: /Search/i }).click();
     await expect(page.locator('.search-panel')).toBeVisible();
@@ -219,22 +245,25 @@ test.describe('Today', () => {
         return selectors.flatMap((selector) => {
           const element = document.querySelector(selector);
           if (!element) return [];
-          // The plain title sits on the page, the week on its pill.
-          const surface = element?.closest('.weekly-plan-week-pill, .week-list-chip, .week-day') || document.body;
-          const elementStyle = window.getComputedStyle(element);
-          const surfaceStyle = window.getComputedStyle(surface);
-          return [{
-            selector,
-            color: elementStyle.color,
-            backgroundColor: surfaceStyle.backgroundColor,
-          }];
+          // Transparent surfaces inherit the color painted by their ancestors.
+          const ctx = document.createElement('canvas').getContext('2d');
+          const backgrounds = [];
+          for (let current = element; current; current = current.parentElement) {
+            backgrounds.unshift(getComputedStyle(current).backgroundColor);
+          }
+          for (const color of ['#fff', ...backgrounds]) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+          const background = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          ctx.fillStyle = getComputedStyle(element).color;
+          ctx.fillRect(0, 0, 1, 1);
+          return [{ selector, background, color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) }];
         });
       });
 
       for (const check of checks) {
-        expect(check.color, `${theme} ${check.selector} color`).toBeTruthy();
-        expect(check.backgroundColor, `${theme} ${check.selector} background`).toBeTruthy();
-        const ratio = contrastRatio(parseRgb(check.color), parseRgb(check.backgroundColor));
+        const ratio = contrastRatio(check.color, check.background);
         expect(ratio, `${theme} ${check.selector} contrast`).toBeGreaterThanOrEqual(4.5);
       }
     }

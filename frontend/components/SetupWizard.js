@@ -166,7 +166,7 @@ export default function SetupWizard() {
           <h1>Tribu</h1>
         </div>
 
-        <div className="auth-card glass glow-purple">
+        <div className="auth-card">
           {dots}
 
           {/* Step 0: Welcome */}

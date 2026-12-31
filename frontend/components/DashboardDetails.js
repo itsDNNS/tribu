@@ -6,7 +6,7 @@ export function DashboardBadge({ icon: Icon = CalendarDays, tone = 'purple' }) {
 
 export function DashboardCardHeading({ icon, tone, title, action, onClick }) {
   return <div className="bento-card-header">
-    <h2 className="bento-card-title"><DashboardBadge icon={icon} tone={tone} />{title}</h2>
+    <h2 className="bento-card-title">{icon && <DashboardBadge icon={icon} tone={tone} />}{title}</h2>
     {onClick && <button type="button" className="dashboard-card-link" onClick={onClick}>{action}<ArrowRight size={12} aria-hidden="true" /></button>}
   </div>;
 }

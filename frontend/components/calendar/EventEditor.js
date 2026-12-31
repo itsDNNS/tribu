@@ -1,7 +1,6 @@
 import { showFormError } from '../../lib/helpers';
 import { isNetworkFailure } from '../../lib/offline';
 import { useId, useRef, useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
 import CalendarDialog from './CalendarDialog';
 import { requestClose } from '../ModalDialog';
 import MemberAvatar from '../MemberAvatar';
@@ -133,7 +132,6 @@ export default function EventEditor({
               disabled={busy}
               onClick={onDelete}
             >
-              <Trash2 size={15} />
               {copy('remove')}
             </button>
           )}
@@ -151,7 +149,6 @@ export default function EventEditor({
             className="tc-btn primary"
             disabled={busy}
           >
-            <Check size={15} />
             {t(messages, 'save')}
           </button>
         </>
@@ -180,34 +177,45 @@ export default function EventEditor({
               maxLength={180}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={copy('title_placeholder')}
             />
           </label>
-          <label className="tc-field full">
-            {copy('date')}
-            <DateInput required value={date} onDate={changeDate} />
-          </label>
-          <label className="tc-field">
-            {copy('from')}
-            <input
-              type="time"
-              required
-              value={startsAt?.slice(11, 16) || ''}
-              onChange={(e) => setStartsAt(`${date}T${e.target.value}`)}
-            />
-          </label>
-          <label className="tc-field">
-            {copy('until')}
-            <input
-              type="time"
-              value={endsAt?.slice(11, 16) || ''}
-              onChange={(e) =>
-                setEndsAt(e.target.value ? `${endDate}T${e.target.value}` : '')
-              }
-            />
-          </label>
-          <div className="tc-field full">
-            <span>{copy('people')}</span>
+          <div className="event-when full">
+            <label className="tc-field">
+              {copy('date')}
+              <DateInput required value={date} onDate={changeDate} />
+            </label>
+            <label className="tc-field">
+              {copy('from')}
+              <input
+                type="time"
+                required
+                value={startsAt?.slice(11, 16) || ''}
+                onChange={(e) => setStartsAt(`${date}T${e.target.value}`)}
+              />
+            </label>
+            <label className="tc-field">
+              {copy('until')}
+              <input
+                type="time"
+                value={endsAt?.slice(11, 16) || ''}
+                onChange={(e) =>
+                  setEndsAt(e.target.value ? `${endDate}T${e.target.value}` : '')
+                }
+              />
+            </label>
+          </div>
+          <div className="event-members full" role="group" aria-label={copy('people')}>
+            <div className="event-members-head">
+              <span>{copy('people')}</span>
+              <label className="tc-check">
+                <input
+                  type="checkbox"
+                  checked={assigned.includes('all')}
+                  onChange={(e) => setAssigned(e.target.checked ? ['all'] : [])}
+                />
+                {copy('all_members')}
+              </label>
+            </div>
             <div className="tc-people">
               {members.map((member, index) => (
                 <label key={member.user_id}>
@@ -220,7 +228,7 @@ export default function EventEditor({
                     }
                     onChange={() => toggleMember(member.user_id)}
                   />
-                  <MemberAvatar member={member} index={index} size={22} />
+                  {member.profile_image && <MemberAvatar member={member} index={index} size={24} />}
                   <span>{member.display_name}</span>
                 </label>
               ))}
@@ -237,7 +245,7 @@ export default function EventEditor({
                 />
                 {t(messages, 'module.calendar.remind_only_me')}
               </label>
-              <p id={remindHintId} className="tc-remind-hint">
+              <p id={remindHintId} className={remindOnlyCreator ? 'tc-remind-hint' : 'sr-only'}>
                 {t(messages, 'module.calendar.remind_only_me_hint')}
               </p>
             </div>
@@ -256,27 +264,14 @@ export default function EventEditor({
             <input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder={copy('optional')}
               maxLength={180}
             />
           </label>
-          <div className="tc-field full">
-            <span>{copy('color')}</span>
-            <CalendarColorPicker
-              value={color}
-              onChange={setColor}
-              messages={messages}
-              autoStyle={calendarEventStyle(
-                { assigned_to: assigned.includes('all') ? 'all' : assigned },
-                members,
-              )}
-            />
-          </div>
           <label className="tc-field full">
             {copy('notes')}
             <textarea
               aria-label={copy('notes')}
-              rows={4}
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -317,14 +312,6 @@ export default function EventEditor({
                   {t(messages, 'module.calendar.display_as_context')}
                 </label>
               )}
-              <label className="tc-check full">
-                <input
-                  type="checkbox"
-                  checked={assigned.includes('all')}
-                  onChange={(e) => setAssigned(e.target.checked ? ['all'] : [])}
-                />
-                {copy('all_members')}
-              </label>
               {!occurrenceEdit && (
                 <label className="tc-field full">
                   {t(messages, 'module.calendar.recurring')}
@@ -374,6 +361,18 @@ export default function EventEditor({
                   />
                 </label>
               )}
+              <div className="tc-field full">
+                <span>{copy('color')}</span>
+                <CalendarColorPicker
+                  value={color}
+                  onChange={setColor}
+                  messages={messages}
+                  autoStyle={calendarEventStyle(
+                    { assigned_to: assigned.includes('all') ? 'all' : assigned },
+                    members,
+                  )}
+                />
+              </div>
               <label className="tc-field full">
                 {t(messages, 'module.calendar.icon')}
                 <CalendarIconSelect value={icon} onChange={setIcon} messages={messages} />

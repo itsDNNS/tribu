@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
   Edit2,
   ExternalLink,
-  Link2,
   Plus,
   Search,
   Tags,
   Trash2,
   Users,
-  X,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
@@ -24,7 +21,7 @@ import IngredientFields from './recipes/IngredientFields';
 import ListPlaceholder from './ListPlaceholder';
 import RecipeDetail, { FavoriteButton } from './recipes/RecipeDetail';
 import { inBody } from './inBody';
-import ModalDialog, { requestClose } from './ModalDialog';
+import ModalDialog, { DialogHeader, requestClose } from './ModalDialog';
 import { takeHandoff } from '../lib/viewHandoff';
 import { useViewParam } from '../lib/navigationState';
 
@@ -175,29 +172,22 @@ function RecipeDialog({
       onClose={onClose}
       initialFocusRef={firstFieldRef}
     >
-      <div className="recipe-dialog-header">
-        <h2 id={titleId} className="recipe-dialog-title">
-          {isEditing ? t(messages, 'module.recipes.edit_title') : t(messages, 'module.recipes.add_title')}
-        </h2>
-        <button
-          type="button"
-          className="recipe-dialog-close"
-          onClick={requestClose}
-          aria-label={t(messages, 'module.recipes.cancel')}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      </div>
-
+      <DialogHeader
+        titleId={titleId}
+        title={t(messages, isEditing ? 'module.recipes.edit_title' : 'module.recipes.add_title')}
+        closeLabel={t(messages, 'close')}
+        busy={submitting}
+      />
       <form className="recipe-form ui-sheet-form" onSubmit={handleSubmit}><div className="ui-sheet-body">
         {!isEditing && onImport && (
           <div className="recipe-import">
             <label className="recipe-import-label" htmlFor="recipe-import-url">
-              <Link2 size={15} aria-hidden="true" /> {t(messages, 'module.recipes.import_title')}
+              {t(messages, 'module.recipes.import_title')}
             </label>
             <div className="recipe-import-row">
               <input
                 id="recipe-import-url"
+                aria-describedby="recipe-import-hint"
                 className="form-input"
                 type="url"
                 inputMode="url"
@@ -216,7 +206,7 @@ function RecipeDialog({
                 {importing ? t(messages, 'module.recipes.import_loading') : t(messages, 'module.recipes.import_button')}
               </button>
             </div>
-            <p className="recipe-import-hint" role="status">
+            <p id="recipe-import-hint" className="recipe-import-hint" role="status">
               {imported ? t(messages, 'module.recipes.import_done') : t(messages, 'module.recipes.import_hint')}
             </p>
           </div>
@@ -483,7 +473,6 @@ export default function RecipesView() {
           <h1>{t(messages, 'module.recipes.name')}</h1>
         </header>
         <div className="empty-state">
-          <BookOpen size={32} aria-hidden="true" />
           <p>{t(messages, 'module.recipes.demo_blocked')}</p>
         </div>
       </div>
@@ -616,11 +605,7 @@ export default function RecipesView() {
         <ListPlaceholder failed={loadStatus.failed} onRetry={() => loadRecipes()} messages={messages} />
       ) : !hasRecipes ? (
         <div className="recipe-empty-rich">
-          <div className="recipe-empty-icon-wrap">
-            <BookOpen size={34} aria-hidden="true" />
-          </div>
           <h2 className="recipe-empty-title">{t(messages, 'module.recipes.empty_title')}</h2>
-          <p className="recipe-empty-body">{t(messages, 'module.recipes.empty_body')}</p>
           <button type="button" className="btn btn-primary recipe-empty-cta" onClick={openAdd}>
             <Plus size={16} aria-hidden="true" />
             {t(messages, 'module.recipes.add')}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { localeForLang } from '../lib/dates';
 import { handOff } from '../lib/viewHandoff';
 import { useSubmitLock } from '../hooks/useSubmitLock';
-import { CalendarDays, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useLoadStatus } from '../hooks/useLoadStatus';
 import { t } from '../lib/i18n';
@@ -182,9 +182,6 @@ export default function TemplatesView() {
     const startDate = targetDate && new Date(`${targetDate}T00:00:00`).toLocaleDateString(localeForLang(language));
     return (
       <article key={template.id} className="template-card">
-        <div className={`template-card-visual ${template.is_builtin ? 'template-card-visual-builtin' : 'template-card-visual-custom'}`} aria-hidden="true">
-          <ClipboardList size={24} />
-        </div>
         <div className="template-card-header">
           <div>
             <h3>{template.name}</h3>
@@ -254,9 +251,11 @@ export default function TemplatesView() {
       {deleting && <ConfirmDelete name={deleting.name} onConfirm={deleteTemplate} onCancel={() => setDeleting(null)} messages={messages} />}
       <header className="list-header">
         <h1>{t(messages, 'module.templates.name')}</h1>
-        <button type="button" className="list-header-action" onClick={startCreate}>
-          <Plus size={16} aria-hidden="true" /> {t(messages, 'module.templates.new')}
-        </button>
+        {!formOpen && (
+          <button type="button" className="list-header-action" onClick={startCreate}>
+            <Plus size={16} aria-hidden="true" /> {t(messages, 'module.templates.new')}
+          </button>
+        )}
       </header>
 
       {(status || error) && (
@@ -265,21 +264,13 @@ export default function TemplatesView() {
         </div>
       )}
 
-      <section className="templates-apply-panel" aria-label={t(messages, 'module.templates.apply_settings')}>
-        <label>
-          {t(messages, 'module.templates.target_date')}
-          <span className="input-with-icon"><CalendarDays size={16} aria-hidden="true" /><input className="form-input" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} /></span>
-        </label>
-        <label>
-          {t(messages, 'module.templates.shopping_list_name')}
-          <input className="form-input" maxLength={100} value={shoppingListName} onChange={(event) => setShoppingListName(event.target.value)} placeholder={t(messages, 'module.templates.shopping_list_placeholder')} />
-        </label>
-      </section>
-
       {formOpen && (
-        <form className="template-editor" onSubmit={(event) => { event.preventDefault(); save(); }}>
+        <form className="template-editor" aria-labelledby="template-heading" onSubmit={(event) => { event.preventDefault(); save(); }}>
+          <h2 id="template-heading">{editingTemplate
+            ? `${t(messages, 'module.templates.edit')} · ${editingTemplate.name}`
+            : t(messages, 'module.templates.new')}</h2>
           <div className="template-editor-grid">
-            <label>{t(messages, 'module.templates.name_label')}<input className="form-input" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} /></label>
+            <label>{t(messages, 'module.templates.name_label')}<input autoFocus className="form-input" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} /></label>
             <label>{t(messages, 'module.templates.description_label')}<input className="form-input" value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} /></label>
           </div>
           <div className="template-editor-grid">
@@ -299,11 +290,22 @@ export default function TemplatesView() {
             </div>
           </div>
           <div className="template-actions">
-            <button className="btn-primary" type="submit" disabled={saving}>{t(messages, 'module.templates.save')}</button>
             <button className="btn-ghost" type="button" disabled={saving} onClick={() => setFormOpen(false)}>{t(messages, 'module.templates.cancel')}</button>
+            <button className="btn-primary" type="submit" disabled={saving}>{t(messages, 'module.templates.save')}</button>
           </div>
         </form>
       )}
+
+      <section className="templates-apply-panel" aria-label={t(messages, 'module.templates.apply_settings')}>
+        <label>
+          {t(messages, 'module.templates.target_date')}
+          <span className="input-with-icon"><CalendarDays size={16} aria-hidden="true" /><input className="form-input" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} /></span>
+        </label>
+        <label>
+          {t(messages, 'module.templates.shopping_list_name')}
+          <input className="form-input" maxLength={100} value={shoppingListName} onChange={(event) => setShoppingListName(event.target.value)} placeholder={t(messages, 'module.templates.shopping_list_placeholder')} />
+        </label>
+      </section>
 
       {loadStatus.missing ? (
         <ListPlaceholder failed={loadStatus.failed} onRetry={loadTemplates} messages={messages} />
@@ -315,7 +317,7 @@ export default function TemplatesView() {
           </section>
           <section className="templates-section">
             <div className="section-title"><h2>{t(messages, 'module.templates.custom')}</h2></div>
-            {customTemplates.length > 0 ? <div className="templates-grid">{customTemplates.map(renderTemplateCard)}</div> : <div className="empty-state template-empty">{t(messages, 'module.templates.empty')}</div>}
+            {customTemplates.length > 0 ? <div className="templates-grid">{customTemplates.map(renderTemplateCard)}</div> : <div className="empty-state">{t(messages, 'module.templates.empty')}</div>}
           </section>
         </>
       )}

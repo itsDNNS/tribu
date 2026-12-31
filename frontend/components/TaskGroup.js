@@ -10,7 +10,7 @@ export default function TaskGroup({ name, label, count, foldable = false, childr
   const heading = (
     <>
       <span>{label}</span>
-      <span className="task-group-count">{count}</span>
+      {count != null && <span className="task-group-count">{count}</span>}
     </>
   );
   return (

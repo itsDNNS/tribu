@@ -175,12 +175,7 @@ function AdminPage(props) {
         </button>
         <header className="fam-header">
           <div className="fam-title">
-            <span className="fam-badge admin-page-icon">
-              <ShieldCheck size={25} />
-            </span>
-            <div>
-              <h1>{copy("title")}</h1>
-            </div>
+            <h1>{copy("title")}</h1>
           </div>
           {activeTab === "members" && <div className="fam-header-actions">
             <button className="fam-button" disabled={demoMode} onClick={invite}>
@@ -268,7 +263,6 @@ function AdminPage(props) {
                 <header className="fam-panel-head">
                   <div>
                     <h2>{copy("family_circle")}</h2>
-                    <p>{copy("profiles_hint")}</p>
                   </div>
                   <span className="fam-soft-count">
                     {tc(messages, 'admin_layout_member_count', count)}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Coffee, GraduationCap, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Coffee, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import MemberAvatar from './MemberAvatar';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
@@ -459,7 +459,6 @@ export default function SchoolTimetablesView() {
           <h1>{t(messages, 'module.school_timetables.name')}</h1>
         </header>
         <div className="school-empty-rich">
-          <div className="school-empty-icon-wrap"><GraduationCap size={32} aria-hidden="true" /></div>
           <p>{msg('module.school_timetables.demo_blocked')}</p>
         </div>
       </div>
@@ -491,13 +490,9 @@ export default function SchoolTimetablesView() {
         <ListPlaceholder failed={loadStatus.failed} onRetry={load} messages={messages} />
       ) : showEmptyState ? (
         <div className="school-empty-rich">
-          <div className="school-empty-icon-wrap" aria-hidden="true"><GraduationCap size={36} /></div>
           <h2 className="school-empty-title">{t(messages, 'module.school_timetables.empty')}</h2>
           {!isChild && (
             <>
-              <p className="school-empty-body">
-                {msg('module.school_timetables.empty_body')}
-              </p>
               <button type="button" className="btn-primary school-empty-cta" onClick={startNew}>
                 <Plus size={16} aria-hidden="true" /> {msg('module.school_timetables.empty_cta')}
               </button>

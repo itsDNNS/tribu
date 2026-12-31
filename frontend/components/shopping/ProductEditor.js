@@ -1,11 +1,11 @@
 import { useShoppingText } from "./useShoppingText";
 import { useEffect, useRef, useState } from 'react';
-import { Heart, Trash2, Check, X, FileImage } from 'lucide-react';
+import { Heart, X, Camera } from 'lucide-react';
 import ShoppingDialog from './ShoppingDialog';
 import { requestClose } from '../ModalDialog';
 import { useApp } from '../../contexts/AppContext';
 import { isNetworkFailure } from '../../lib/offline';
-import { GroceryArt, splitSpec, CATEGORIES, categoryLabel, fold, productKey, shopUnits } from './catalog';
+import { splitSpec, CATEGORIES, categoryLabel, fold, productKey, shopUnits } from './catalog';
 export default function ProductEditor({
   item,
   lists,
@@ -91,17 +91,118 @@ export default function ProductEditor({
       if (mounted.current) setBusy(false);
     }
   }
-  return <ShoppingDialog title={item.id ? tr("module.shopping.edit_item") : tr("module.shopping.visual.artikel_hinzufugen")} onClose={onClose} busy={busy} actions={<>{item.id && <button className="btn danger" disabled={busy} onClick={onDelete}><Trash2 size={14} />{tr("module.shopping.visual.loschen")}</button>}<span className="grow" />{onStoreSearch && <button className="btn" disabled={busy} onClick={event => requestClose(event, onStoreSearch)}>{tr("module.shopping.visual.online_suchen")}</button>}<button className="btn" disabled={busy} onClick={requestClose}>{tr("module.shopping.visual.abbrechen")}</button><button className="btn primary" type="submit" form="shop-product-form" disabled={busy}><Check size={14} />{tr("module.shopping.visual.speichern")}</button></>}>
- <form id="shop-product-form" className="shop-fields" onSubmit={save}>
- <div className="field full"><label htmlFor="shop-item-name">{tr("module.shopping.visual.artikel")}</label><div className="shop-name-row">{draft.photo ? <img className="shop-product-photo" src={draft.photo} alt="" /> : <GroceryArt name={draft.name} />}<input id="shop-item-name" required autoFocus maxLength={160} value={draft.name} onChange={e => change('name', e.target.value)} placeholder={tr("module.shopping.visual.zum_beispiel_milch")} /><button type="button" data-instant className={`shop-favorite-toggle ${favorite ? 'active' : ''}`} onClick={() => onFavorite(draft.name)} aria-label={favorite ? tr("module.shopping.visual.favorit_entfernen") : tr("module.shopping.visual.favorit_speichern")} aria-pressed={favorite}><Heart size={20} /></button></div></div>
- <label className="field">{tr("module.shopping.visual.menge")}<input required type="number" min="0.001" max="99999" step="0.001" inputMode="decimal" value={draft.qty} onChange={e => change('qty', e.target.value)} /></label>
- <label className="field">{tr("module.shopping.visual.einheit")}<input value={draft.unit} maxLength={20} onChange={e => change('unit', e.target.value)} placeholder={tr("module.shopping.visual.z_b_kg_l_stuck")} list="shop-units" /></label>
- <datalist id="shop-units">{shopUnits(lang).map(v => <option key={v} value={v} />)}</datalist>
- {showCategory && <label className="field">{tr("module.shopping.visual.kategorie")}<select value={customCategory ? '__custom__' : draft.category} onChange={e => { if(e.target.value === '__custom__'){setCustomCategory(true);change('category','');}else{setCustomCategory(false);change('category',e.target.value);} }}>{[...new Map([...CATEGORIES, ...categories, draft.category].filter(Boolean).map(v => [fold(v), v])).values()].map(v => <option key={v} value={v}>{categoryLabel(v, tr)}</option>)}<option value="__custom__">{tr('module.shopping.visual.custom_category')}</option></select>{customCategory&&<input aria-label={tr('module.shopping.visual.custom_category')} required maxLength={100} autoFocus value={draft.category} onChange={e=>change('category',e.target.value)}/>}</label>}
- <label className="field">{tr("module.shopping.visual.einkaufsliste")}<select value={draft.list_id} onChange={e => change('list_id', Number(e.target.value))}>{lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select></label>
- <label className="field full">{tr("module.shopping.visual.details_fur_die_familie")}<input maxLength={500} value={draft.notes} onChange={e => change('notes', e.target.value)} placeholder={tr("module.shopping.visual.zum_beispiel_1_5_fett_oder_die_lieblingsmarke")} /></label>
- <label className="field full">{tr("module.shopping.visual.dringlichkeit")}<select value={draft.priority} onChange={e => change('priority', e.target.value)}><option value="normal">{tr("module.shopping.visual.beim_nachsten_einkauf")}</option><option value="urgent">{tr("module.shopping.visual.dringend")}</option></select></label>
- <div className="field full"><label htmlFor="shop-photo-file">{tr("module.shopping.visual.produktfoto_optional")}</label><div className="shop-photo-area"><span>{draft.photo ? <img src={draft.photo} alt={tr("module.shopping.visual.produktfoto")} /> : <FileImage size={20} />}</span><div className="grow"><input id="shop-photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => photo(e.target.files[0])} /><p>{tr("module.shopping.visual.fur_eure_familie_gespeichert_jpg_png_oder_webp_maximal_")}</p></div>{draft.photo && <button type="button" className="icon-button bare" aria-label={tr("module.shopping.visual.foto_entfernen")} onClick={() => change('photo', null)}><X size={15} /></button>}</div></div>
- {error && <p role="alert" className="shop-error full">{error}</p>}
- </form></ShoppingDialog>;
+  const categoryChoices = showCategory && new Map(
+    [...CATEGORIES, ...categories, draft.category].filter(Boolean).map(value => [fold(value), value]),
+  );
+
+  return (
+    <ShoppingDialog
+      title={item.id ? tr('module.shopping.edit_item') : tr('module.shopping.visual.artikel_hinzufugen')}
+      onClose={onClose}
+      busy={busy}
+      actions={(
+        <>
+          {item.id && (
+            <button type="button" className="btn danger" disabled={busy} onClick={onDelete}>
+              {tr('module.shopping.visual.loschen')}
+            </button>
+          )}
+          <button type="button" className="btn" disabled={busy} onClick={requestClose}>
+            {tr('module.shopping.visual.abbrechen')}
+          </button>
+          <button className="btn primary" type="submit" form="shop-product-form" disabled={busy}>
+            {tr('module.shopping.visual.speichern')}
+          </button>
+        </>
+      )}
+    >
+      <form id="shop-product-form" className="shop-fields" onSubmit={save}>
+        <div className="field full">
+          <label htmlFor="shop-item-name">{tr('module.shopping.visual.artikel')}</label>
+          <div className="shop-name-row">
+            <input id="shop-item-name" required autoFocus maxLength={160} value={draft.name}
+              onChange={e => change('name', e.target.value)} />
+            <button type="button" data-instant className="shop-favorite-toggle"
+              onClick={() => onFavorite(draft.name)} aria-pressed={favorite}
+              aria-label={tr(favorite ? 'module.shopping.visual.favorit_entfernen' : 'module.shopping.visual.favorit_speichern')}>
+              <Heart size={20} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+          {onStoreSearch && (
+            <button type="button" data-instant className="shop-find-online" disabled={busy}
+              onClick={event => requestClose(event, onStoreSearch)}>
+              {tr('module.shopping.visual.online_suchen')}
+            </button>
+          )}
+        </div>
+        <label className="field">
+          {tr('module.shopping.visual.menge')}
+          <input required type="number" min="0.001" max="99999" step="0.001" inputMode="decimal"
+            value={draft.qty} onChange={e => change('qty', e.target.value)} />
+        </label>
+        <label className="field">
+          {tr('module.shopping.visual.einheit')}
+          <input value={draft.unit} maxLength={20} onChange={e => change('unit', e.target.value)}
+            placeholder={tr('module.shopping.visual.z_b_kg_l_stuck')} list="shop-units" />
+        </label>
+        <datalist id="shop-units">{shopUnits(lang).map(v => <option key={v} value={v} />)}</datalist>
+        {showCategory && (
+          <label className="field">
+            {tr('module.shopping.visual.kategorie')}
+            <select value={customCategory ? '__custom__' : draft.category} onChange={e => {
+              const custom = e.target.value === '__custom__';
+              setCustomCategory(custom);
+              change('category', custom ? '' : e.target.value);
+            }}>
+              {[...categoryChoices.values()].map(v => <option key={v} value={v}>{categoryLabel(v, tr)}</option>)}
+              <option value="__custom__">{tr('module.shopping.visual.custom_category')}</option>
+            </select>
+          </label>
+        )}
+        <label className={showCategory ? 'field' : 'field full'}>
+          {tr('module.shopping.visual.einkaufsliste')}
+          <select value={draft.list_id} onChange={e => change('list_id', Number(e.target.value))}>
+            {lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
+          </select>
+        </label>
+        {showCategory && customCategory && (
+          <label className="field full">
+            {tr('module.shopping.visual.custom_category')}
+            <input required maxLength={100} autoFocus value={draft.category} onChange={e => change('category', e.target.value)} />
+          </label>
+        )}
+        <label className="field full">
+          {tr('module.shopping.visual.dringlichkeit')}
+          <select value={draft.priority} onChange={e => change('priority', e.target.value)}>
+            <option value="normal">{tr('module.shopping.visual.beim_nachsten_einkauf')}</option>
+            <option value="urgent">{tr('module.shopping.visual.dringend')}</option>
+          </select>
+        </label>
+        <label className="field full">
+          {tr('module.shopping.visual.details_fur_die_familie')}
+          <input maxLength={500} value={draft.notes} onChange={e => change('notes', e.target.value)}
+            placeholder={tr('module.shopping.visual.zum_beispiel_1_5_fett_oder_die_lieblingsmarke')} />
+        </label>
+        <div className="shop-upload full">
+          {draft.photo && <img className="shop-product-photo" src={draft.photo} alt={tr('module.shopping.visual.produktfoto')} />}
+          <div>
+            <label className="shop-upload-label" htmlFor="shop-photo-file">
+              <Camera size={18} aria-hidden="true" />
+              {tr('module.shopping.visual.produktfoto_optional')}
+              <input id="shop-photo-file" type="file" accept="image/jpeg,image/png,image/webp"
+                aria-describedby="shop-photo-format" onChange={e => photo(e.target.files[0])} />
+            </label>
+            <p id="shop-photo-format">{tr('module.shopping.visual.fur_eure_familie_gespeichert_jpg_png_oder_webp_maximal_')}</p>
+          </div>
+          {draft.photo && (
+            <button type="button" className="icon-button bare" aria-label={tr('module.shopping.visual.foto_entfernen')}
+              onClick={() => change('photo', null)}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {error && <p role="alert" className="shop-error full">{error}</p>}
+      </form>
+    </ShoppingDialog>
+  );
 }

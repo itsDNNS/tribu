@@ -12,7 +12,7 @@ export default function ActivityView() {
       </header>
 
       <div className="activity-history-layout">
-        <HouseholdActivityFeed activity={activity} messages={messages} lang={lang} limit={0} loadStatus={loadState.activity} onRetry={() => loadActivity()} />
+        <HouseholdActivityFeed bare activity={activity} messages={messages} lang={lang} limit={0} loadStatus={loadState.activity} onRetry={() => loadActivity()} />
       </div>
     </div>
   );

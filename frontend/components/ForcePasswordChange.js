@@ -51,7 +51,7 @@ export default function ForcePasswordChange() {
   const describedBy = (field, hintId) => [hintId, invalidField === field && 'force-password-error'].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="auth-card glass">
+    <div className="auth-card">
         <h2 style={{ marginBottom: 'var(--space-sm)', fontSize: '1.2rem' }}>{t(messages, 'force_change_password_title')}</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: 'var(--space-md)' }}>
           {t(messages, 'force_change_password_desc')}

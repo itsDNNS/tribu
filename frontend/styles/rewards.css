@@ -16,7 +16,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-tabs::-webkit-scrollbar { display: none; }
 .rewards-tab { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .rewards-tab.active { background: var(--surface-paper); border-color: var(--border-subtle); color: var(--text-primary); box-shadow: var(--shadow-soft); }
-.rewards-tab-badge { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent-rose) 18%, var(--surface-paper)); color: var(--accent-rose); font-size: 0.7rem; font-weight: 850; }
+.rewards-tab-badge { color: var(--color-text-secondary); font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 .rewards-card { padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
 .rewards-section { display: grid; gap: 10px; min-width: 0; }
@@ -50,7 +50,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 /* Overview: my stars and goal, and what waits for a grown-up */
 .rewards-overview, .rewards-wishes { display: grid; gap: 18px; }
 .rewards-top { display: grid; gap: 16px; }
-@media (min-width: 900px) { .rewards-top.with-waiting { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; } }
+@media (min-width: 1100px) { .rewards-top.with-waiting { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; } }
 
 .rewards-hero { display: grid; gap: 18px; align-content: start; padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--person-color) 22%, var(--border-subtle)); border-radius: 24px; background: var(--surface-paper); box-shadow: var(--shadow-md); }
 .rewards-hero.reached { border-color: color-mix(in srgb, var(--accent-amber) 45%, var(--border-subtle)); }
@@ -189,11 +189,6 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-history-amount.plus { color: var(--text-primary); }
 
 /* Dialogs */
-.rewards-dialog { border: 1px solid var(--border-subtle); background: var(--surface-paper); box-shadow: var(--shadow-lg); }
-.rewards-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.rewards-dialog-title { margin: 0; font-size: 1.12rem; font-weight: 820; color: var(--text-primary); }
-.rewards-dialog-close { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer; }
-.rewards-dialog-close:hover { background: var(--surface-soft); color: var(--text-primary); }
 .rewards-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rewards-dialog-actions .rewards-delete-trigger, .rewards-dialog-actions .rewards-danger { margin-right: auto; }
 .rewards-danger { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); border-color: var(--danger); }
@@ -202,13 +197,30 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-field legend, .rewards-field > label, .rewards-field-label { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 650; color: var(--text-primary); }
 .rewards-field .form-input { width: 100%; }
 .rewards-field-hint { color: var(--text-muted); font-size: 0.8rem; }
-.rewards-people { display: flex; flex-wrap: wrap; gap: 8px; }
-.rewards-person { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-paper); color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 650; cursor: pointer; }
-.rewards-person.selected { border-color: var(--amethyst); background: color-mix(in srgb, var(--amethyst) 10%, var(--surface-paper)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amethyst) 25%, transparent); }
-.rewards-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.rewards-preset { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-paper)); color: var(--text-secondary); font: inherit; font-size: 0.84rem; font-weight: 650; cursor: pointer; }
-.rewards-preset:hover { color: var(--text-primary); }
-.rewards-preset small { color: color-mix(in srgb, var(--accent-amber) 75%, var(--text-primary)); font-weight: 800; }
+.rewards-people, .rewards-presets { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.rewards-person, .rewards-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: 500 var(--type-body-small-size) var(--font-ui);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rewards-person:hover, .rewards-preset:hover { background: var(--color-surface-hover); }
+.rewards-person.selected, .rewards-preset.selected {
+  background: var(--color-surface-raised);
+  outline: 1px solid var(--color-text);
+  outline-offset: -1px;
+  font-weight: 650;
+}
+.rewards-preset small { color: var(--color-text-secondary); font-size: inherit; }
 .rewards-stars-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rewards-stars-hint { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; }
 .rewards-stars-hint svg { color: var(--accent-rose); }
@@ -249,12 +261,128 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
   .rewards-bar-fill, .rewards-family-share { transition: none; }
 }
 
-/* The rewards card on Today */
-.rewards-progress-bar { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text-primary) 8%, transparent); overflow: hidden; }
-.rewards-progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--amethyst); transition: width 0.4s var(--ease-out-expo); }
-.rewards-child-copy { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.rewards-widget-pending { margin-bottom: 10px; }
-.rewards-widget-family { display: grid; grid-template-columns: auto minmax(0, auto) minmax(60px, 1fr) auto; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--accent-sky) 26%, var(--border-subtle)); border-radius: 11px; background: color-mix(in srgb, var(--accent-sky) 8%, var(--surface-paper)); font-size: 0.8rem; }
-.rewards-widget-family > svg { color: color-mix(in srgb, var(--accent-sky) 80%, var(--text-primary)); }
-.rewards-widget-family-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-weight: 720; }
-.rewards-widget-family-count { color: var(--text-secondary); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Today uses the same balances, goal bars and currency as Rewards. */
+.rewards-widget-card { min-width: 0; }
+.rewards-widget-card .bento-card-header {
+  min-height: 28px;
+  margin-bottom: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.rewards-widget-card .dashboard-card-link {
+  min-height: 28px;
+  color: var(--color-text-secondary);
+  font: 600 var(--type-body-small-size)/1.4 var(--font-ui);
+  white-space: normal;
+}
+.rewards-widget-card .dashboard-card-link svg { width: 16px; height: 16px; }
+.rewards-widget-body {
+  font-size: var(--type-body-small-size);
+  overflow-wrap: anywhere;
+}
+.rewards-widget-body > :is(.rewards-widget-note, .rewards-widget-skeleton, .rewards-widget-goal, .rewards-widget-balance) {
+  padding-block: var(--space-3);
+  margin: 0;
+}
+.rewards-widget-body .list-notice { border: 0; }
+.rewards-child-list { list-style: none; padding: 0; margin: 0; }
+.rewards-child-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--color-text);
+}
+.rewards-child-row + .rewards-child-row { border-top: 1px solid var(--color-line); }
+.rewards-child-copy {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.rewards-child-row .rewards-bar { grid-column: 1 / -1; }
+.rewards-child-name { font-weight: 600; }
+.rewards-child-target { font-size: var(--type-label-size); color: var(--color-text-muted); }
+.rewards-target-cost { font-weight: 450; color: var(--color-text-muted); }
+.rewards-child-row > .rewards-stars { font-size: var(--type-body-small-size); font-weight: 650; }
+.rewards-child-row .rewards-stars svg { color: var(--color-text-secondary); }
+.rewards-widget-card .rewards-bar { height: 5px; --bar-color: var(--color-text-muted); }
+.rewards-widget-family {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.rewards-widget-family:only-child { border-top: 0; }
+.rewards-widget-family .rewards-bar { grid-column: 1 / -1; grid-row: 2; }
+.rewards-widget-family-count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+
+.rewards-page :is(.rewards-card, .rewards-hero, .rewards-family-goal, .rewards-member) {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  padding: var(--space-4);
+}
+.rewards-page :is(.rewards-section-title, .rewards-hero-kicker, .rewards-family-kicker),
+.gifts-page .rewards-section-title {
+  color: var(--color-text);
+  font-size: var(--type-body-small-size);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rewards-page .rewards-hero { align-content: start; gap: var(--space-3); }
+.rewards-page .rewards-hero-value { font-size: 2.25rem; font-weight: 650; }
+.rewards-page .rewards-hero-empty { padding: 0; border: 0; background: none; }
+.rewards-page :is(.rewards-link-btn, .rewards-currency-chip),
+.gifts-page :is(.gifts-header-actions .btn-secondary, .gifts-occasion-foot .btn-ghost) {
+  color: var(--color-text-secondary);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.rewards-page .rewards-family-bar { height: 10px; }
+.rewards-page .rewards-family-icon { background: none; }
+.rewards-page .rewards-members { padding: 0; border-block: 1px solid var(--color-line); gap: var(--space-4); }
+.rewards-page .rewards-member { border: 0; padding: var(--space-4) 0; background: transparent; }
+.rewards-page .rewards-icon-btn, .gifts-page .rewards-icon-btn { border-color: transparent; background: transparent; box-shadow: none; }
+.rewards-page :is(.rewards-icon-btn, .rewards-link-btn, .rewards-currency-chip):hover, .gifts-page .rewards-icon-btn:hover { background: var(--color-surface-hover); }
+@media (max-width: 570px) {
+  .rewards-page .rewards-members { gap: 0; }
+  .rewards-page .rewards-member + .rewards-member { border-top: 1px solid var(--color-line); }
+}
+
+.rewards-page .rewards-hero:has(.rewards-hero-empty) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}
+.rewards-page .rewards-hero-empty .rewards-link-btn { color: var(--color-accent); }
+@media (min-width: 1100px) {
+  .rewards-page .rewards-top.with-waiting:has(.rewards-hero-empty) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-8);
+  }
+  .rewards-page .with-waiting .rewards-hero:has(.rewards-hero-empty) {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
+
+@media (max-width: 430px) {
+  .rewards-waiting-row:has(.rewards-waiting-actions > button:only-child) { grid-template-columns: 30px minmax(0, 1fr); }
+  .rewards-waiting-actions:has(> button:only-child) { grid-column: 2; }
+}

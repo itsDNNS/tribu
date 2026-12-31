@@ -428,9 +428,7 @@ export default function ContactsView() {
                   onEdit={openEdit}
                   onBack={() => setSelectedId(null, { closeDetail: true })}
                 />
-              ) : (
-                <p className="contacts-select-hint">{t(messages, 'module.contacts.select_hint')}</p>
-              )}
+              ) : null}
             </div>
           </div>
 

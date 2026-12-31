@@ -228,7 +228,7 @@ function Overview({ rw, messages, members, me, isAdult, tasks, lang, starsName, 
                   {goal ? (
                     <div className="rewards-member-goal">
                       <span className="rewards-member-goal-name"><WishIcon icon={goal.reward.icon} size={14} /> {goal.reward.name}</span>
-                      <Progress value={goal.progress} color={colorOf(member)} label={goal.reward.name} max={goal.cost} now={goal.points} />
+                      <Progress color={colorOf(member)} label={goal.reward.name} max={goal.cost} now={goal.points} />
                       <small>{goal.reached ? t(messages, 'module.rewards.goal_reached_short') : t(messages, 'module.rewards.goal_left').replace('{count}', goal.remaining)}</small>
                     </div>
                   ) : (
@@ -293,7 +293,7 @@ function MyGoal({ rw, messages, me, color, starsName, setTab }) {
             <strong>{goal.reward.name}</strong>
             <span className="rewards-hero-count">{Math.min(goal.points, goal.cost)} / {goal.cost}</span>
           </div>
-          <Progress value={goal.progress} color={color} label={goal.reward.name} max={goal.cost} now={goal.points} />
+          <Progress color={color} label={goal.reward.name} max={goal.cost} now={goal.points} />
           <div className="rewards-hero-foot">
             {goal.reached ? (
               asked ? (
@@ -314,8 +314,6 @@ function MyGoal({ rw, messages, me, color, starsName, setTab }) {
         </div>
       ) : (
         <div className="rewards-hero-empty">
-          <Target size={18} aria-hidden="true" />
-          <span>{t(messages, 'module.rewards.pick_goal')}</span>
           <button type="button" className="btn-secondary rewards-link-btn" onClick={() => setTab('wishes')}>{t(messages, 'module.rewards.see_wishes')}</button>
         </div>
       )}
@@ -568,7 +566,6 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
           {wishes.map((wish) => {
             const mine = balance.goal_reward_id === wish.id;
             const paused = wish.is_active === false;
-            const progress = Math.min(1, (balance.balance || 0) / wish.cost);
             const canRedeem = !paused && (balance.balance || 0) >= wish.cost && !asked.has(wish.id);
             return (
               <article key={wish.id} className={`rewards-wish${mine ? ' mine' : ''}${paused ? ' paused' : ''}`}>
@@ -584,7 +581,7 @@ function Wishes({ rw, messages, isAdult, locale, starsName, stars, colorOf, memb
                 </div>
                 <strong className="rewards-wish-name">{wish.name}</strong>
                 <span className="rewards-wish-cost">{stars(wish.cost)}</span>
-                {!paused && <Progress value={progress} label={wish.name} max={wish.cost} now={Math.min(wish.cost, balance.balance || 0)} />}
+                {!paused && <Progress label={wish.name} max={wish.cost} now={balance.balance || 0} />}
                 {!paused && (
                   <div className="rewards-wish-actions">
                     <button

@@ -1,0 +1,336 @@
+/* Shared form controls. Preserve the native date picker, input type and validation. */
+:root {
+  --field-edge: color-mix(in srgb, var(--color-text) 23%, var(--color-surface));
+}
+:is(dialog, .auth-card, .view-enter) :is(.form-input, .capture-input),
+:is(dialog.tribu-calendar-dialog, dialog.shop-dialog, .settings-form, .template-editor) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--field-edge);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: none;
+  font: 400 1rem/1.35 var(--font-ui);
+}
+dialog :is(.ui-sheet-body, .tc-modal-body, .shop-modal-body) :is(.form-input, .tc-field input:not([type="checkbox"]), .tc-field select, .tc-field textarea, .shop-fields input:not([type="file"]), .shop-fields select) {
+  width: 100%;
+  padding: 10px 12px;
+}
+
+dialog[open] :is(input,textarea)::placeholder,
+:is(.auth-card, .view-enter) .form-input::placeholder { color: var(--color-text-muted); opacity: 1; }
+dialog[open] :is(input, textarea, select, summary, a, button):focus-visible,
+dialog[open] .form-input:focus-visible,
+:is(.view-enter, .auth-card) .form-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+dialog[open] :is(input,textarea,select):focus-visible:not([type="checkbox"],[type="radio"],[type="file"]) {
+  border-color: var(--color-accent);
+  box-shadow: none;
+  outline-offset: -2px;
+}
+dialog[open] :is(input,select,textarea)[aria-invalid="true"] { border-color: var(--color-danger); }
+dialog :is(input,select,textarea):disabled { color: var(--color-text-muted); }
+dialog :is(button,input,textarea,select,summary) { scroll-margin-block: var(--space-2); }
+:is(dialog, .auth-card, .view-enter) :is(.form-field > label, .rewards-field > label, .rewards-field > legend, .rewards-field-label, .meal-form-label, .recipe-form-label, .tc-field, .shop-fields .field, .event-members-head > span) {
+  font-size: var(--type-body-small-size);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+dialog[open] :is(.form-field, .rewards-field, .tc-field, .shop-fields .field) {
+  margin: 0;
+  min-width: 0;
+  gap: 6px;
+}
+dialog[open] :is(.form-field, .rewards-field, .tc-field, .shop-fields .field) > label {
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+}
+dialog[open] :is(.tc-form-hint, .rewards-field-hint, .tc-remind-hint, .gifts-dialog-hint, .contact-birthday-hint, #shop-photo-format) {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* Inline forms and sign-in use the same action hierarchy as dialogs. */
+.auth-card, .auth-card.welcome-card {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  padding: clamp(16px, 4vw, 24px);
+}
+.auth-card .auth-form, .settings-form, .set-password-form { gap: var(--space-4); min-width: 0; }
+:is(.auth-card, .settings-form, .set-password-form) .form-field { gap: 6px; min-width: 0; }
+:is(.auth-card, .settings-form, .template-editor, .set-password-form) :is(.btn-primary,.btn-secondary,.btn-ghost,.btn-sm,.btn-demo) {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  box-shadow: none;
+  transform: none;
+}
+:is(.auth-card, .settings-form, .template-editor, .set-password-form) :is(.btn-secondary,.btn-ghost,.btn-demo),
+.auth-card:has(.auth-form) .sso-login-btn {
+  background: none;
+  border: 0;
+  color: var(--color-text-secondary);
+}
+:is(.auth-card, .settings-form, .template-editor, .set-password-form) :is(.btn-secondary,.btn-ghost,.btn-demo):enabled:hover,
+.auth-card:has(.auth-form) .sso-login-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+dialog.admin-dialog .fam-form-grid > label {
+  font-size: var(--type-body-small-size);
+  color: var(--color-text);
+  font-weight: 600;
+  min-width: 0;
+}
+dialog.admin-dialog .fam-form-grid :is(input, select) { min-width: 0; min-height: 44px; font-size: 1rem; }
+
+/* The dialog body scrolls independently of the heading and actions. */
+dialog {
+  --dialog-inset: var(--space-6);
+  --field-gap: var(--space-4);
+}
+dialog[open]::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 38%, transparent);
+  backdrop-filter: none;
+}
+[data-scheme="light"] dialog[open]::backdrop {
+  background: color-mix(in srgb, var(--color-text) 38%, transparent);
+}
+dialog[open]:is(.ui-modal, .tribu-calendar-dialog, .shop-dialog, .ui-bottom-sheet) {
+  border: 0;
+  background: var(--color-surface);
+  box-shadow: none;
+  color: var(--color-text);
+  border-radius: var(--radius-card);
+}
+dialog[open]:is(.tribu-calendar-dialog, .shop-dialog, .rewards-dialog, .meal-dialog, .recipe-dialog, .contact-modal-panel) {
+  max-height: min(calc(100dvh - 40px), calc(var(--ui-viewport-height, 100dvh) - 12px));
+}
+dialog[open] > .dialog-heading,
+dialog.ui-bottom-sheet .ui-bottom-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) calc(var(--dialog-inset) - 12px) var(--space-3) var(--dialog-inset);
+  margin: 0;
+  border: 0;
+  background: var(--color-surface);
+}
+.dialog-heading > div { min-width: 0; overflow-wrap: anywhere; }
+dialog[open] :is(.dialog-heading, .ui-bottom-sheet-head) h2, dialog .cal-dialog-title {
+  color: var(--color-text);
+  font: 650 1.25rem/1.3 var(--font-ui);
+  letter-spacing: -.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dialog-heading p { margin: 4px 0 0; font-size: var(--type-body-small-size); color: var(--color-text-secondary); }
+dialog[open] :is(.dialog-close, .ui-bottom-sheet-close) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+dialog[open] :is(.dialog-close, .ui-bottom-sheet-close):hover { background: var(--color-surface-hover); }
+dialog.ui-bottom-sheet .ui-bottom-sheet-body {
+  padding: 4px var(--dialog-inset) calc(16px + env(safe-area-inset-bottom));
+}
+dialog[open] :is(.tc-modal-body, .shop-modal-body, .ui-sheet-body) {
+  padding: 4px var(--dialog-inset) 20px;
+  min-height: 0;
+  min-width: 0;
+  gap: var(--field-gap);
+  scroll-padding-block: 4px;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+dialog[open] :is(.tc-modal-actions, .ui-sheet-actions),
+dialog[open] > .shop-modal-actions {
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  justify-content: flex-end;
+  padding: 12px var(--dialog-inset) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions, .modal-ask, .cal-dialog-actions) button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: 0;
+  padding: 8px 12px;
+  font: 550 var(--type-body-small-size)/1.4 var(--font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  background: none;
+  border: 0;
+  color: var(--color-text-secondary);
+  transform: none;
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions, .modal-ask, .cal-dialog-actions) button:enabled:hover {
+  background: var(--color-surface-hover);
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions, .modal-ask, .cal-dialog-actions) :is(.danger, .rewards-danger, .meal-dialog-delete, .recipe-dialog-delete, .modal-delete-trigger, .cal-dialog-delete-all, .rewards-delete-trigger) {
+  background: none;
+  color: var(--color-danger);
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions, .cal-dialog-actions) button:is(.btn-primary, .primary, .confirm-main) {
+  font-weight: 650;
+  color: var(--color-text-on-accent);
+  background: var(--color-accent-fill);
+  padding-inline: var(--space-4);
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions, .cal-dialog-actions) button:is(.btn-primary, .primary, .confirm-main):enabled:hover {
+  background: var(--color-accent-fill-end);
+}
+dialog[open] :is(.ui-sheet-actions, .shop-modal-actions, .tc-modal-actions) button:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  opacity: 1;
+  cursor: not-allowed;
+}
+dialog :is(.meal-form-actions-right, .recipe-form-actions-right) { margin-left: auto; flex-wrap: wrap; }
+dialog .modal-ask { padding: 16px var(--dialog-inset); background: var(--color-surface); border-color: var(--color-line); box-shadow: none; }
+dialog.cal-dialog .cal-dialog-actions { gap: 4px; }
+dialog[open] .cal-dialog-actions .btn-sm { text-align: center; }
+dialog[open] .shop-menu button { min-height: 48px; font-size: var(--type-body-small-size); text-align: left; }
+dialog[open] .shop-menu button:hover { background: var(--color-surface-hover); }
+dialog[open] .gifts-read-btn { padding: 0 6px; border: 0; background: none; color: var(--color-text); box-shadow: none; }
+dialog[open] .gifts-read-btn:disabled { color: var(--color-text-muted); opacity: 1; }
+dialog[open] .meal-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--field-gap) 12px; }
+dialog[open] .meal-form-grid > :first-child { grid-column: 1/-1; }
+@media (max-width: 370px) {
+  dialog[open] .meal-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+dialog[open] .cal-dialog-subtitle { line-height: 1.5; color: var(--color-text-secondary); }
+@media (min-width: 769px) {
+  dialog[open]:is(.tribu-calendar-dialog:has(#calendar-event-form), .rewards-dialog, .shop-dialog:not(.wide), .contact-modal-panel:not(.contact-duplicates-panel)) {
+    width: min(568px, calc(100vw - 48px));
+    max-width: none;
+  }
+  dialog.ui-bottom-sheet:not([data-anchored], .account-sheet) { margin: auto; }
+  dialog .ui-bottom-sheet-grab { display: none; }
+}
+@media (max-width: 768px) {
+  dialog { --dialog-inset: var(--space-4); --field-gap: var(--space-3); }
+  dialog[open]:is(.tribu-calendar-dialog, .shop-dialog, .ui-modal, .ui-bottom-sheet):not(.cal-dialog) {
+    position: fixed;
+    inset: auto 0 max(0px, calc(100dvh - var(--ui-viewport-height, 100dvh) - var(--ui-viewport-top, 0px)));
+    margin: 0 auto;
+    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
+    width: 100%;
+    max-width: 640px;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+  dialog[open] > .dialog-heading { padding-block: 8px; }
+  dialog[open] :is(.dialog-heading, .ui-bottom-sheet-head) h2 { font-size: 1.125rem; }
+  dialog[open] :is(.tc-modal-actions, .shop-modal-actions, .ui-sheet-actions) button { padding-inline: 8px; }
+}
+@media (max-width: 359px) {
+  dialog[open] :is(.tc-modal-actions, .shop-modal-actions, .ui-sheet-actions) { gap: 4px; }
+  dialog[open] :is(.tc-modal-actions, .shop-modal-actions, .ui-sheet-actions) button { padding-inline: 6px; }
+}
+
+/* Calendar, task and shopping editors */
+#calendar-event-form .tc-form-grid, #shop-product-form, .task-edit-fields, .event-when {
+  display: grid;
+  gap: var(--field-gap) 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+#calendar-event-form .event-when { grid-template-columns: minmax(0,1.35fr) repeat(2, minmax(0,1fr)); }
+#calendar-event-form .event-when .tc-field { min-width: 0; grid-column: auto; }
+#calendar-event-form .tc-people { display: flex; flex-wrap: wrap; gap: 0 18px; }
+#calendar-event-form .tc-people label, #calendar-event-form .tc-check {
+  font-size: var(--type-body-small-size);
+  font-weight: 450;
+  color: var(--color-text);
+  cursor: pointer;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+#calendar-event-form .tc-people label { padding: 0; background: none; border: 0; }
+#calendar-event-form input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--color-accent-fill); }
+.event-members-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+#calendar-event-form .tc-remind { margin-top: -12px; }
+#calendar-event-form .tc-remind-hint { margin-left: 26px; }
+#calendar-event-form .tc-advanced { padding: 0; border-top: 1px solid var(--color-line); }
+#calendar-event-form .tc-advanced summary { color: var(--color-text-secondary); font-size: var(--type-body-small-size); padding: 12px 0; min-height: 44px; font-weight: 550; }
+#calendar-event-form .tc-advanced .tc-form-grid { margin-top: 4px; }
+#calendar-event-form .tc-advanced .tc-people { gap: 0 12px; }
+#calendar-event-form textarea, .rewards-dialog:has(.task-edit-fields) textarea { min-height: 68px; resize: vertical; }
+#shop-product-form .shop-name-row { display: flex; gap: 8px; }
+#shop-product-form .shop-favorite-toggle { border: 0; background: none; color: var(--color-text-secondary); }
+#shop-product-form .shop-favorite-toggle[aria-pressed=true] { color: var(--color-accent); }
+#shop-product-form .shop-favorite-toggle:hover { background: var(--color-surface-hover); }
+.shop-dialog:has(#shop-product-form) .shop-modal-actions .danger { margin-right: auto; }
+.shop-find-online { align-self: flex-start; color: var(--color-accent); min-height: 44px; }
+.shop-upload { display: flex; align-items: center; gap: 12px; }
+.shop-upload .shop-product-photo { width: 56px; height: 56px; border-radius: var(--radius-control); object-fit: cover; }
+.shop-upload > div { min-width: 0; flex: 1; }
+.shop-upload-label {
+  display: inline-flex;
+  position: relative;
+  min-height: 44px;
+  gap: 8px;
+  align-items: center;
+  color: var(--color-text);
+  font-size: var(--type-body-small-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+.shop-upload-label svg { flex: none; }
+.shop-upload-label:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.shop-upload-label input[type=file] { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; cursor: pointer; }
+@media (max-width: 560px) {
+  #calendar-event-form .event-when { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #calendar-event-form .event-when .tc-field:first-child,
+  .task-edit-fields > .rewards-field:first-child, .task-edit-fields > .rewards-field:last-child { grid-column: 1 / -1; }
+  #calendar-event-form .tc-people { gap: 0 12px; }
+  #calendar-event-form .tc-people label, #calendar-event-form .tc-check { min-height: 44px; }
+  #calendar-event-form .event-when input, #shop-product-form select { padding-inline: 8px; }
+}
+@media (max-width: 350px) {
+  #shop-product-form .field:has(select) { grid-column: 1/-1; }
+}
+
+/* Keep the actions visible in landscape. At extreme heights the whole sheet scrolls. */
+@media (max-height: 480px) {
+  dialog[open] > .dialog-heading { padding-block: 4px; }
+  dialog[open] :is(.ui-sheet-actions, .tc-modal-actions), dialog[open] > .shop-modal-actions {
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 300px) {
+  dialog[open]:has(> .ui-sheet-form), dialog[open]:is(.shop-dialog,.tribu-calendar-dialog) { overflow-y: auto; }
+  dialog[open] :is(.tc-modal-body,.ui-sheet-body,.shop-modal-body) { flex: none; overflow: visible; }
+}

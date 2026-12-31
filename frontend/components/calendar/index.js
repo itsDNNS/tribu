@@ -25,11 +25,10 @@ import {
 import { useApp } from '../../contexts/AppContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useCalendar } from '../../hooks/useCalendar';
-import { t, tc } from '../../lib/i18n';
+import { t } from '../../lib/i18n';
 import { parseDate } from '../../lib/helpers';
 import { localeForLang } from '../../lib/dates';
 import { eventOccursOn, overlapEnd } from '../../lib/calendar-dates';
-import { getMemberColor } from '../../lib/member-colors';
 import { getCalendarEventIcon } from '../../lib/calendar-icons';
 import ListPlaceholder from '../ListPlaceholder';
 import PersonFilter from '../PersonFilter';
@@ -389,7 +388,8 @@ export default function CalendarView(props) {
     <PersonFilter
       members={members}
       value={memberFilter}
-      onChange={setMemberFilter}
+      allowSingle
+      onChange={(value) => setMemberFilter((current) => current === value ? null : value)}
       label={plannerText(messages, 'family_filter')}
       messages={messages}
       compact={compact}
@@ -482,7 +482,7 @@ export default function CalendarView(props) {
           </div>
         )}
       </div>
-      {!compact && personFilter}
+      {!compact && members.length > 0 && <div className="tc-family-filters">{personFilter}</div>}
       {cal.rangeError && <ListPlaceholder failed error="module.calendar.mockup.load_error" onRetry={cal.loadEventsForRange} messages={messages} />}
       {!cal.rangeError &&
         (compact ? (
@@ -554,6 +554,7 @@ export default function CalendarView(props) {
           <section
             className="tc-calendar-shell"
             aria-label={t(messages, 'calendar')}
+            aria-description={plannerText(messages, 'arrow_hint')}
           >
             <div className="tc-calendar-grid">
               {weekdayDates.map((date) => (
@@ -615,29 +616,6 @@ export default function CalendarView(props) {
                 );
               })}
             </div>
-            <footer className="ui-month-caption">
-              <span>
-                ● &nbsp;
-                {tc(
-                    messages,
-                    'module.responsive.month_count',
-                    allEvents.filter(
-                      (event) =>
-                        matches(event) &&
-                        days.some(
-                          (date) =>
-                            date.getMonth() === first.getMonth() &&
-                            eventOccursOn(event, date),
-                        ),
-                    ).length,
-                  )
-                  .replace(
-                    '{month}',
-                    first.toLocaleDateString(locale, { month: 'long' }),
-                  )}
-              </span>
-              <span>{plannerText(messages, 'arrow_hint')}</span>
-            </footer>
           </section>
         ) : (
           <div className="tc-week-scroll">
@@ -698,24 +676,6 @@ export default function CalendarView(props) {
             </div>
           </div>
         ))}
-      <div className="tc-family-filters" aria-label={copy('people')}>
-        {members.map((member, index) => (
-          <button
-            key={member.user_id}
-            aria-pressed={String(memberFilter) === String(member.user_id)}
-            onClick={() =>
-              setMemberFilter((current) =>
-                String(current) === String(member.user_id)
-                  ? null
-                  : member.user_id,
-              )
-            }
-          >
-            <span style={{ background: getMemberColor(member, index) }} />
-            {member.display_name}
-          </button>
-        ))}
-      </div>
       {modal?.kind === 'date' && (
         <CalendarDialog
           title={plannerText(messages, 'choose_date')}

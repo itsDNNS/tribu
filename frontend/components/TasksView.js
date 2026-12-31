@@ -146,6 +146,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
             label={t(messages, 'module.tasks.filter_assignee')}
             messages={messages}
             compact={isMobile}
+            showInitials={false}
           />
         )}
         <button
@@ -181,7 +182,7 @@ export default function TasksView({ createRequest, onCreateHandled }) {
             key={key}
             name={key}
             label={t(messages, GROUP_LABELS[key])}
-            count={items.length}
+            count={key === 'done' || key === 'overdue' || hidden > 0 ? items.length : null}
             foldable={key === 'done' || (key === 'overdue' && items.length > OVERDUE_FOLD_LIMIT)}
           >
             {(hidden && !allUpcoming ? items.slice(0, UPCOMING_PREVIEW) : items).map(row(key))}

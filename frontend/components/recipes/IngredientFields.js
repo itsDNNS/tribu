@@ -38,9 +38,7 @@ export default function IngredientFields({
           {t(messages, key('ingredient_add'))}
         </button>
       </div>
-      {ingredients.length === 0 ? (
-        <p className="ingredient-empty">{t(messages, key('ingredient_none'))}</p>
-      ) : (
+      {ingredients.length > 0 && (
         <>
           <datalist id={datalistId}>
             {hints.map((name) => <option key={name} value={name} />)}

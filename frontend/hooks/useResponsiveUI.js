@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // Observe the actual planning surface: a tablet sidebar can consume 229px.
-export function usePlannerLayout() {
+export function usePlannerLayout(compactBelow = 800) {
   const ref = useRef(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -9,14 +9,14 @@ export function usePlannerLayout() {
     if (!element) return;
     const measure = () => {
       const width = element.getBoundingClientRect().width;
-      if (width > 0) setCompact(width < 800);
+      if (width > 0) setCompact(width < compactBelow);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [compactBelow]);
   return { ref, compact };
 }
 

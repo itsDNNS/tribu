@@ -5,7 +5,7 @@ const { getFamilyId, seedShoppingItem, seedShoppingList } = require('../helpers/
 test.describe('Home screen shortcuts', () => {
   test('"New shopping item" opens "+" on shopping', async ({ authedPage: page }) => {
     await page.goto('/?action=new-shopping');
-    const sheet = page.getByRole('dialog', { name: 'What would you like to add?' });
+    const sheet = page.getByRole('dialog', { name: 'New entry' });
     await expect(sheet).toBeVisible({ timeout: 15000 });
     await sheet.getByRole('textbox', { name: 'Quick capture' }).fill('Oat milk');
     await expect(sheet.getByRole('group', { name: 'Type of Oat milk' }).getByRole('button', { name: 'Shopping' })).toHaveAttribute('aria-pressed', 'true');
@@ -15,7 +15,7 @@ test.describe('Home screen shortcuts', () => {
 
   test('"New event" opens "+" on an event', async ({ authedPage: page }) => {
     await page.goto('/?action=new-event');
-    const sheet = page.getByRole('dialog', { name: 'What would you like to add?' });
+    const sheet = page.getByRole('dialog', { name: 'New entry' });
     await expect(sheet).toBeVisible({ timeout: 15000 });
     await sheet.getByRole('textbox', { name: 'Quick capture' }).fill('Parents evening');
     await expect(sheet.getByRole('group', { name: 'Type of Parents evening' }).getByRole('button', { name: 'Event' })).toHaveAttribute('aria-pressed', 'true');
@@ -36,7 +36,7 @@ test('text shared from another app opens "+" with it', async ({ authedPage: page
   expect(manifest.share_target).toMatchObject({ action: '/', method: 'GET' });
 
   await page.goto('/?share_title=Parmesan&share_text=Parmesan%0AOat%20milk');
-  const sheet = page.getByRole('dialog', { name: 'What would you like to add?' });
+  const sheet = page.getByRole('dialog', { name: 'New entry' });
   await expect(sheet).toBeVisible({ timeout: 15000 });
   await expect(sheet.getByRole('textbox', { name: 'Quick capture' })).toHaveValue('Parmesan\nOat milk');
   await expect(sheet.getByRole('group', { name: 'Type of Oat milk' })).toBeVisible();

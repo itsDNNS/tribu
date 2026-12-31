@@ -69,7 +69,7 @@ test.describe('Mockup calendar', () => {
         .getByRole('button', { name: 'Create event', exact: true })
         .click();
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('E2E family moment');
       await page
         .getByLabel('Location', { exact: true })
@@ -120,7 +120,7 @@ test.describe('Mockup calendar', () => {
         'Bring the ball',
       );
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('Changed family moment');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -155,14 +155,14 @@ test.describe('Mockup calendar', () => {
         .getByRole('button', { name: 'Duplicate event', exact: true })
         .click();
       await expect(
-        page.getByLabel('What is happening?', { exact: true }),
+        page.getByLabel('Title', { exact: true }),
       ).toHaveValue('Original plan');
       await expect(page.getByLabel('Notes', { exact: true })).toHaveValue(
         'Bring the folder',
       );
       expect(posts).toHaveLength(0);
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('Independent plan');
       await page.getByLabel('Date', { exact: true }).fill(monthDate(22));
       const response = page.waitForResponse(
@@ -216,7 +216,7 @@ test.describe('Mockup calendar', () => {
         .click();
       await page.getByRole('button', { name: 'Edit', exact: true }).click();
       await expect(
-        page.getByLabel('What is happening?', { exact: true }),
+        page.getByLabel('Title', { exact: true }),
       ).toHaveValue('Week copy source');
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page
@@ -278,7 +278,7 @@ test('restores day focus and page scrolling after changing dialog views', async 
       .click();
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(
-      page.getByLabel('What is happening?', { exact: true }),
+      page.getByLabel('Title', { exact: true }),
     ).toBeFocused();
     // Scroll stays contained by CSS; hiding the body overflow would shift the layout.
     expect(
