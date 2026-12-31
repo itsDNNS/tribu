@@ -213,10 +213,7 @@ export default function AppShell() {
   const navKey = navKeyOf(renderedView);
   const activeGroup = navGroups.find((group) => group.items.some((item) => item.key === navKey)) || null;
   const now = useCurrentMinute();
-  const greetingKey = `module.dashboard.greeting_${now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening'}`;
   const firstName = me?.display_name?.split(' ')[0] || '';
-  // Children are greeted as on their Today (Tribu 2.0, F5); for everyone else
-  // Today's title is the date, below the greeting.
   const showsDate = renderedView === 'dashboard' && !(isChild && firstName);
   const headerTitle = renderedView === 'dashboard'
     ? showsDate
@@ -282,7 +279,7 @@ export default function AppShell() {
                     <span className="nav-icon" aria-hidden="true"><item.icon size={20} /></span>
                     {/* Collapsed, the label and count stay as the button's accessible name. */}
                     <span className={collapsed ? 'sr-only' : 'nav-label'}>{item.label}</span>
-                    {item.badge && <span className={collapsed ? 'sr-only' : 'nav-badge'}>{' '}{item.badge}</span>}
+                    {item.badge && <span className={collapsed || renderedView === 'dashboard' ? 'sr-only' : 'nav-badge'}>{' '}{item.badge}</span>}
                   </button>
                 ))}
               </section>
@@ -297,7 +294,7 @@ export default function AppShell() {
         {!loading && (
           <AppHeader
             title={headerTitle}
-            greeting={showsDate ? `${t(messages, greetingKey)}${firstName ? `, ${firstName}` : ''}` : null}
+            sectionLabel={showsDate ? t(messages, 'nav.group.today') : null}
             onSearch={() => setSearchOpen(true)}
             onNotifications={() => setNotifPanelOpen(true)}
             onAccount={() => setMobileSheet('account')}

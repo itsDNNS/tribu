@@ -11,6 +11,7 @@ import { getMemberColor, getMemberInk } from '../lib/member-colors';
  *   member: MemberAvatarMember | null | undefined,
  *   index?: number,
  *   size?: number,
+ *   neutral?: boolean,
  * }} MemberAvatarProps
  *
  * Unified member avatar component.
@@ -18,7 +19,7 @@ import { getMemberColor, getMemberInk } from '../lib/member-colors';
  *
  * @param {MemberAvatarProps} props
  */
-export default function MemberAvatar({ member, index = 0, size = 28 }) {
+export default function MemberAvatar({ member, index = 0, size = 28, neutral = false }) {
   if (!member) return null;
 
   const initials = (member.display_name || '?')
@@ -56,8 +57,8 @@ export default function MemberAvatar({ member, index = 0, size = 28 }) {
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: getMemberColor(member, index),
-        color: getMemberInk(member, index),
+        background: neutral ? 'color-mix(in srgb, var(--color-text) 10%, var(--color-surface))' : getMemberColor(member, index),
+        color: neutral ? 'var(--color-text-secondary)' : getMemberInk(member, index),
         flexShrink: 0,
       }}
     >

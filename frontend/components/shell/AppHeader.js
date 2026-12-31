@@ -9,8 +9,12 @@ import MemberAvatar from '../MemberAvatar';
 // The one header of every page (Tribu 2.0, R5): where you are on phones,
 // search, the global "+" on wide screens (phones have it in the tab bar),
 // alerts and the account menu. It tightens once the page scrolls.
-export default function AppHeader({ title, greeting = null, onSearch, onNotifications, onAccount, onCreate, accountOpen = false, notificationButtonRef = null }) {
+export default function AppHeader({ title, sectionLabel = null, onSearch, onNotifications, onAccount, onCreate, accountOpen = false, notificationButtonRef = null }) {
   const { me, members = [], profileImage, messages, unreadCount, notifications = [], showNotificationBadge = true, demoMode, isMobile } = useApp();
+  const [shortcut, setShortcut] = useState('Ctrl K');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘ K');
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const unread = (rows) => rows.filter((n) => !n.read).length;
   const waiting = unread(notifications) - unread(useWithoutDeleted('notification', notifications));
@@ -38,14 +42,17 @@ export default function AppHeader({ title, greeting = null, onSearch, onNotifica
   return (
     <header className={`app-header${scrolled ? ' scrolled' : ''}`}>
       <div className="app-header-title">
-        {greeting && <small><span>{greeting}</span>{demoMark}</small>}
+        {sectionLabel && <small><span>{sectionLabel}</span>{demoMark}</small>}
         <strong>{title}</strong>
-        {!greeting && demoMark}
+        {!sectionLabel && demoMark}
       </div>
       <button type="button" className="app-header-search" onClick={onSearch} aria-label={t(messages, 'search.placeholder')}>
         <Search size={18} aria-hidden="true" />
-        <span className="app-header-search-text" aria-hidden="true">{t(messages, 'search.placeholder')}</span>
-        <kbd aria-hidden="true">⌘K</kbd>
+        <span className="app-header-search-text" aria-hidden="true">
+          <span className="app-header-search-full">{t(messages, 'search.placeholder')}</span>
+          <span className="app-header-search-short">{t(messages, 'search.title')}</span>
+        </span>
+        <kbd aria-hidden="true">{shortcut}</kbd>
       </button>
       {!isMobile && demoMark}
       {typeof onCreate === 'function' && (
@@ -73,7 +80,7 @@ export default function AppHeader({ title, greeting = null, onSearch, onNotifica
         aria-haspopup="dialog"
         aria-expanded={accountOpen}
       >
-        <MemberAvatar member={own} size={34} />
+        <MemberAvatar member={own} size={34} neutral />
       </button>
     </header>
   );

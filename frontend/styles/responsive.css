@@ -970,8 +970,8 @@ button.ui-date-label:hover {
     line-height: 1;
   }
   .ui-nav-button.active {
-    background: var(--purple-bg) !important;
-    color: var(--purple-deep) !important;
+    background: var(--color-surface-raised) !important;
+    color: var(--color-text) !important;
     font-weight: 650 !important;
   }
   .ui-nav-plus {

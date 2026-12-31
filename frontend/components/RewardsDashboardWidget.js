@@ -1,47 +1,57 @@
-import { Award, ChevronRight, Star, Users } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useRewards } from '../hooks/useRewards';
 import { CurrencyIcon } from '../lib/currency-icons';
 import { t } from '../lib/i18n';
 import { currencyName, familyGoalProgress, goalFor, openFamilyGoals, waitingForAdults } from '../lib/rewards';
+import ListPlaceholder from './ListPlaceholder';
+import { Progress } from './rewards/parts';
 import MemberAvatar from './MemberAvatar';
 import { DashboardCardHeading } from './DashboardDetails';
 
-function RewardsCardShell({ messages, setActiveView, children, loading = false }) {
+function RewardsCardShell({ messages, setActiveView, children, loading = false, waiting = 0 }) {
   return (
-    <div className={`bento-card bento-rewards bento-card-illustrated rewards-widget-card${loading ? ' rewards-widget-loading' : ''}`}>
-      <DashboardCardHeading icon={Star} tone="amber" title={t(messages, 'module.rewards.name')} action={t(messages, 'module.rewards.view_all')} onClick={() => setActiveView('rewards')} />
-      {children}
-    </div>
+    <section className="bento-rewards rewards-widget-card" aria-busy={loading}>
+      <DashboardCardHeading
+        title={t(messages, 'module.rewards.name')}
+        action={waiting ? t(messages, 'module.rewards.waiting_count').replace('{count}', waiting) : t(messages, 'module.rewards.view_all')}
+        onClick={() => setActiveView('rewards')}
+      />
+      <div className="rewards-widget-body">{children}</div>
+    </section>
   );
 }
 
-function Bar({ value, label, max, now }) {
-  return (
-    <span className="dashboard-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={now}>
-      <span style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` }} />
-    </span>
-  );
-}
-
-// The family goal everyone saves for, in one line.
+// The shared goal uses the family total, independent of the displayed members.
 function FamilyGoalLine({ goal, messages }) {
   if (!goal) return null;
   const state = familyGoalProgress(goal);
   return (
     <div className="rewards-widget-family">
-      <Users size={14} aria-hidden="true" />
       <span className="rewards-widget-family-name">{goal.name}</span>
-      <Bar value={state.fraction} label={goal.name} max={state.cost} now={state.progress} />
+      <Progress label={goal.name} max={state.cost} now={state.progress} />
       <span className="rewards-widget-family-count">{t(messages, 'module.rewards.family_goal_count').replace('{progress}', state.progress).replace('{cost}', state.cost)}</span>
     </div>
   );
 }
 
 export default function RewardsDashboardWidget() {
-  const { messages, isChild, members, setActiveView } = useApp();
+  const { messages, isChild, members, setActiveView, demoMode } = useApp();
   const rw = useRewards();
 
+  if (rw.failed) {
+    return (
+      <RewardsCardShell messages={messages} setActiveView={setActiveView}>
+        <ListPlaceholder failed onRetry={rw.loadAll} messages={messages} />
+      </RewardsCardShell>
+    );
+  }
+  if (!rw.loading && !rw.currency && !demoMode) {
+    return (
+      <RewardsCardShell messages={messages} setActiveView={setActiveView}>
+        <p className="rewards-widget-note">{t(messages, 'module.rewards.no_currency')}</p>
+      </RewardsCardShell>
+    );
+  }
   if (rw.loading || !rw.currency) {
     return (
       <RewardsCardShell messages={messages} setActiveView={setActiveView} loading>
@@ -80,9 +90,7 @@ export default function RewardsDashboardWidget() {
                 {goal.cost} <CurrencyIcon icon={rw.currency.icon} label={name} />
               </span>
             </div>
-            <div className="rewards-progress-bar">
-              <span className="rewards-progress-fill" style={{ width: `${Math.round(goal.progress * 100)}%` }} />
-            </div>
+            <Progress label={goal.reward.name} max={goal.cost} now={goal.points} />
           </div>
         )}
         <FamilyGoalLine goal={familyGoal} messages={messages} />
@@ -98,34 +106,38 @@ export default function RewardsDashboardWidget() {
   });
 
   return (
-    <RewardsCardShell messages={messages} setActiveView={setActiveView}>
-      {waiting.count > 0 && (
-        <button type="button" className="rewards-widget-pending" onClick={() => setActiveView('rewards')}>
-          <Award size={14} aria-hidden="true" />
-          <span>{t(messages, 'module.rewards.waiting_count').replace('{count}', waiting.count)}</span>
-          <ChevronRight size={13} aria-hidden="true" />
-        </button>
+    <RewardsCardShell messages={messages} setActiveView={setActiveView} waiting={waiting.count}>
+      {!waiting.count && !people.length && !familyGoal && (
+        <p className="rewards-widget-note">{t(messages, rw.transactions.length ? 'module.rewards.no_goal_yet' : 'module.rewards.history_empty')}</p>
       )}
       {people.length > 0 && (
-        <div className="rewards-child-list" aria-label={t(messages, 'module.rewards.family_title')}>
+        <ul className="rewards-child-list" aria-label={t(messages, 'module.rewards.family_title')}>
           {people.slice(0, 4).map((balance) => {
-            const index = members.findIndex((item) => item.user_id === balance.user_id);
-            const member = members[index];
+            const member = members.find((item) => item.user_id === balance.user_id);
             const goal = goalFor(balance, rw.catalog, { fallback: !member?.is_adult });
             return (
-              <div key={balance.user_id} className="rewards-child-row">
-                <MemberAvatar member={member || { display_name: balance.display_name }} index={Math.max(0, index)} size={26} />
+              <li key={balance.user_id} className="rewards-child-row">
                 <span className="rewards-child-copy">
+                  {member?.profile_image && <MemberAvatar member={member} size={28} />}
                   <span className="rewards-child-name">{balance.display_name}</span>
-                  {goal && <Bar value={goal.progress} label={goal.reward.name} max={goal.cost} now={goal.points} />}
+                  {goal && (
+                    <span className="rewards-child-target">
+                      {goal.reached
+                        ? t(messages, 'family.goal_reached').replace('{reward}', goal.reward.name)
+                        : goal.reward.name}
+                    </span>
+                  )}
                 </span>
-                <span className="rewards-child-balance">
-                  <CurrencyIcon icon={rw.currency.icon} label={name} /> {balance.balance}
+                <span className="rewards-stars">
+                  <span>{balance.balance}</span>
+                  {goal && !goal.reached && <span className="rewards-target-cost">/ {goal.cost}</span>}
+                  <CurrencyIcon icon={rw.currency.icon} label={name} />
                 </span>
-              </div>
+                {goal && <Progress label={goal.reward.name} max={goal.cost} now={goal.points} />}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
       <FamilyGoalLine goal={familyGoal} messages={messages} />
     </RewardsCardShell>

@@ -37,15 +37,17 @@
   flex: none;
   display: inline-block;
   margin-left: 9px;
-  padding: 0 7px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
+  margin-right: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.75rem;
   line-height: 1.35;
   font-weight: 400;
   letter-spacing: 0;
   vertical-align: middle;
+}
+.app-header-title small .app-header-demo {
+  border-inline-start: 1px solid var(--color-line);
+  padding-inline-start: var(--space-2);
 }
 .account-sheet .account-sheet-demo {
   margin: 0 0 var(--space-3);
@@ -56,7 +58,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  width: min(100%, 360px);
+  width: min(100%, 400px);
   min-width: 0;
   min-height: 44px;
   margin-right: auto;
@@ -228,10 +230,42 @@
 
 /* The global "+" on wide screens; phones have it in the tab bar. */
 .app-header-new {
+  flex: none;
+  border-color: transparent;
   border-radius: var(--radius-control);
-  color: var(--color-text);
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-accent);
   font-weight: 650;
   cursor: pointer;
+}
+.app-header-new:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 90%, black);
+}
+.main-content:has(.list-header-action, .tasks-new-btn) .app-header-new {
+  color: var(--color-text-secondary);
+  background: none;
+  border-color: transparent;
+}
+.main-content:has(.list-header-action, .tasks-new-btn) .app-header-new:hover { background: var(--color-surface-hover); }
+.app-shell :is(.app-header, .today-page, .tasks-v2, .person-filter) button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.app-shell button:is(.today-row-main, .task-row-main):focus-visible {
+  /* Their ::after already outlines the complete row. */
+  outline: none;
+}
+.app-shell :is(.person-filter-chip, .today-week-day):focus-visible {
+  outline-offset: -3px;
+}
+.app-header-search-short { display: none; }
+@media (min-width: 769px) and (max-width: 900px) {
+  .app-header-search-full { display: none; }
+  .app-header-search-short { display: inline; }
+}
+@media (max-width: 379px) {
+  .app-header { gap: var(--space-1); }
+  .app-header-title small > :first-child { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 768px) {
   .app-header-new { display: none; }
@@ -244,8 +278,15 @@
 }
 
 @media screen and (min-width: 769px) {
-  .view-enter > :is(.today-page, .weekly-plan-page, .tasks-page, .activity-page, .templates-view,
-    .meal-plans-page, .recipes-page, .family-hub, .rewards-page, .gifts-page, .contacts-page, .notifications-page) {
+  .main-content:has(.today-page) { --page-width: 1320px; }
+  .main-content:has(.tasks-v2) { --page-width: 960px; }
+  .main-content:has(.rewards-page) { --page-width: 1040px; }
+  .main-content:has(.weekly-plan-page) { --page-width: 1080px; }
+  .main-content:has(.family-hub) { --page-width: 1120px; }
+  .main-content:has(.kids-today) { --page-width: 640px; }
+  .app-header, .view-enter { max-width: var(--page-width, none); margin-inline: auto; }
+  .view-enter > :is(.tasks-page:not(.tasks-v2), .activity-page, .templates-view,
+    .meal-plans-page, .recipes-page, .gifts-page, .contacts-page, .notifications-page) {
     margin-inline-start: 0;
   }
 }
