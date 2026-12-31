@@ -3,9 +3,9 @@ const { getFamilyId, seedTask } = require('../helpers/api-setup');
 
 // Today for children (Tribu 2.0, F5): only their own day, and ticking off
 // cheers them on.
-test('a child sees only their own day and is cheered on', async ({ apiCtx, browser }) => {
+test('a child sees only their own day and is cheered on', async ({ apiCtx, browser }, testInfo) => {
   const familyId = await getFamilyId(apiCtx);
-  const context = await browser.newContext({ baseURL: process.env.BASE_URL, serviceWorkers: 'block' });
+  const context = await browser.newContext({ baseURL: process.env.BASE_URL, viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
   const taskIds = [];
   let childId, invite;
   try {
@@ -60,6 +60,8 @@ test('a child sees only their own day and is cheered on', async ({ apiCtx, brows
     }
 
     const box = day.getByRole('checkbox', { name: /Kiddo tidies the room/ });
+    const { width, height } = await box.boundingBox();
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
     await box.click();
     await expect(child.getByText('Well done!')).toBeVisible();
     await expect(box).toHaveAttribute('aria-checked', 'true');

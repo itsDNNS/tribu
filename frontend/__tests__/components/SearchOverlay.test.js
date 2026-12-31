@@ -70,7 +70,7 @@ describe('SearchOverlay', () => {
       { familyId: 3 },
     );
 
-    expect(await screen.findByText('No results for "Pfann"')).toBeInTheDocument();
+    expect(await screen.findByText('No results for "Pfann"')).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('button', { name: 'Pfannkuchen' })).not.toBeInTheDocument();
   });
 });

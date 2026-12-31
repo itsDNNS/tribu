@@ -1,6 +1,6 @@
 import { useToast } from '../../contexts/ToastContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cake, Check, ChevronRight, GraduationCap, Lightbulb } from 'lucide-react';
+import { Cake, Check, ChevronRight, Lightbulb } from 'lucide-react';
 import { Progress } from '../rewards/parts';
 import { useRewards } from '../../hooks/useRewards';
 import { useSwipeActions } from '../../hooks/useSwipeActions';
@@ -144,7 +144,7 @@ export default function KidsToday({
     messages,
     ['display.stage.school_today', 'display.stage.school_tomorrow'][schoolDay.offset] || 'module.school_timetables.grid_label',
   );
-  const schoolDate = schoolDay?.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const schoolDate = schoolDay?.offset > 0 && schoolDay.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const earned = cheer?.reward > 0
     ? t(messages, cheer.pending ? 'module.kids.earned_pending' : 'module.kids.earned')
       .replace('{amount}', cheer.reward)
@@ -201,8 +201,8 @@ export default function KidsToday({
         {schoolDay && (
           <section className="kids-day kids-school" aria-labelledby="kids-school-title">
             <h2 id="kids-school-title" className="today-section-title">
-              <GraduationCap size={16} aria-hidden="true" />
-              <span>{`${schoolLabel} · ${schoolDate}`}</span>
+              {schoolLabel}
+              {schoolDate && <span className="today-subdate">{schoolDate}</span>}
             </h2>
             <SchoolLessonList
               lessons={schoolDay.lessons}

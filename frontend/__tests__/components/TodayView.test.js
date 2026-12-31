@@ -394,7 +394,8 @@ describe('TodayView', () => {
       });
       await renderToday(child);
       expect(screen.queryByRole('region', { name: 'Your day' })).not.toBeInTheDocument();
-      const school = screen.getByRole('region', { name: 'School today · Wednesday, September 30' });
+      const school = screen.getByRole('region', { name: 'School today' });
+      expect(screen.getAllByText('Wednesday, September 30')).toHaveLength(1);
       expect(rowTitles(within(school).getByRole('list'))).toEqual(['08:00Math', '09:00Flute', '09:50Art']);
       expect(within(school).getAllByRole('listitem')[2]).toHaveClass('is-now');
       expect(within(school).queryByText(/Recess|Sibling|OtherFamily/)).not.toBeInTheDocument();
@@ -408,7 +409,7 @@ describe('TodayView', () => {
         data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Math' }, { weekday: 4, period_position: 1, subject: 'Music' }])],
       });
       const first = await renderToday(child);
-      const school = screen.getByRole('region', { name: 'School tomorrow · Thursday, October 1' });
+      const school = screen.getByRole('region', { name: 'School tomorrow Thursday, October 1' });
       expect(rowTitles(within(school).getByRole('list'))).toEqual(['08:00Music']);
       first.unmount();
 
@@ -426,7 +427,7 @@ describe('TodayView', () => {
         .mockResolvedValueOnce({ ok: true, data: [schoolPlan([{ weekday: 3, period_position: 1, subject: 'Geo' }], { family_id: 8 })] });
 
       const { rerender } = await renderToday(child);
-      expect(screen.getByRole('region', { name: 'School timetable · Wednesday, October 7' })).toHaveTextContent('Math');
+      expect(screen.getByRole('region', { name: 'School timetable Wednesday, October 7' })).toHaveTextContent('Math');
 
       mockApp = baseApp({ ...child, me: { user_id: 3, display_name: 'Lena' } });
       rerender(<TodayView />);

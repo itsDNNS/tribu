@@ -242,7 +242,7 @@ dialog[open] .cal-dialog-subtitle { line-height: 1.5; color: var(--color-text-se
 }
 @media (max-width: 768px) {
   dialog { --dialog-inset: var(--space-4); --field-gap: var(--space-3); }
-  dialog[open]:is(.tribu-calendar-dialog, .shop-dialog, .ui-modal, .ui-bottom-sheet):not(.cal-dialog) {
+  dialog[open]:is(.tribu-calendar-dialog, .shop-dialog, .ui-modal, .ui-bottom-sheet):not(.cal-dialog, .search-panel) {
     position: fixed;
     inset: auto 0 max(0px, calc(100dvh - var(--ui-viewport-height, 100dvh) - var(--ui-viewport-top, 0px)));
     margin: 0 auto;
