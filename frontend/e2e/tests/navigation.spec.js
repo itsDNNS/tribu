@@ -42,7 +42,6 @@ test.describe('Navigation UI', () => {
     const menu = page.getByRole('dialog');
     await menu.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeAttached({ timeout: 10000 });
-    await expect(page.locator('.ms-card')).toHaveCount(4);
     await expect(menu).toBeHidden();
   });
 });

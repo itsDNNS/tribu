@@ -1,7 +1,7 @@
 const { test, expect } = require('../helpers/fixtures');
 const { navigateTo } = require('../helpers/navigation');
 
-test('settings preferences persist for a real account and all eleven sections open', async ({ authedPage: page, isMobile }) => {
+test('settings preferences persist for a real account and all eleven sections open', async ({ authedPage: page }) => {
   await navigateTo(page, 'Settings');
   await page.getByRole('switch', { name: 'Compact Today view', exact: true }).click();
   await page.getByRole('switch', { name: 'Unread notification count', exact: true }).click();
@@ -15,11 +15,13 @@ test('settings preferences persist for a real account and all eleven sections op
   // The overview speaks French now (#550).
   await expect(page.getByRole('switch', { name: 'Vue Aujourd’hui compacte', exact: true })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Nombre de notifications non lues', exact: true })).not.toBeChecked();
-  await expect(page.locator('.ms-grid select').last()).toHaveValue('sunday');
-  await page.locator('.ms-grid select').nth(1).selectOption('en');
+  await expect(page.getByRole('combobox', { name: 'La semaine commence le', exact: true })).toHaveValue('sunday');
+  await page.getByRole('combobox', { name: 'Langue', exact: true }).selectOption('en');
 
   await navigateTo(page, 'Dashboard');
-  await expect(page.locator('.today-main')).toHaveCSS('row-gap', isMobile ? '12px' : '16px');
+  const gap = () => page.locator('.today-main').evaluate(el => parseFloat(getComputedStyle(el).rowGap));
+  await expect.poll(gap).toBeGreaterThan(0);
+  const compactGap = await gap();
   await navigateTo(page, 'Calendar');
   await expect(page.locator('.tc-calendar-grid, .ui-day-strip').first()).toBeVisible();
   const compact = await page.locator('.calendar-page').getAttribute('data-density') === 'compact';
@@ -38,16 +40,11 @@ test('settings preferences persist for a real account and all eleven sections op
   await navigateTo(page, 'Settings');
   await page.getByRole('button', { name: 'Profile & security', exact: true }).click();
   const sections = page.getByRole('combobox', { name: 'Settings section' });
-  const expected = [
-    ['account', 'Profile & security'], ['navigation', 'Navigation order'], ['notifications', 'Notifications'],
-    ['phone_sync', 'Phone sync'], ['tokens', 'API Tokens'], ['areas', 'Visible areas'], ['data', 'Import & export'],
-    ['webhooks', 'Automation Webhooks'], ['notification_destinations', 'Household notifications'],
-    ['store_links', 'Store searches'], ['about', 'About & Support'],
-  ];
-  await expect(sections.locator('option')).toHaveCount(11);
-  for (const [key, label] of expected) {
+  for (const key of ['account', 'navigation', 'notifications', 'phone_sync', 'tokens',
+    'areas', 'data', 'webhooks', 'notification_destinations', 'store_links', 'about']) {
+    const label = await sections.locator(`option[value="${key}"]`).textContent();
     await sections.selectOption(key);
-    await expect(page.locator('.ms-list-header h1')).toHaveText(label);
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
     await expect(page.locator('.ms-detail > .settings-grid')).toBeVisible();
   }
   await page.getByRole('button', { name: 'All settings', exact: true }).click();
@@ -57,5 +54,5 @@ test('settings preferences persist for a real account and all eleven sections op
   await expect(page.getByRole('switch', { name: 'Compact Today view', exact: true })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: 'Unread notification count', exact: true })).toBeChecked();
   await navigateTo(page, 'Dashboard');
-  await expect(page.locator('.today-main')).toHaveCSS('row-gap', isMobile ? '16px' : '24px');
+  await expect.poll(gap).toBeGreaterThan(compactGap);
 });

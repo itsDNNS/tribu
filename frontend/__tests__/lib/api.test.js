@@ -110,7 +110,7 @@ describe('Auth API', () => {
     expect(lastCall()[0]).toBe('/api/auth/logout');
   });
 
-  it('apiLogout waits for an in-flight refresh before clearing the session', async () => {
+  it.each([401, 200])('apiLogout waits for an in-flight refresh (%i) without retrying', async (refreshStatus) => {
     const pendingRefresh = {};
     pendingRefresh.promise = new Promise((resolve) => { pendingRefresh.resolve = resolve; });
     global.fetch = jest.fn((url) => {
@@ -128,29 +128,7 @@ describe('Auth API', () => {
 
     expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', '/api/auth/refresh']);
 
-    pendingRefresh.resolve({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'invalid' }) });
-    await Promise.all([me, logout]);
-
-    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', '/api/auth/refresh', '/api/auth/logout']);
-  });
-
-  it('apiLogout prevents retries after a successful in-flight refresh', async () => {
-    const pendingRefresh = {};
-    pendingRefresh.promise = new Promise((resolve) => { pendingRefresh.resolve = resolve; });
-    global.fetch = jest.fn((url) => {
-      if (url === '/api/auth/refresh') return pendingRefresh.promise;
-      if (url === '/api/auth/me') return Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'expired' }) });
-      if (url === '/api/auth/logout') return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ status: 'ok' }) });
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ id: 1 }) });
-    });
-
-    const me = apiGetMe();
-    await Promise.resolve();
-    await Promise.resolve();
-    const logout = apiLogout();
-    await Promise.resolve();
-
-    pendingRefresh.resolve({ ok: true, status: 200, json: () => Promise.resolve({ status: 'ok' }) });
+    pendingRefresh.resolve({ ok: refreshStatus === 200, status: refreshStatus, json: () => Promise.resolve({}) });
     const [meResult] = await Promise.all([me, logout]);
 
     expect(meResult.status).toBe(401);
@@ -213,10 +191,10 @@ describe('Auth API', () => {
     expect(global.fetch.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1);
   });
 
-  it('apiGetMe refreshes once and retries after an expired access cookie', async () => {
+  it.each([200, 401])('apiGetMe retries once after a refresh response (%i)', async (refreshStatus) => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'expired' }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ status: 'ok' }) })
+      .mockResolvedValueOnce({ ok: refreshStatus === 200, status: refreshStatus, json: () => Promise.resolve({}) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ email: 'session@example.com' }) });
 
     const result = await apiGetMe();
@@ -230,23 +208,6 @@ describe('Auth API', () => {
     ]);
     expect(global.fetch.mock.calls[1][1].method).toBe('POST');
     expect(global.fetch.mock.calls[1][1].credentials).toBe('include');
-  });
-
-  it('retries once after a stale refresh failure in case another context refreshed cookies', async () => {
-    global.fetch = jest.fn()
-      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'expired' }) })
-      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'invalid' }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ email: 'session@example.com' }) });
-
-    const result = await apiGetMe();
-
-    expect(result.ok).toBe(true);
-    expect(result.data).toEqual({ email: 'session@example.com' });
-    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual([
-      '/api/auth/me',
-      '/api/auth/refresh',
-      '/api/auth/me',
-    ]);
   });
 
   it('does not start another refresh when the single retry remains unauthorized', async () => {

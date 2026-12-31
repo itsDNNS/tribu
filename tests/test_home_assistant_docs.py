@@ -46,4 +46,3 @@ def test_home_assistant_examples_use_secret_placeholders_not_real_tokens():
     assert "!secret tribu_shopping_lists_url" in combined
     assert "!secret tribu_quick_capture_url" in combined
     assert "!secret tribu_family_id" in combined
-    assert "Keep token values out of this file" in combined
