@@ -584,13 +584,15 @@ button.ui-date-label:hover {
   padding: 0 8px;
   font-size: var(--type-body-small-size);
 }
-/* Room for the chosen name instead of the arrow. */
+/* Keep the selected person's name readable on narrow calendars. */
+@media (max-width: 420px) {
+  .tc-date-nav .person-filter-picker > :first-child:has(+ span[aria-hidden="true"]) { display: none !important; }
+}
 @media (max-width: 380px) {
   .tc-date-nav .person-filter-picker { min-width: 44px; padding: 0 2px; }
   .tc-page[data-density='compact'] .tc-date-nav { gap: 0; }
   .tc-page[data-density='compact'] .tc-date-nav > .ui-date-label svg { display: none; }
-  .tc-date-nav .person-filter-picker > svg:last-of-type,
-  .tc-date-nav .person-filter-picker > :first-child:has(+ span[aria-hidden="true"]) { display: none !important; }
+  .tc-date-nav .person-filter-picker > svg:last-of-type { display: none; }
   .tc-page[data-density='compact'] .tc-date-nav .tc-btn { padding: 0 5px; }
 }
 .tc-page .ui-day-strip { gap: 0; padding: 5px; }
