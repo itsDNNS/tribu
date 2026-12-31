@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link2, Users, X } from 'lucide-react';
+import { Link2, Users } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import MemberAvatar from '../MemberAvatar';
-import ModalDialog from '../ModalDialog';
+import ModalDialog, { DialogHeader } from '../ModalDialog';
 import { inBody } from '../inBody';
 import { avatarStyle, birthdayDate, channels, initials } from './contactUtils';
 
@@ -40,12 +40,12 @@ export default function DuplicatesDialog({ groups, contacts, members: familyList
   if (!group || groupContacts.length < 2) return null;
   return inBody(
     <ModalDialog className="ui-modal contact-modal-panel contact-duplicates-panel" aria-labelledby="contact-duplicates-title" onClose={onClose} busy={busy} guardInput={false}>
-        <div className="modal-header">
-          <h2 id="contact-duplicates-title" className="modal-title">{t(messages, 'module.contacts.merge_title')}</h2>
-          <button type="button" onClick={onClose} className="btn-ghost modal-close" aria-label={t(messages, 'close')}>
-            <X size={18} />
-          </button>
-        </div>
+        <DialogHeader
+          titleId="contact-duplicates-title"
+          title={t(messages, 'module.contacts.merge_title')}
+          closeLabel={t(messages, 'close')}
+          busy={busy}
+        />
         <p className="contact-duplicates-hint">{t(messages, 'module.contacts.merge_hint')}</p>
         <div className="contact-duplicates-reasons">
           {group.reasons.map((reason) => (
@@ -104,12 +104,12 @@ function MemberMatch({ onClose, messages, locale, group, contact, member, index,
     : '';
   return (
     <>
-        <div className="modal-header">
-          <h2 id="contact-member-title" className="modal-title">{t(messages, 'module.contacts.member_title')}</h2>
-          <button type="button" onClick={onClose} className="btn-ghost modal-close" aria-label={t(messages, 'close')}>
-            <X size={18} />
-          </button>
-        </div>
+        <DialogHeader
+          titleId="contact-member-title"
+          title={t(messages, 'module.contacts.member_title')}
+          closeLabel={t(messages, 'close')}
+          busy={busy}
+        />
         <p className="contact-duplicates-hint">
           {t(messages, 'module.contacts.member_hint').replace('{contact}', contact.full_name).replace('{member}', member.display_name)}
         </p>

@@ -338,27 +338,22 @@ button.task-row-main::after,
   text-align: center;
 }
 
-.task-actions-sheet .ui-bottom-sheet-body { display: grid; gap: var(--space-3); }
+.task-actions-sheet .ui-bottom-sheet-body { display: grid; gap: var(--space-1); }
 .task-actions-label {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--type-label-size);
-  font-weight: var(--type-label-weight);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  font-size: var(--type-body-small-size);
+  font-weight: 600;
 }
-.task-actions-list {
-  display: grid;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
+.task-actions-list { display: grid; }
+.task-actions-list + .task-actions-list { border-top: 1px solid var(--color-line); padding-top: var(--space-1); }
 .task-action {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 52px;
-  padding: 0 var(--space-4);
+  min-height: 48px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
   border: 0;
   background: var(--color-surface);
   color: var(--color-text);
@@ -367,7 +362,6 @@ button.task-row-main::after,
   text-align: left;
   cursor: pointer;
 }
-.task-action + .task-action { border-top: 1px solid var(--color-line); }
 .task-action:hover { background: var(--color-surface-hover); }
 .task-action.danger { color: var(--color-danger); }
 
@@ -498,7 +492,8 @@ button.duty-row-main:hover { background: var(--color-surface-hover); }
   gap: var(--space-2);
   min-height: 44px;
 }
-.duty-day-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
+.duty-day-toggle { display: inline-flex; align-items: center; min-height: 44px; gap: var(--space-2); cursor: pointer; }
+.duty-day-toggle input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent-fill); }
 .duty-day-row.duty-alternate { grid-template-columns: minmax(7em, 1fr) minmax(0, 1fr) minmax(0, 1fr) 8.75em; }
 /* A day's time: its usual time as a quiet button, or its own time field. */
 .duty-day-time-usual {

@@ -32,7 +32,7 @@ export default function ConfirmDialog({
             {secondaryLabel}
           </button>
         )}
-        <button type="button" ref={confirmBtnRef} className={`btn-sm${confirmDanger ? ' cal-dialog-delete-all' : ''}`} onClick={() => run(onConfirm)} disabled={loading}>
+        <button type="button" ref={confirmBtnRef} className={`btn-sm${confirmDanger ? ' cal-dialog-delete-all' : ' confirm-main'}`} onClick={() => run(onConfirm)} disabled={loading}>
           {confirmLabel || title}
         </button>
         <button type="button" ref={cancelBtnRef} className="btn-sm cal-dialog-cancel" onClick={onCancel} disabled={loading}>

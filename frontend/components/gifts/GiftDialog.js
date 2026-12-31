@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Heart, Lightbulb, Link2, Loader2, Lock, Trash2, Wand2, X } from 'lucide-react';
+import { Loader2, Lock, Trash2, X } from 'lucide-react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { t } from '../../lib/i18n';
 import { errorText } from '../../lib/helpers';
@@ -147,7 +147,7 @@ export default function GiftDialog({
     >
       {!editing || (isAdult && !forMe) ? (
         <div className="gifts-kind-toggle" role="radiogroup" aria-label={t(messages, 'module.gifts.kind_label')}>
-          {[['idea', Lightbulb, 'module.gifts.kind_idea'], ['wish', Heart, 'module.gifts.kind_wish']].map(([kind, Icon, label]) => (
+          {[['idea', 'module.gifts.kind_idea'], ['wish', 'module.gifts.kind_wish']].map(([kind, label]) => (
             <button
               key={kind}
               type="button"
@@ -156,7 +156,7 @@ export default function GiftDialog({
               className={`gifts-kind-option ${kind}${form.kind === kind ? ' active' : ''}`}
               onClick={() => pickKind(kind)}
             >
-              <Icon size={16} aria-hidden="true" /> {t(messages, label)}
+              {t(messages, label)}
             </button>
           ))}
         </div>
@@ -167,7 +167,6 @@ export default function GiftDialog({
         <label className="rewards-field-label" htmlFor="gift-url">{t(messages, 'module.gifts.link_label')}</label>
         <div className="gifts-link-row">
           <span className="gifts-link-input">
-            <Link2 size={16} aria-hidden="true" />
             <input
               id="gift-url"
               type="url"
@@ -189,12 +188,11 @@ export default function GiftDialog({
             onClick={readLink}
             disabled={!/^https?:\/\//i.test(form.url.trim()) || reading}
           >
-            {reading ? <Loader2 size={15} className="gifts-spin" aria-hidden="true" /> : <Wand2 size={15} aria-hidden="true" />}
+            {reading && <Loader2 size={15} className="gifts-spin" aria-hidden="true" />}
             {t(messages, 'module.gifts.read_link')}
           </button>
         </div>
         {previewError && <span className="gifts-field-error" role="alert">{previewError}</span>}
-        {!previewError && !form.image && <span className="rewards-field-hint">{t(messages, 'module.gifts.link_hint')}</span>}
       </div>
 
       {form.image && (

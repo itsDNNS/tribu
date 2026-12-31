@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
-import { Heart, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { CurrencyIcon } from '../../lib/currency-icons';
 import { CURRENCY_ICONS, WISH_ICONS } from '../../lib/rewards';
@@ -104,11 +104,11 @@ export function PraiseDialog({ messages, members, me, canAddStars, presets = [],
               decrease={t(messages, 'module.rewards.less')}
               increase={t(messages, 'module.rewards.more')}
             />
-            <span className="rewards-stars-hint">
-              {amount > 0
-                ? <><CurrencyIcon icon={currency?.icon} /> {t(messages, 'module.rewards.praise_with_stars').replace('{count}', amount)}</>
-                : <><Heart size={14} aria-hidden="true" /> {t(messages, 'module.rewards.praise_no_stars')}</>}
-            </span>
+            {amount > 0 && (
+              <span className="rewards-stars-hint">
+                <CurrencyIcon icon={currency?.icon} /> {t(messages, 'module.rewards.praise_with_stars').replace('{count}', amount)}
+              </span>
+            )}
           </div>
         </div>
       )}

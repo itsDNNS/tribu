@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
-import ModalDialog, { requestClose } from '../ModalDialog';
+import ModalDialog, { DialogHeader } from '../ModalDialog';
 
 export default function CalendarDialog({
   title,
@@ -11,7 +10,6 @@ export default function CalendarDialog({
   onClose,
   busy = false,
   subtitle,
-  icon: Icon = CalendarDays,
   className = '',
   guardInput,
 }) {
@@ -55,24 +53,13 @@ export default function CalendarDialog({
         }
       }}
     >
-      <header className="tc-modal-header">
-        <span className="tc-modal-badge">
-          <Icon size={23} strokeWidth={1.6} />
-        </span>
-        <div>
-          <h2 id="calendar-dialog-title">{title}</h2>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          className="tc-icon bare"
-          aria-label={t(messages, 'close')}
-          disabled={busy}
-          onClick={requestClose}
-        >
-          <X size={16} />
-        </button>
-      </header>
+      <DialogHeader
+        titleId="calendar-dialog-title"
+        title={title}
+        subtitle={subtitle}
+        busy={busy}
+        closeLabel={t(messages, 'close')}
+      />
       <div ref={ref} className="tc-modal-body">{children}</div>
       {actions && <footer className="tc-modal-actions">{actions}</footer>}
     </ModalDialog>

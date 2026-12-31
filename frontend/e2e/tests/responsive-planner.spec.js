@@ -37,7 +37,7 @@ test('New sheet creates what the capture field recognises', async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 844 });
   const api = await open(page);
   await page.locator('.ui-bottom-nav').getByRole('button', { name: 'Neu', exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: 'Was möchtet ihr festhalten?' });
+  const sheet = page.getByRole('dialog', { name: 'Neuer Eintrag' });
   await expect(sheet.getByRole('button', { name: 'Schließen', exact: true })).toBeFocused();
   await expect(sheet.getByRole('button', { name: 'Anlegen', exact: true })).toBeDisabled();
   await sheet.getByRole('textbox').fill('Milch\nZahnarzt morgen 15 Uhr');
@@ -175,6 +175,11 @@ test("calendar details and edit form keep a usable scroll area on narrow screens
   const notes = dialog.getByRole("textbox", { name: "Notizen" });
   await notes.scrollIntoViewIfNeeded();
   await expect(notes).toBeInViewport();
+  // The compact editor fits the notes field without scrolling. Expand the full editor.
+  await dialog.locator(".tc-advanced summary").click();
+  const lastField = dialog.locator(".tc-advanced select").last();
+  await lastField.scrollIntoViewIfNeeded();
+  await expect(lastField).toBeInViewport();
   expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await page.setViewportSize({ width: 768, height: 900 });
   await expectUsableBody();

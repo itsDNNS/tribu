@@ -481,7 +481,16 @@ export default function ShoppingView(props) {
       'template-edit': tr("module.shopping.visual.einkaufsvorlage"),
       recipes: tr("module.shopping.visual.aus_euren_rezepten"),
       recipe: tr("module.shopping.visual.was_fehlt_fur_dieses_rezept")
-    }[modal]} key={modal} busy={busy && modal !== 'catalog'} initialFocusRef={dialogFocusRef} onClose={['template-edit', 'delete-template'].includes(modal) ? () => show('templates') : close} guardInput={['new-list', 'edit-list', 'categories', 'template-edit', 'recipe'].includes(modal)} wide={modal === 'template-edit'} anchored={modal === 'list-menu'} actions={modal === 'categories' && shoppingCategories ? (
+    }[modal]} key={modal} busy={busy && modal !== 'catalog'} initialFocusRef={dialogFocusRef} onClose={['template-edit', 'delete-template'].includes(modal) ? () => show('templates') : close} guardInput={['new-list', 'edit-list', 'categories', 'template-edit', 'recipe'].includes(modal)} wide={modal === 'template-edit'} anchored={modal === 'list-menu'} actions={['new-list', 'edit-list'].includes(modal) ? (
+      <>
+        <button className="btn" type="button" disabled={busy} onClick={requestClose}>
+          {tr("module.shopping.visual.abbrechen")}
+        </button>
+        <button className="btn primary" type="submit" form="shop-list-form" disabled={busy}>
+          {tr("module.shopping.visual.speichern")}
+        </button>
+      </>
+    ) : modal === 'categories' && shoppingCategories ? (
       <button className="btn primary" type="submit" form="shop-category-order" disabled={busy}>
         {tr("module.shopping.visual.reihenfolge_speichern")}
       </button>
@@ -501,7 +510,7 @@ export default function ShoppingView(props) {
             name: list.name,
             icon: list.icon || 'cart'
           })}>{tr("module.shopping.visual.liste_bearbeiten")}</button><button disabled={missing} onClick={openCategories}>{tr("module.shopping.categories.title")}</button><button onClick={() => show('templates')}>{tr("module.shopping.visual.einkaufsvorlagen")}</button><button disabled={recipesLocked} onClick={() => recipes.length ? show('recipes') : setActiveView('recipes')}>{tr("module.shopping.visual.zutaten_aus_rezepten")}</button><button disabled={missing || !done.length} onClick={() => show('complete')}>{tr("module.shopping.visual.einkauf_abschlie_en")}</button></>}<button disabled={missing} onClick={() => show('share')}>{tr("module.shopping.visual.liste_weitergeben")}</button><button onClick={() => show('info')}>{t(messages, 'module.shopping.help')}</button>{!isChild && <button className="shop-danger" onClick={() => show('delete-list')}>{tr("module.shopping.visual.liste_loschen_113")}</button>}</div>}
- {(modal === 'new-list' || modal === 'edit-list') && <form className="shop-fields" onSubmit={e => {
+ {(modal === 'new-list' || modal === 'edit-list') && <form id="shop-list-form" className="shop-fields" onSubmit={e => {
         e.preventDefault();
         run(() => modal === 'new-list' ? sh.createList(e) : sh.updateListDetails(draft));
       }}><label className="field full">{tr("module.shopping.visual.listenname")}<input ref={dialogFocusRef} required maxLength={100} value={modal === 'new-list' ? sh.newListName : draft.name} onChange={e => modal === 'new-list' ? sh.setNewListName(e.target.value) : setDraft({
@@ -510,7 +519,7 @@ export default function ShoppingView(props) {
           })} /></label>{modal === 'edit-list' && <div className="shop-list-icons full">{Object.keys(ICONS).map(icon => <button key={icon} type="button" className={`btn ${draft.icon === icon ? 'soft' : ''}`} aria-label={tr(`module.shopping.list_icon.${icon}`)} aria-pressed={draft.icon === icon} onClick={() => setDraft({
             ...draft,
             icon
-          })}><ListIcon name={icon} /></button>)}</div>}<button className="btn primary" disabled={busy}>{tr("module.shopping.visual.speichern")}</button></form>}
+          })}><ListIcon name={icon} /></button>)}</div>}</form>}
  {modal === 'categories' && <CategoriesSheet order={draft} busy={busy} run={run} onSaveOrder={order => run(() => sh.updateListDetails({
           category_order: order
         }))} onChanged={() => sh.refreshCategories()} />}

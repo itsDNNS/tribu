@@ -76,14 +76,14 @@ test.describe('Calendar persisted journeys', () => {
       await open(page);
       await newEvent(page);
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('Retained plan');
       await page.getByLabel('Date', { exact: true }).fill(date(15));
       await page.context().setOffline(true);
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
       await expect(
-        page.getByLabel('What is happening?', { exact: true }),
+        page.getByLabel('Title', { exact: true }),
       ).toHaveValue('Retained plan');
       await page.context().setOffline(false);
       let release,
@@ -172,6 +172,7 @@ test.describe('Calendar persisted journeys', () => {
       await page.reload();
       await open(page);
       await edit(page, 'Color plan');
+      await page.locator('.tc-advanced summary').click();
       await page
         .getByRole('button', { name: 'Family colors', exact: true })
         .click();
@@ -189,6 +190,7 @@ test.describe('Calendar persisted journeys', () => {
         .click();
       await expect(eventInGrid(page, 'Color plan')).toHaveCount(1);
       await edit(page, 'Color plan');
+      await page.locator('.tc-advanced summary').click();
       await page
         .getByRole('checkbox', { name: me.display_name, exact: true })
         .uncheck();
@@ -200,6 +202,7 @@ test.describe('Calendar persisted journeys', () => {
         .getByRole('button', { name: me.display_name, exact: true })
         .click();
       await edit(page, 'Color plan');
+      await page.locator('.tc-advanced summary').click();
       await page.getByRole('button', { name: 'Yellow', exact: true }).click();
       await save(page);
       await page.reload();
@@ -285,7 +288,7 @@ test.describe('Calendar persisted journeys', () => {
       await open(page);
       await newEvent(page);
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('Weekly music');
       await page.getByLabel('Date', { exact: true }).fill(date(8));
       await page.locator('.tc-advanced summary').click();
@@ -351,7 +354,7 @@ test.describe('Calendar persisted journeys', () => {
         .getByRole('button', { name: 'Duplicate event', exact: true })
         .click();
       await page
-        .getByLabel('What is happening?', { exact: true })
+        .getByLabel('Title', { exact: true })
         .fill('Local lesson');
       copy = await save(page, 'POST');
       expect(copy.source_type).toBe('local');

@@ -238,7 +238,7 @@
   cursor: pointer;
 }
 .app-header-new:hover {
-  background: color-mix(in srgb, var(--color-accent-fill) 90%, black);
+  background: var(--color-accent-fill-end);
 }
 .main-content:has(.list-header-action, .tasks-new-btn, .shop-list-extra .shop-mode-button, .shop-listbar > .primary, .recipe-empty-cta, .school-empty-cta, .fam-header-actions .primary) .app-header-new {
   color: var(--color-text-secondary);

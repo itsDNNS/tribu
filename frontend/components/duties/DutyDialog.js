@@ -119,7 +119,7 @@ export default function DutyDialog({ duty, members, messages, locale, firstDay, 
     <RewardsDialog
       id="duty"
       title={t(messages, duty.id ? 'module.duties.edit' : 'module.duties.new')}
-      closeLabel={t(messages, 'module.tasks.cancel')}
+      closeLabel={t(messages, 'close')}
       onClose={onClose}
       onSubmit={submit}
       initialFocusRef={titleRef}

@@ -190,10 +190,6 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 
 /* Dialogs */
 .rewards-dialog { border: 1px solid var(--border-subtle); background: var(--surface-paper); box-shadow: var(--shadow-lg); }
-.rewards-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.rewards-dialog-title { margin: 0; font-size: 1.12rem; font-weight: 820; color: var(--text-primary); }
-.rewards-dialog-close { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer; }
-.rewards-dialog-close:hover { background: var(--surface-soft); color: var(--text-primary); }
 .rewards-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rewards-dialog-actions .rewards-delete-trigger, .rewards-dialog-actions .rewards-danger { margin-right: auto; }
 .rewards-danger { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); border-color: var(--danger); }
@@ -202,13 +198,30 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-field legend, .rewards-field > label, .rewards-field-label { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 650; color: var(--text-primary); }
 .rewards-field .form-input { width: 100%; }
 .rewards-field-hint { color: var(--text-muted); font-size: 0.8rem; }
-.rewards-people { display: flex; flex-wrap: wrap; gap: 8px; }
-.rewards-person { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-paper); color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 650; cursor: pointer; }
-.rewards-person.selected { border-color: var(--amethyst); background: color-mix(in srgb, var(--amethyst) 10%, var(--surface-paper)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amethyst) 25%, transparent); }
-.rewards-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.rewards-preset { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-paper)); color: var(--text-secondary); font: inherit; font-size: 0.84rem; font-weight: 650; cursor: pointer; }
-.rewards-preset:hover { color: var(--text-primary); }
-.rewards-preset small { color: color-mix(in srgb, var(--accent-amber) 75%, var(--text-primary)); font-weight: 800; }
+.rewards-people, .rewards-presets { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.rewards-person, .rewards-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: 500 var(--type-body-small-size) var(--font-ui);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rewards-person:hover, .rewards-preset:hover { background: var(--color-surface-hover); }
+.rewards-person.selected, .rewards-preset.selected {
+  background: var(--color-surface-raised);
+  outline: 1px solid var(--color-text);
+  outline-offset: -1px;
+  font-weight: 650;
+}
+.rewards-preset small { color: var(--color-text-secondary); font-size: inherit; }
 .rewards-stars-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rewards-stars-hint { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.86rem; font-weight: 600; }
 .rewards-stars-hint svg { color: var(--accent-rose); }

@@ -32,7 +32,7 @@ export default function PauseDialog({ duty, messages, onClose, onSaved }) {
     <RewardsDialog
       id="duty-pause"
       title={t(messages, 'module.duties.pause_named').replace('{title}', duty.title)}
-      closeLabel={t(messages, 'module.tasks.cancel')}
+      closeLabel={t(messages, 'close')}
       onClose={onClose}
       onSubmit={submit}
       initialFocusRef={startRef}

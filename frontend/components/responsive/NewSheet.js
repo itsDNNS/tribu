@@ -162,7 +162,7 @@ export default function NewSheet({ onClose, onCreate, defaultKind = 'task', init
       )}
 
       <section className="capture-forms" aria-labelledby={`${captureId}-forms`}>
-        <h3 id={`${captureId}-forms`}>{t(messages, 'module.capture.with_form')}</h3>
+        <h3 className="sr-only" id={`${captureId}-forms`}>{t(messages, 'module.capture.with_form')}</h3>
         <div className="capture-form-row">
           {FORMS.filter(([kind]) => kind !== 'meal' || !hiddenAreas.includes('meal_plans')).map(([kind, Icon, labelKey]) => (
             <button
@@ -173,7 +173,7 @@ export default function NewSheet({ onClose, onCreate, defaultKind = 'task', init
                 onCreate(kind);
               }}
             >
-              <Icon size={16} aria-hidden="true" />
+              <Icon size={18} aria-hidden="true" />
               {t(messages, labelKey)}
             </button>
           ))}

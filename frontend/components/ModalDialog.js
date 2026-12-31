@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useModalStack } from '../contexts/ModalStackContext';
@@ -25,6 +26,21 @@ function placeNextTo(dialog, opener) {
 // `leave` goes somewhere else instead of just closing.
 export function requestClose(event, leave) {
   event.currentTarget.closest('dialog').dispatchEvent(new CustomEvent('cancel', { cancelable: true, detail: leave }));
+}
+
+// Keep cancel, Escape and the close button on the same draft-protection path.
+export function DialogHeader({ title, titleId, subtitle, closeLabel, busy = false }) {
+  return (
+    <header className="dialog-heading">
+      <div>
+        <h2 id={titleId}>{title}</h2>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      <button type="button" className="dialog-close" disabled={busy} aria-label={closeLabel} onClick={requestClose}>
+        <X size={18} aria-hidden="true" />
+      </button>
+    </header>
+  );
 }
 
 // Choices in a form made without an input field. `data-draft` marks the same outside a
