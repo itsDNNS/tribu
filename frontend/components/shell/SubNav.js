@@ -23,7 +23,7 @@ export default function SubNav({ group, items, activeView, navigate }) {
           onClick={() => navigate(item.key)}
         >
           {item.label}
-          {item.badge > 0 && <span className="app-subnav-count">{item.badge > 99 ? '99+' : item.badge}</span>}
+          {item.badge > 0 && <span className="sr-only">{item.badge > 99 ? '99+' : item.badge}</span>}
         </button>
       ))}
     </nav>

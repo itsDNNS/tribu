@@ -21,7 +21,8 @@ test.describe('Meal plan and admin redesign surfaces', () => {
 
     await navigateTo(page, 'Admin');
     await expect(page.locator('.admin-page')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('.admin-page-icon')).toBeVisible();
+    await expect(page.locator('.fam-header h1')).toBeVisible();
+    await expect(page.locator('.fam-header-actions .primary')).toBeVisible();
 
     await page.getByRole('button', { name: /Invitations|Einladungen/ }).click();
     await expect(page.locator('.admin-subpage-invites')).toBeVisible({ timeout: 10000 });

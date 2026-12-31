@@ -4,8 +4,8 @@ import MemberAvatar from './MemberAvatar';
 
 // Whose entries a view shows: a chip per person, or on phones one chip that
 // opens the device's own picker, so nobody is cut off at the edge.
-export default function PersonFilter({ members, value, onChange, label, allLabel, messages, compact = false, showInitials = true }) {
-  if (members.length < 2) return null;
+export default function PersonFilter({ members, value, onChange, label, allLabel, messages, compact = false, showInitials = true, allowSingle = false }) {
+  if (members.length < (allowSingle ? 1 : 2)) return null;
   const all = allLabel || t(messages, 'module.tasks.all');
   const chosen = members.find((member) => String(member.user_id) === String(value));
   if (compact) {
@@ -30,6 +30,7 @@ export default function PersonFilter({ members, value, onChange, label, allLabel
             key={member?.user_id ?? 'all'}
             type="button"
             className={`person-filter-chip${active ? ' active' : ''}`}
+            aria-label={member?.display_name || undefined}
             aria-pressed={active}
             onClick={() => onChange(member ? String(member.user_id) : null)}
           >

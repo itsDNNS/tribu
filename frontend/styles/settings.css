@@ -41,3 +41,9 @@
 .mockup-settings-page .ms-switch[aria-checked=true]{background:var(--color-accent-fill)}
 .ms-switch[aria-checked=true] span{transform:translateX(15px)}
 @media(prefers-reduced-motion:reduce){.mockup-settings-page .ms-switch,.ms-switch span{transition:none}}
+
+.settings-page .ms-card { border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: none; }
+.settings-page .ms-card h2 { font-size: 1.125rem; font-weight: 650; }
+.settings-page .ms-small { color: var(--color-text-secondary); font-size: .875rem; }
+.settings-page .ms-button:not(.primary):not(.danger) { background: none; border-color: transparent; color: var(--color-text); }
+.settings-page .ms-button:not(:disabled):hover { background: var(--color-surface-hover); }

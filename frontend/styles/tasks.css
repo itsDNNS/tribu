@@ -35,7 +35,7 @@
   font-weight: 650;
 }
 
-/* Person filter, shared by lists and later by Today and Plan. */
+/* The underline distinguishes a selected person from a primary action. */
 .person-filter {
   display: flex;
   gap: var(--space-2);
@@ -45,15 +45,20 @@
 }
 .person-filter::-webkit-scrollbar { display: none; }
 .person-filter-chip {
+  position: relative;
+  justify-content: center;
+  min-width: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
   font-size: var(--type-body-small-size);
@@ -62,10 +67,16 @@
 }
 button.person-filter-chip:not(.active):hover, .person-filter-picker:not(.active):hover { background: var(--color-surface-hover); }
 .person-filter-chip.active {
-  border-color: var(--color-text-secondary);
-  background: transparent;
   color: var(--color-text);
   font-weight: 650;
+}
+.person-filter-chip.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  pointer-events: none;
 }
 /* On phones one chip opens the device's own picker; the select covers it. */
 .person-filter-picker {
@@ -89,9 +100,22 @@ button.person-filter-chip:not(.active):hover, .person-filter-picker:not(.active)
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  border-bottom: 1px solid var(--color-line);
 }
 .tasks-filters .person-filter { max-width: 100%; min-width: 0; }
-.tasks-priority-chip svg { color: var(--color-danger); }
+.tasks-priority-chip { margin-left: auto; }
+.tasks-priority-chip.active svg { color: var(--color-danger); }
+.tasks-v2 { container: task-list / inline-size; }
+@container task-list (min-width: 700px) {
+  .tasks-v2 .task-row-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+  .tasks-v2 .task-row-meta { font-size: var(--type-body-small-size); }
+  .tasks-v2 .task-row-due { order: -1; min-width: 9.5em; }
+  .tasks-v2 .task-row:has(.task-row-more):not(:has(.today-people)) .task-row-main { margin-right: 28px; }
+}
 
 .task-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 button.task-group-head {
@@ -355,25 +379,43 @@ button.task-row-main::after,
   .tasks-filters { gap: 7px; }
   .tasks-v2 .task-group { gap: var(--space-1); }
   .tasks-filters .tasks-priority-chip { gap: 6px; padding: 0 10px; color: var(--color-text); }
-  .tasks-filters .tasks-new-btn { flex: 1; justify-content: center; gap: 6px; padding: 0 6px; }
+  .tasks-filters .tasks-new-btn {
+    justify-content: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    background: none;
+    color: var(--color-text);
+    border: 0;
+  }
+  .tasks-filters .tasks-new-btn:hover { background: var(--color-surface-hover); }
   .tasks-v2 > .tasks-duties-btn { margin-left: 0; justify-content: center; }
 }
 
+@media (max-width: 359px) {
+  .tasks-filters { gap: var(--space-1); }
+  .tasks-filters .tasks-priority-chip, .tasks-filters .person-filter-picker { padding-inline: var(--space-1); }
+  .tasks-filters .tasks-priority-chip svg { display: none; }
+}
+@media (max-width: 768px) {
+  .tasks-filters .person-filter-picker { flex: 1 1 44px; min-width: 44px; max-width: max-content; }
+  .tasks-filters .person-filter-picker > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+
 /* Weekly duties (discussion #586): the week with who does what, and the duties. */
-.tasks-duties-btn { margin-left: auto; }
 .tasks-duties-btn {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: none;
+  color: var(--color-text-secondary);
   font: inherit;
   font-size: var(--type-body-small-size);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .tasks-duties-btn:hover { background: var(--color-surface-hover); }
@@ -493,4 +535,13 @@ button.duty-row-main:hover { background: var(--color-surface-hover); }
   .shop-page .shop-line-list .shop-tile .swipe-slide:has(.shop-tile-main:hover) {
     background: var(--color-surface-hover);
   }
+}
+
+.duties-page .tasks-empty {
+  background: none;
+  justify-items: start;
+  text-align: left;
+  padding: var(--space-4) 0;
+  border: 0;
+  color: var(--color-text-secondary);
 }

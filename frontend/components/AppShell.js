@@ -279,7 +279,7 @@ export default function AppShell() {
                     <span className="nav-icon" aria-hidden="true"><item.icon size={20} /></span>
                     {/* Collapsed, the label and count stay as the button's accessible name. */}
                     <span className={collapsed ? 'sr-only' : 'nav-label'}>{item.label}</span>
-                    {item.badge && <span className={collapsed || renderedView === 'dashboard' ? 'sr-only' : 'nav-badge'}>{' '}{item.badge}</span>}
+                    {item.badge && <span className="sr-only">{' '}{item.badge}</span>}
                   </button>
                 ))}
               </section>

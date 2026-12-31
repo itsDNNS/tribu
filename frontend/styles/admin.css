@@ -1638,3 +1638,13 @@
   .fam-search input { height: 100%; }
   .fam-icon-button { width: 44px; height: 44px; }
 }
+
+.admin-page .fam-title h1 { font-size: 1.5rem; font-weight: 700; }
+.admin-page .fam-panel { box-shadow: none; border-radius: var(--radius-card); }
+.admin-page .fam-header-actions .fam-button:not(.primary) { background: none; border-color: transparent; }
+.admin-page .fam-tab { font-size: var(--type-body-small-size); }
+.admin-page .fam-segmented { border: 0; background: transparent; gap: var(--space-3); padding: 0; }
+.admin-page .fam-segmented button { box-shadow: none; border: 0; border-radius: 0; background: none; border-bottom: 2px solid transparent; }
+.admin-page .fam-segmented button.active { border-color: currentColor; background: none; box-shadow: none; color: var(--color-text); }
+
+.admin-page .admin-subpage-icon { background: none; border: 0; width: auto; height: auto; color: var(--color-text-secondary); }

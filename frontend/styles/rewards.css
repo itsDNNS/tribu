@@ -16,7 +16,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-tabs::-webkit-scrollbar { display: none; }
 .rewards-tab { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .rewards-tab.active { background: var(--surface-paper); border-color: var(--border-subtle); color: var(--text-primary); box-shadow: var(--shadow-soft); }
-.rewards-tab-badge { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent-rose) 18%, var(--surface-paper)); color: var(--accent-rose); font-size: 0.7rem; font-weight: 850; }
+.rewards-tab-badge { color: var(--color-text-secondary); font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 .rewards-card { padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--surface-paper); box-shadow: var(--shadow-soft); }
 .rewards-section { display: grid; gap: 10px; min-width: 0; }
@@ -50,7 +50,7 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 /* Overview: my stars and goal, and what waits for a grown-up */
 .rewards-overview, .rewards-wishes { display: grid; gap: 18px; }
 .rewards-top { display: grid; gap: 16px; }
-@media (min-width: 900px) { .rewards-top.with-waiting { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; } }
+@media (min-width: 1100px) { .rewards-top.with-waiting { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; } }
 
 .rewards-hero { display: grid; gap: 18px; align-content: start; padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--person-color) 22%, var(--border-subtle)); border-radius: 24px; background: var(--surface-paper); box-shadow: var(--shadow-md); }
 .rewards-hero.reached { border-color: color-mix(in srgb, var(--accent-amber) 45%, var(--border-subtle)); }
@@ -312,3 +312,65 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-widget-family:only-child { border-top: 0; }
 .rewards-widget-family .rewards-bar { grid-column: 1 / -1; grid-row: 2; }
 .rewards-widget-family-count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+
+.rewards-page :is(.rewards-card, .rewards-hero, .rewards-family-goal, .rewards-member) {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  padding: var(--space-4);
+}
+.rewards-page :is(.rewards-section-title, .rewards-hero-kicker, .rewards-family-kicker),
+.gifts-page .rewards-section-title {
+  color: var(--color-text);
+  font-size: var(--type-body-small-size);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rewards-page .rewards-hero { align-content: start; gap: var(--space-3); }
+.rewards-page .rewards-hero-value { font-size: 2.25rem; font-weight: 650; }
+.rewards-page .rewards-hero-empty { padding: 0; border: 0; background: none; }
+.rewards-page :is(.rewards-link-btn, .rewards-currency-chip),
+.gifts-page :is(.gifts-header-actions .btn-secondary, .gifts-occasion-foot .btn-ghost) {
+  color: var(--color-text-secondary);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.rewards-page .rewards-family-bar { height: 10px; }
+.rewards-page .rewards-family-icon { background: none; }
+.rewards-page .rewards-members { padding: 0; border-block: 1px solid var(--color-line); gap: var(--space-4); }
+.rewards-page .rewards-member { border: 0; padding: var(--space-4) 0; background: transparent; }
+.rewards-page .rewards-icon-btn, .gifts-page .rewards-icon-btn { border-color: transparent; background: transparent; box-shadow: none; }
+.rewards-page :is(.rewards-icon-btn, .rewards-link-btn, .rewards-currency-chip):hover, .gifts-page .rewards-icon-btn:hover { background: var(--color-surface-hover); }
+@media (max-width: 570px) {
+  .rewards-page .rewards-members { gap: 0; }
+  .rewards-page .rewards-member + .rewards-member { border-top: 1px solid var(--color-line); }
+}
+
+.rewards-page .rewards-hero:has(.rewards-hero-empty) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}
+.rewards-page .rewards-hero-empty .rewards-link-btn { color: var(--color-accent); }
+@media (min-width: 1100px) {
+  .rewards-page .rewards-top.with-waiting:has(.rewards-hero-empty) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-8);
+  }
+  .rewards-page .with-waiting .rewards-hero:has(.rewards-hero-empty) {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
+
+@media (max-width: 430px) {
+  .rewards-waiting-row:has(.rewards-waiting-actions > button:only-child) { grid-template-columns: 30px minmax(0, 1fr); }
+  .rewards-waiting-actions:has(> button:only-child) { grid-column: 2; }
+}

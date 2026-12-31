@@ -21,7 +21,6 @@ export default function HouseholdActivityFeed({ activity = [], messages = {}, la
   const entries = limit ? allEntries.slice(0, limit) : allEntries;
   const missing = entries.length === 0 && ['loading', 'failed'].includes(loadStatus);
   const title = t(messages, dashboard ? 'module.dashboard.feed_title' : 'module.dashboard.activity_title');
-  const unknownActor = t(messages, 'module.dashboard.activity_unknown_actor');
 
   return (
     <div className={`bento-card bento-activity${bare ? ' bento-activity-bare' : ''}`} role="region" aria-label={title}>
@@ -33,7 +32,8 @@ export default function HouseholdActivityFeed({ activity = [], messages = {}, la
       ) : (
         <div className="activity-feed-list">
           {entries.map((entry) => {
-            const actor = entry.actor_display_name || unknownActor;
+            const sentence = activitySentence(entry, messages);
+            const actor = entry.actor_display_name || t(messages, 'module.dashboard.activity_unknown_actor');
             const instant = parseServerInstant(entry.created_at);
             const minutesAgo = instant ? Math.max(0, Math.floor((Date.now() - instant.getTime()) / 60000)) : 0;
             const when = dashboard && instant ? new Intl.RelativeTimeFormat(lang || 'en', { numeric: 'auto' }).format(minutesAgo < 60 ? -minutesAgo : minutesAgo < 1440 ? -Math.floor(minutesAgo / 60) : -Math.floor(minutesAgo / 1440), minutesAgo < 60 ? 'minute' : minutesAgo < 1440 ? 'hour' : 'day') : formatActivityTime(entry.created_at, lang);
@@ -43,9 +43,9 @@ export default function HouseholdActivityFeed({ activity = [], messages = {}, la
               <div key={entry.id} className="activity-feed-item">
                 <span className="activity-feed-marker">{dashboard ? <DashboardBadge icon={feedIcon} tone={completed ? 'green' : entry.object_type === 'event' ? 'blue' : 'amber'} /> : <span className="activity-feed-dot" aria-hidden="true" />}</span>
                 <div className="activity-feed-copy">
-                  <div className="activity-feed-summary">{activitySentence(entry, messages)}</div>
+                  <div className="activity-feed-summary">{sentence}</div>
                   <div className="activity-feed-meta">
-                    {!dashboard && <span>{actor}</span>}
+                    {!dashboard && (!bare || !sentence.includes(actor)) && <span>{actor}</span>}
                     {when && <span>{when}</span>}
                   </div>
                 </div>

@@ -229,7 +229,7 @@ const SOURCES = [
   ['dashboard', '**/api/tasks?*', '.today-bar', 'Für heute ist nichts geplant.', { items: [] }],
   ['calendar', '**/api/calendar/events?*', '.tc-date-nav', 'Noch keine Termine', { items: [] }],
   ['shopping', '**/api/shopping/lists?*', '.shop-listbar', 'Noch keine Einkaufsliste', []],
-  ['shopping', '**/api/shopping/lists/1/items*', '.shop-listbar', 'Platz für eure Lieblingsdinge.', []],
+  ['shopping', '**/api/shopping/lists/1/items*', '.shop-listbar', 'Keine Artikel auf der Liste.', []],
   ['tasks', '**/api/tasks?*', '.tasks-filters', 'Keine Aufgaben vorhanden', { items: [] }],
 ];
 

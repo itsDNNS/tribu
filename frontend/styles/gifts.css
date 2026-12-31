@@ -190,3 +190,18 @@
 @media (prefers-reduced-motion: reduce) {
   .gifts-spin { animation: none; }
 }
+
+.gifts-page .gifts-occasion { border-radius: var(--radius-card); border-color: var(--color-line); box-shadow: none; padding: var(--space-4); }
+.gifts-page :is(.gifts-date, .gifts-date-month, .gifts-tab-count, .gifts-thumb, .gifts-occasion-pills .rewards-pill) {
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--color-text-secondary);
+}
+.gifts-page .gifts-occasion-pills { gap: var(--space-4); }
+.gifts-page .gifts-occasion-pills .rewards-pill { font-size: .8125rem; font-weight: 500; }
+.gifts-page .gifts-occasion-kicker { text-transform: none; letter-spacing: 0; font-size: .8125rem; color: var(--color-text-secondary); font-weight: 500; }
+.gifts-page .gifts-occasion-copy strong { font-weight: 650; }
+.gifts-page .gifts-occasion-foot button { border-color: transparent; padding-inline: 0; background: none; }
+.gifts-page .gifts-occasion-foot button:hover { text-decoration: underline; }

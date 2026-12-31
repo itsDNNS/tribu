@@ -58,25 +58,6 @@
   justify-content: space-between;
   border-bottom: 1px solid var(--color-line);
 }
-.today-bar .person-filter-chip {
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-  min-width: 44px;
-  justify-content: center;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  padding-inline: var(--space-2);
-  position: relative;
-}
-.today-bar .person-filter-chip.active::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: currentColor;
-  pointer-events: none;
-}
 .today-bar .person-filter { flex-wrap: wrap; min-width: 0; }
 .today-bar .person-filter-picker > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-actions { max-width: 100%; }

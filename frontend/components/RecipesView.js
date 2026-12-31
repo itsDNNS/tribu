@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
   Edit2,
   ExternalLink,
   Link2,
@@ -483,7 +482,6 @@ export default function RecipesView() {
           <h1>{t(messages, 'module.recipes.name')}</h1>
         </header>
         <div className="empty-state">
-          <BookOpen size={32} aria-hidden="true" />
           <p>{t(messages, 'module.recipes.demo_blocked')}</p>
         </div>
       </div>
@@ -616,11 +614,7 @@ export default function RecipesView() {
         <ListPlaceholder failed={loadStatus.failed} onRetry={() => loadRecipes()} messages={messages} />
       ) : !hasRecipes ? (
         <div className="recipe-empty-rich">
-          <div className="recipe-empty-icon-wrap">
-            <BookOpen size={34} aria-hidden="true" />
-          </div>
           <h2 className="recipe-empty-title">{t(messages, 'module.recipes.empty_title')}</h2>
-          <p className="recipe-empty-body">{t(messages, 'module.recipes.empty_body')}</p>
           <button type="button" className="btn btn-primary recipe-empty-cta" onClick={openAdd}>
             <Plus size={16} aria-hidden="true" />
             {t(messages, 'module.recipes.add')}

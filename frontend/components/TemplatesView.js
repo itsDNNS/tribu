@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { localeForLang } from '../lib/dates';
 import { handOff } from '../lib/viewHandoff';
 import { useSubmitLock } from '../hooks/useSubmitLock';
-import { CalendarDays, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useLoadStatus } from '../hooks/useLoadStatus';
 import { t } from '../lib/i18n';
@@ -182,9 +182,6 @@ export default function TemplatesView() {
     const startDate = targetDate && new Date(`${targetDate}T00:00:00`).toLocaleDateString(localeForLang(language));
     return (
       <article key={template.id} className="template-card">
-        <div className={`template-card-visual ${template.is_builtin ? 'template-card-visual-builtin' : 'template-card-visual-custom'}`} aria-hidden="true">
-          <ClipboardList size={24} />
-        </div>
         <div className="template-card-header">
           <div>
             <h3>{template.name}</h3>

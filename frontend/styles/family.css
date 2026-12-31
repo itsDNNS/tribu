@@ -180,3 +180,7 @@ button.family-row:focus-visible { outline: 2px solid var(--color-accent); outlin
 .area-switch .ms-switch[aria-checked=true] span { transform: translateX(15px); }
 .area-switch .ms-switch:disabled { opacity: 0.6; cursor: default; }
 .setup-areas-intro { margin: 0 0 var(--space-2); color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; }
+
+.family-hub .family-birthday-date, .family-hub .dashboard-badge { background: transparent; color: var(--color-text-secondary); box-shadow: none; }
+.family-hub .bento-activity { box-shadow: none; }
+.family-hub .family-person-points { font-variant-numeric: tabular-nums; }

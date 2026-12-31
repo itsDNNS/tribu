@@ -314,8 +314,6 @@ function MyGoal({ rw, messages, me, color, starsName, setTab }) {
         </div>
       ) : (
         <div className="rewards-hero-empty">
-          <Target size={18} aria-hidden="true" />
-          <span>{t(messages, 'module.rewards.pick_goal')}</span>
           <button type="button" className="btn-secondary rewards-link-btn" onClick={() => setTab('wishes')}>{t(messages, 'module.rewards.see_wishes')}</button>
         </div>
       )}
