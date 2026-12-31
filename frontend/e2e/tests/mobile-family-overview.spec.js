@@ -328,7 +328,10 @@ for (const width of [320, 360]) {
     await page.locator('.shop-list-tab').last().focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('.shop-list-new')).toBeFocused();
-    await expect(page.locator('.shop-list-new')).toHaveCSS('outline-width', '2px');
-    await expect(page.locator('.shop-list-new')).toHaveCSS('outline-offset', '-2px');
+    await expect.poll(() => page.locator('.shop-list-new').evaluate(el => {
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+      return outlineStyle !== 'none' && parseFloat(outlineWidth) > 0
+        && parseFloat(outlineOffset) <= -parseFloat(outlineWidth);
+    })).toBe(true);
   });
 }

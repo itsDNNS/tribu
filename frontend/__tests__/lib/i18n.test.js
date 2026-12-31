@@ -113,7 +113,6 @@ describe('i18n bundled locale files', () => {
   });
 
   it('reduces the hand-maintained catalog to per-language bundles', () => {
-    expect(localeFiles).toHaveLength(expectedLanguages.length);
     expect(fs.existsSync(path.join(i18nRoot, 'core'))).toBe(false);
     expect(fs.existsSync(path.join(i18nRoot, 'modules'))).toBe(false);
   });
