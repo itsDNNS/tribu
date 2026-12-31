@@ -304,7 +304,7 @@ export default function NotificationCenter({ onClose } = {}) {
         <>
           <div className="notif-panel-header">
             <h2 className="notif-panel-title">{t(messages, 'notifications')}</h2>
-            <button type="button" ref={closeBtnRef} className="btn-ghost notif-delete" onClick={onClose} aria-label={t(messages, 'close')}>
+            <button type="button" ref={closeBtnRef} className="notif-delete" onClick={onClose} aria-label={t(messages, 'close')}>
               <X size={16} />
             </button>
           </div>
@@ -367,7 +367,7 @@ export default function NotificationCenter({ onClose } = {}) {
                   </div>
                   <div className="notif-content">
                     <div className="notif-header">
-                      <div className={`notif-title${!notif.read ? ' notif-title-unread' : ''}`}>
+                      <div className="notif-title">
                         {renderNotificationTitle(notif, messages)}
                       </div>
                       <span className="notif-time">
@@ -383,7 +383,7 @@ export default function NotificationCenter({ onClose } = {}) {
                   </div>
                   <button
                     type="button"
-                    className="btn-ghost notif-delete"
+                    className="notif-delete"
                     onClick={(e) => { e.stopPropagation(); handleDelete(notif); }}
                     aria-label={t(messages, 'aria.delete_notification')}
                   >

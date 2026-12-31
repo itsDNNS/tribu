@@ -66,8 +66,15 @@ for (const width of [320, 390]) {
       await expect(bell.locator('.app-header-badge')).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+    await page.route('**/api/notifications?**', route => route.fulfill({ json: [{
+      id: 1, title: 'Elternsprechtagsterminbestätigung', body: 'Please bring the paperwork.', type: 'system', read: false, created_at: new Date().toISOString(),
+    }] }));
     await bell.click();
-    await expect(page.getByRole('dialog', { name: 'Notifications', exact: true })).toBeVisible();
+    const notifications = page.getByRole('dialog', { name: 'Notifications', exact: true });
+    await expect(notifications.getByText('Elternsprechtagsterminbestätigung')).toBeVisible();
+    expect(await notifications.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await expect(notifications.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    await page.unroute('**/api/notifications?**');
     unreadCount = 0;
     await page.reload();
     await expect(bell.locator('.app-header-badge')).toHaveCount(0);

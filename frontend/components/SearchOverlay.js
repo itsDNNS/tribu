@@ -110,7 +110,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
             if (e.key === 'Enter' && !isImeComposing(e) && foundAreas.length === 1 && !hasResults) handleResultClick(foundAreas[0].key);
           }}
         />
-        <button className="search-close" onClick={onClose} aria-label={t(messages, 'close')}>
+        <button className="dialog-close" onClick={onClose} aria-label={t(messages, 'close')}>
           <X size={18} />
         </button>
       </div>
@@ -137,7 +137,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
         )}
 
         {noResults && (
-          <div className="search-empty">{t(messages, 'search.no_results').replace('{query}', query)}</div>
+          <div className="search-empty" role="status">{t(messages, 'search.no_results').replace('{query}', query)}</div>
         )}
 
         {visibleGroups.map(([module, items]) => {
@@ -155,7 +155,7 @@ export default function SearchOverlay({ open, onClose, initialQuery = '', areas 
                   className="search-result-item"
                   onClick={() => handleResultClick(meta.view, item, module)}
                 >
-                  {item.color && <div className="search-dot" style={{ background: item.color }} />}
+                  {(item.color || module === 'calendar') && <div className="search-dot" style={{ background: item.color }} />}
                   <span>{item.title || item.name || item.full_name || item.person_name}</span>
                   {module === 'calendar' && item.starts_at && (
                     <span className="search-result-meta">

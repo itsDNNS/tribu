@@ -66,6 +66,24 @@ test.describe('Today', () => {
     await expect(page.getByPlaceholder(/Search|suchen/i)).toBeFocused();
   });
 
+  test('keeps global search reachable while long results arrive on a phone', async ({ authedPage: page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const title = 'FamilyAppointment'.repeat(8);
+    await page.route('**/api/search?**', route => route.fulfill({ json: {
+      calendar: [{ id: 1, title, starts_at: '2027-03-16T09:00:00' }],
+    } }));
+    await page.locator('.app-header-search').click();
+    const input = page.locator('.search-input');
+    const initialY = (await input.boundingBox()).y;
+    await input.fill('Family');
+    const row = page.locator('.search-result-item').filter({ hasText: title });
+    await expect(row).toBeVisible();
+    expect((await input.boundingBox()).y).toBeCloseTo(initialY);
+    expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await input.press('ArrowDown');
+    await expect(page.locator('.search-result-item').first()).toBeFocused();
+  });
+
   test('shows overdue tasks first, then the day, tomorrow and the week ahead', async ({ authedPage: page, apiCtx }) => {
     const familyId = await getFamilyId(apiCtx);
     const today = localIsoDaysFromToday(0, 0, 0).slice(0, 10);
