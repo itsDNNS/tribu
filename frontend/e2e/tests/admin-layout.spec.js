@@ -52,7 +52,7 @@ for (const width of [320, 390, 768, 1024, 1448])
       "Displays",
       "Anmeldung",
       "Backups",
-      "System",
+      "Serverstatus",
       "Änderungsprotokoll",
     ]) {
       await tabs.getByRole("button", { name, exact: true }).click();

@@ -7,7 +7,7 @@ test.describe('Admin', () => {
 
     await expect(page.locator('.profile-name', { hasText: testUser.displayName })).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: `Edit profile for ${testUser.displayName}` }).click();
-    await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Email or username', exact: true })).toHaveValue(testUser.email);
+    await expect(page.getByRole('dialog').getByText(testUser.email, { exact: true })).toBeVisible();
   });
 
   test('admin sections switch through the submenu', async ({ authedPage: page }) => {

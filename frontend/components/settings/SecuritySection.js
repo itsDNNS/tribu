@@ -82,8 +82,7 @@ export default function SecuritySection() {
 
   return (
     <div className="settings-section">
-      <div className="settings-section-title"><Lock size={16} /> {t(messages, 'security')}</div>
-      <p className="set-section-desc">{t(messages, 'security_desc')}</p>
+      <div className="settings-section-title"><Lock size={16} /> {t(messages, 'change_password')}</div>
       <form onSubmit={handleSubmit} className="set-password-form">
         <div className="set-field-group">
           <label className="set-label" htmlFor={fieldId('old_password')}>{t(messages, 'old_password')}</label>

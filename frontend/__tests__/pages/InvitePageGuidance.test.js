@@ -20,7 +20,7 @@ jest.mock('../../contexts/AppContext', () => ({
 }));
 
 jest.mock('../../lib/i18n', () => ({
-  t: (_m, k) => (k === 'invite_page_next_step_join' ? 'You will be added to {family} automatically' : k),
+  t: (_m, k) => ({ invite_page_title: 'Join {family}', invite_page_next_step_join: 'You will be added to {family} automatically' }[k] || k),
 }));
 jest.mock('../../lib/helpers', () => ({ ...jest.requireActual('../../lib/helpers'), errorText: (d, f) => d?.code || f }));
 
@@ -45,7 +45,7 @@ describe('InvitePage onboarding guidance', () => {
     jest.clearAllMocks();
   });
 
-  it('renders the What happens next card with the family name substituted', async () => {
+  it('names the family and explains automatic membership', async () => {
     const api = require('../../lib/api');
     api.apiGetInviteInfo.mockResolvedValue({
       ok: true,
@@ -53,13 +53,8 @@ describe('InvitePage onboarding guidance', () => {
     });
     mockSsoOff();
     render(<InvitePage />);
-    const card = await screen.findByTestId('invite-next-card');
-    expect(card).toBeInTheDocument();
-    expect(card).toHaveTextContent('invite_page_next_title');
-    expect(card).toHaveTextContent('invite_page_next_step_account');
-    // The family-name token should be replaced inline (not left as the literal placeholder).
-    expect(card).toHaveTextContent('Mueller Family');
-    expect(card.textContent).not.toContain('{family}');
+    expect(await screen.findByRole('heading', { name: 'Join Mueller Family' })).toBeVisible();
+    expect(screen.getByText('You will be added to Mueller Family automatically')).toBeVisible();
   });
 
   it('shows the admin role pill when role_preset is admin', async () => {
@@ -121,7 +116,7 @@ describe('InvitePage onboarding guidance', () => {
     await waitFor(() => {
       expect(document.querySelector('input[type="password"]')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('invite-next-card')).toBeInTheDocument();
+    expect(screen.getByText('You will be added to Smith automatically')).toBeVisible();
   });
 
   it('labels the sign-up fields for autofill and checks the password rule before sending', async () => {

@@ -175,7 +175,6 @@ export default function InviteSection({
           <strong>
             <Check size={16} /> {t(messages, "invite_link_created")}
           </strong>
-          <p>{t(messages, "invite_link_hint")}</p>
           <p>{t(messages, "invite_link_share_hint")}</p>
           <div className="adm-banner-row">
             <code className="token-display">{createdUrl}</code>
@@ -196,7 +195,7 @@ export default function InviteSection({
           </div>
         </div>
       )}
-      <div className="fam-invite-layout">
+      <div className={demoMode ? undefined : "fam-invite-layout"}>
         <section className="settings-section fam-invite-list">
           <header className="fam-panel-head">
             <h2>{copy("invitations_list")}</h2>
@@ -223,9 +222,6 @@ export default function InviteSection({
           )}
           {visibleInvites.map((inv) => (
               <article className="adm-list-item" key={inv.id}>
-                <span className="fam-badge blue">
-                  <Link size={18} />
-                </span>
                 <div className="fam-invite-record">
                   <div className="adm-list-item-header">
                     <strong>
@@ -243,7 +239,6 @@ export default function InviteSection({
                       messages,
                       inv.is_adult_preset ? "member_is_adult" : "child",
                     )}{" "}
-                    ·{" "}
                     {inv.max_uses
                       ? t(messages, "invite_uses")
                           .replace("{count}", inv.use_count)
@@ -268,18 +263,8 @@ export default function InviteSection({
               </article>
             ))}
         </section>
-        <aside className="fam-invite-aside">
-          <section className="settings-section fam-access-card">
-            <span className="fam-badge blue">
-              <Link size={20} />
-            </span>
-            <h3>{copy("invitations_guide")}</h3>
-            <p>{copy("invitations_help")}</p>
-            <p>{copy("role_help")}</p>
-          </section>
-          {!demoMode && (
-            <section className="settings-section">
-              <h3>{t(messages, "base_url_title")}</h3>
+        {!demoMode && (
+          <aside className="fam-invite-aside settings-section">
               <p>{t(messages, "base_url_hint")}</p>
               <form
                 onSubmit={(e) => {
@@ -309,9 +294,8 @@ export default function InviteSection({
                   {t(messages, "base_url_save")}
                 </button>
               </form>
-            </section>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
       {showCreate && (
         <AdminDialog

@@ -42,7 +42,7 @@ test.describe('Form accessibility', () => {
     await navigateTo(page, 'Settings');
     const current = page.getByLabel('Current password');
     if (!await current.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await page.getByRole('button', { name: 'Account', exact: true }).click();
+      await page.getByRole('button', { name: 'Profile & security', exact: true }).click();
     }
     await current.fill('Test1234-long');
     const next = page.getByLabel('New password', { exact: true });

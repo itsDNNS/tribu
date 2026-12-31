@@ -98,8 +98,7 @@ export default function InvitePage() {
           <>
             <div className="auth-card glass glow-purple">
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                <small style={{ color: 'var(--text-muted)' }}>{t(messages, 'invite_page_joining')}</small>
-                <h2 style={{ margin: '4px 0 0', fontSize: '1.3rem' }}>{info.family_name}</h2>
+                <h2 style={{ margin: '4px 0 0', fontSize: '1.3rem' }}>{t(messages, 'invite_page_title').replace('{family}', () => info.family_name)}</h2>
                 {(() => {
                   const role = info.role_preset;
                   const isAdult = info.is_adult_preset;
@@ -115,25 +114,7 @@ export default function InvitePage() {
                 })()}
               </div>
 
-              <div className="invite-next-card" data-testid="invite-next-card">
-                <h3 className="invite-next-title">
-                  {t(messages, 'invite_page_next_title')}
-                </h3>
-                <ol className="invite-next-list">
-                  <li>
-                    <span className="invite-next-step-num" aria-hidden="true">1</span>
-                    <span>{t(messages, 'invite_page_next_step_account')}</span>
-                  </li>
-                  <li>
-                    <span className="invite-next-step-num" aria-hidden="true">2</span>
-                    <span>{t(messages, 'invite_page_next_step_join').replace('{family}', info.family_name)}</span>
-                  </li>
-                  <li>
-                    <span className="invite-next-step-num" aria-hidden="true">3</span>
-                    <span>{t(messages, 'invite_page_next_step_start')}</span>
-                  </li>
-                </ol>
-              </div>
+              <p className="invite-intro">{t(messages, 'invite_page_next_step_join').replace('{family}', () => info.family_name)}</p>
 
               {sso.ready && (
                 <div className="sso-login-box">

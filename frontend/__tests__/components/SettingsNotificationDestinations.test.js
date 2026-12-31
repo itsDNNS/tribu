@@ -100,10 +100,10 @@ describe('Mockup settings overview', () => {
   const adult = ['notifications', 'phone_sync', 'data', 'tokens', 'webhooks', 'store_links'];
   const all = [...common, ...adult, 'notification_destinations', 'areas'];
   const labels = {
-    account: 'Account', navigation: 'Navigation', about: 'About & Support',
-    notifications: 'Notifications', phone_sync: 'Phone sync', data: 'Data',
+    account: 'Profile & security', navigation: 'Navigation order', about: 'About & Support',
+    notifications: 'Notifications', phone_sync: 'Phone sync', data: 'Import & export',
     tokens: 'API Tokens', webhooks: 'Automation Webhooks', store_links: 'Store searches',
-    notification_destinations: 'Household notifications', areas: 'Areas',
+    notification_destinations: 'Household notifications', areas: 'Visible areas',
   };
 
   it.each([
@@ -118,7 +118,7 @@ describe('Mockup settings overview', () => {
       if (allowed.includes(key)) expect(screen.getByRole('button', { name: labels[key], exact: true })).toBeInTheDocument();
       else expect(screen.queryByRole('button', { name: labels[key], exact: true })).not.toBeInTheDocument();
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Account', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Profile & security', exact: true }));
     expect(screen.getAllByRole('option').map(option => option.value).sort()).toEqual([...allowed].sort());
   });
 
@@ -139,7 +139,7 @@ describe('Mockup settings overview', () => {
     mockAppState = baseState({ isMobile: true });
     render(<SettingsView />);
     expect(screen.getAllByRole('region')).toHaveLength(4);
-    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Profile & security' }));
     expect(screen.getByText('Account panel')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'All settings' }));
     expect(screen.getByRole('heading', { name: 'Settings' })).toHaveFocus();
@@ -170,9 +170,9 @@ describe('Mockup settings overview', () => {
     expect(setters.setLang).toHaveBeenCalledWith('de');
     fireEvent.change(screen.getByRole('combobox', { name: 'Week starts on' }), {target:{value:'sunday'}});
     expect(setters.setWeekStart).toHaveBeenCalledWith('sunday');
-    fireEvent.click(screen.getByRole('switch', { name: 'Compact view' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Compact Today view' }));
     expect(setters.setCompactDashboard).toHaveBeenCalledWith(true);
-    fireEvent.click(screen.getByRole('switch', { name: 'Notification badge' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Unread notification count' }));
     expect(setters.setShowNotificationBadge).toHaveBeenCalledWith(false);
   });
 

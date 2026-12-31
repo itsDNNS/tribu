@@ -405,10 +405,6 @@ button.task-row-main:focus-visible::after {
 }
 
 /* Loading placeholder (AppShell). */
-.today-page .skeleton {
-  animation: none;
-  background: color-mix(in srgb, var(--color-text) 9%, transparent);
-}
 .today-skeleton-bar { height: 45px; }
 .today-skeleton-head { height: 125px; padding-top: 60px; }
 @media (max-width: 768px) { .today-skeleton-head { height: 41px; padding: 0; } }

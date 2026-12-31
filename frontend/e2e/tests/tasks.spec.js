@@ -70,21 +70,23 @@ test.describe('Tasks', () => {
 
   test('completing a task can be undone and is sent after the undo window', async ({ authedPage: page, apiCtx }) => {
     const familyId = await getFamilyId(apiCtx);
-    await seedTask(apiCtx, familyId, { title: 'Undo Me' });
+    const undoTitle = 'Elternsprechtagsterminbestätigung für die Schulveranstaltung am nächsten Wochenende';
+    await seedTask(apiCtx, familyId, { title: undoTitle });
     await seedTask(apiCtx, familyId, { title: 'Finish Me' });
     await openTasks(page, 'Finish Me');
 
-    await page.getByRole('checkbox', { name: 'Mark task: Undo Me' }).click();
-    await expect(page.getByText('Undo Me', { exact: true })).toHaveCount(0);
+    await page.getByRole('checkbox', { name: `Mark task: ${undoTitle}` }).click();
+    await expect(page.getByText(undoTitle, { exact: true })).toHaveCount(0);
+    await expect(page.locator('.toast__dismiss').first()).toBeInViewport({ ratio: 1 });
     await page.locator('.toast__action', { hasText: 'Undo' }).first().click();
-    await expect(page.getByRole('checkbox', { name: 'Mark task: Undo Me' })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('checkbox', { name: `Mark task: ${undoTitle}` })).toHaveAttribute('aria-checked', 'false');
 
     await page.getByRole('checkbox', { name: 'Mark task: Finish Me' }).click();
     await page.waitForTimeout(UNDO_WINDOW_MS + 1500);
     const tasks = await (await apiCtx.get(`/api/tasks?family_id=${familyId}`)).json();
     const items = Array.isArray(tasks) ? tasks : tasks.items;
     expect(items.find((task) => task.title === 'Finish Me').status).toBe('done');
-    expect(items.find((task) => task.title === 'Undo Me').status).toBe('open');
+    expect(items.find((task) => task.title === undoTitle).status).toBe('open');
   });
 
   test('postpone and delete from the task actions', async ({ authedPage: page, apiCtx }) => {

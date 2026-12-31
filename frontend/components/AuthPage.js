@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cake, Eye, EyeOff, KeyRound, Lock, Play, Server, ShoppingCart, Users, Utensils } from 'lucide-react';
+import { Cake, Eye, EyeOff, KeyRound, Lock, Play, ShoppingCart, Users, Utensils } from 'lucide-react';
 import LanguagePicker from './LanguagePicker';
 import { useApp } from '../contexts/AppContext';
 import { localeForLang } from '../lib/dates';
@@ -344,9 +344,7 @@ export default function AuthPage() {
           <p className="welcome-showcase-label">{t(messages, 'welcome.preview_label')}</p>
           <WelcomePreview messages={messages} lang={lang} />
           <ul className="welcome-trust">
-            <li><Server size={15} aria-hidden="true" />{t(messages, 'landing.trust_selfhosted')}</li>
             <li><Lock size={15} aria-hidden="true" />{t(messages, 'landing.trust_privacy')}</li>
-            <li><Users size={15} aria-hidden="true" />{t(messages, 'landing.trust_families')}</li>
           </ul>
         </section>
       </main>

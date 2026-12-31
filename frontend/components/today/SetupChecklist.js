@@ -88,7 +88,6 @@ export function SetupChecklist({ steps, completed, total, messages, onDismiss })
       <div className="activation-panel-header">
         <div>
           <h2 className="activation-panel-title">{t(messages, 'module.dashboard.setup_checklist_title')}</h2>
-          <p className="activation-panel-subtitle">{t(messages, 'module.dashboard.setup_checklist_subtitle')}</p>
         </div>
         <div className="setup-checklist-progress" aria-label={t(messages, 'module.dashboard.setup_checklist_progress').replace('{completed}', completed).replace('{total}', total)}>
           <span>{completed}/{total}</span>

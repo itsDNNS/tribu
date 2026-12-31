@@ -23,14 +23,14 @@ const PUSH_CATEGORY_GROUPS = [
   {
     titleKey: 'push_group_calendar',
     rows: [
-      ['calendar_reminders', 'push_category_calendar_reminders', 'push_category_calendar_reminders_desc'],
-      ['event_assignments', 'push_category_event_assignments', 'push_category_event_assignments_desc'],
+      ['calendar_reminders', 'push_category_calendar_reminders'],
+      ['event_assignments', 'push_category_event_assignments'],
     ],
   },
   {
     titleKey: 'push_group_tasks',
     rows: [
-      ['task_due', 'push_category_task_due', 'push_category_task_due_desc'],
+      ['task_due', 'push_category_task_due'],
       ['weekly_duties', 'push_category_weekly_duties', 'push_category_weekly_duties_desc'],
     ],
   },
@@ -38,7 +38,7 @@ const PUSH_CATEGORY_GROUPS = [
     titleKey: 'push_group_family',
     rows: [
       ['birthdays', 'push_category_birthdays', 'push_category_birthdays_desc'],
-      ['rewards', 'push_category_rewards', 'push_category_rewards_desc'],
+      ['rewards', 'push_category_rewards'],
       ['family_changes', 'push_category_family_changes', 'push_category_family_changes_desc'],
     ],
   },
@@ -46,8 +46,8 @@ const PUSH_CATEGORY_GROUPS = [
     titleKey: 'push_group_home',
     rows: [
       ['meal_reminders', 'push_category_meal_reminders', 'push_category_meal_reminders_desc'],
-      ['shopping_changes', 'push_category_shopping_changes', 'push_category_shopping_changes_desc'],
-      ['meal_plan_changes', 'push_category_meal_plan_changes', 'push_category_meal_plan_changes_desc'],
+      ['shopping_changes', 'push_category_shopping_changes'],
+      ['meal_plan_changes', 'push_category_meal_plan_changes'],
     ],
   },
 ];
@@ -290,7 +290,7 @@ export default function NotificationsTab() {
                         <label className="set-push-category-row" key={key}>
                           <span className="set-push-category-copy">
                             <strong>{t(messages, labelKey)}</strong>
-                            <small>{t(messages, descKey)}</small>
+                            {descKey && <small>{t(messages, descKey)}</small>}
                           </span>
                           <input
                             className="set-push-category-control"

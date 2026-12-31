@@ -139,12 +139,9 @@ export default function OnboardingWizard() {
 
           {currentStep === 'welcome' && (
             <div style={{ textAlign: 'center' }}>
-              <h2 tabIndex={-1} style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>
+              <h2 tabIndex={-1} style={{ margin: '0 0 20px', fontSize: '1.3rem' }}>
                 {welcome}
               </h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
-                {t(messages, 'onboarding.welcome_subtitle')}
-              </p>
               <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => stepBy(1)} disabled={saving}>
                 {t(messages, 'onboarding.get_started')}
               </button>
@@ -314,10 +311,7 @@ export default function OnboardingWizard() {
           {currentStep === 'done' && (
             <div style={{ textAlign: 'center' }}>
               <CheckCircle aria-hidden="true" size={48} style={{ color: 'var(--success)', marginBottom: 12 }} />
-              <h2 tabIndex={-1} style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>{t(messages, 'onboarding.done_title')}</h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 24 }}>
-                {t(messages, 'onboarding.done_subtitle')}
-              </p>
+              <h2 tabIndex={-1} style={{ margin: '0 0 20px', fontSize: '1.3rem' }}>{t(messages, 'onboarding.done_title')}</h2>
               <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => complete(true)} disabled={saving}>
                 {t(messages, 'onboarding.go_to_dashboard')}
               </button>

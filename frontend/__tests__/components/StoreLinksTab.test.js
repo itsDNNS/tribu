@@ -27,7 +27,6 @@ describe('StoreLinksTab', () => {
 
   it('renders help, privacy, and a live search example', async () => {
     render(<StoreLinksTab />);
-    expect(screen.getByText(/Teach Tribu how a store's website searches/)).toBeInTheDocument();
     expect(screen.getByText(/Tribu never contacts the store/)).toBeInTheDocument();
     const input = screen.getByLabelText('Search address');
     expect(screen.getByText(/Add \{query\}/)).toBeInTheDocument();
