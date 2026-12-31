@@ -138,7 +138,7 @@ export function addDays(date, days) {
 }
 
 function eventKey(event) {
-  return `${event.title}|${event.starts_at}`;
+  return JSON.stringify([event.title, event.starts_at, event.ends_at, [...(event.member_refs || [])].sort((a, b) => a - b)]);
 }
 
 function eventEnd(event, start) {
@@ -160,6 +160,88 @@ export function upcomingEvents(dashboard, now) {
   }
   all.sort((a, b) => a.start - b.start);
   return all;
+}
+
+// A routine that is already running should not monopolize the hero while an
+// appointment approaches. Keep the existing chronological list for callers.
+export function focusEvents(dashboard, now) {
+  const events = upcomingEvents(dashboard, now);
+  const future = events.filter((event) => !event.live);
+  const running = events.filter((event) => event.live).sort((a, b) => a.end - b.end);
+  const imminent = future[0] && future[0].start - now <= 90 * 60 * 1000;
+  if (imminent || !running.length) return future;
+  return [running[0], ...future];
+}
+
+// Preserve tonight's real appointments even after the configured evening switch.
+export function stageLooksAhead(part, dashboard, now) {
+  return looksAhead(part) && !upcomingEvents(dashboard, now).some((event) => !event.live && sameDay(event.start, now));
+}
+
+// Presentation metadata is opt-in. Ordinary all-day appointments remain
+// visible as events, not as evergreen context. Use the same model for tablet
+// and monochrome image renderers; never infer context from an event title.
+export function dayContext(events, day) {
+  const contexts = new Map();
+  const allDay = new Map();
+  for (const event of events || []) {
+    if (!event.all_day) continue;
+    const refs = [...(event.member_refs || [])].sort((a, b) => a - b);
+    const key = JSON.stringify([event.title, refs, event.color, event.icon]);
+    const start = parseLocal(event.starts_at);
+    const end = parseLocal(event.ends_at);
+    // Calendar end dates are exclusive at midnight; an event ending on
+    // January 11 occupies January 10 as its last day.
+    const lastDay = end && start && end > start ? new Date(end.getTime() - 1) : null;
+    const until = lastDay && !sameDay(lastDay, day) && lastDay > day ? lastDay : null;
+    const target = event.display_as_context ? contexts : allDay;
+    const existing = target.get(key);
+    if (!existing || (until && (!existing.until || until > existing.until))) {
+      target.set(key, { ...event, key, member_refs: refs, until });
+    }
+  }
+  return { contexts: [...contexts.values()], allDay: [...allDay.values()] };
+}
+
+
+export function weekEventsForDay(events, day, now) {
+  const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return (events || []).filter((event) => {
+    const start = parseLocal(event.starts_at);
+    if (!start) return false;
+    const end = parseLocal(event.ends_at) || start;
+    if (event.all_day && event.display_as_context) {
+      // Current context belongs to the fixed strip, not seven copies in the
+      // week. A new future context is still advertised once when it begins.
+      if (dayStart <= todayStart || !sameDay(start, day)) return false;
+      return !(events || []).some((other) => {
+        if (other === event || !other.all_day || !other.display_as_context || other.title !== event.title) return false;
+        if (JSON.stringify([...(other.member_refs || [])].sort()) !== JSON.stringify([...(event.member_refs || [])].sort())) return false;
+        const previousStart = parseLocal(other.starts_at);
+        const previousEnd = parseLocal(other.ends_at);
+        return previousStart && previousStart < dayStart && previousEnd && previousEnd >= dayStart;
+      });
+    }
+    return start < addDays(dayStart, 1) && (end > dayStart || sameDay(start, day));
+  });
+}
+
+export const urgentDisplayTask = (task) => task.due_state === 'overdue' || (task.due_state === 'today' && task.priority === 'high');
+export function orderedDisplayTasks(tasks) {
+  return [...(tasks || [])].sort((a, b) => Number(urgentDisplayTask(b)) - Number(urgentDisplayTask(a)));
+}
+
+// Short blocks can show their start and name in the free space following
+// their actual duration. For dense/overlapping rows a time-labelled list is
+// more honest than clipped or stacked text over the next appointment.
+export function laneLabels(blocks, canFit = () => true) {
+  const ordered = [...blocks].sort((a, b) => a.left - b.left);
+  const labels = ordered.map((block, index) => {
+    const next = ordered[index + 1]?.left ?? 100;
+    return { ...block, available: Math.max(0, next - block.left), point: block.width < 12 };
+  });
+  return { labels, compact: labels.some((block) => block.available < 11 || block.available + 0.1 < block.width || !canFit(block)) };
 }
 
 // Lanes (one per member, plus "everyone") for a single day, positioned in percent of the visible hours.
@@ -209,10 +291,15 @@ export function mealsFor(dashboard, day) {
   return (dashboard.meals || []).filter((meal) => meal.plan_date === iso);
 }
 
+// Strip only presentation separators, never the source calendar titles.
+export function displayLabel(text) {
+  return String(text ?? '').replace(/\s*[·•]\s*/g, ' ');
+}
+
 export function shoppingItems(lists, limit) {
   const multi = lists.length > 1;
   return lists.flatMap((list, li) =>
-    list.items.map((label, ii) => ({ key: `${li}-${ii}-${label}`, label, listName: multi ? list.name : '' })),
+    list.items.map((label, ii) => ({ key: `${li}-${ii}-${label}`, label: displayLabel(label), listName: multi ? list.name : '' })),
   ).slice(0, limit);
 }
 
@@ -284,6 +371,7 @@ export function zoneCards(zone, config, dashboard, { ahead, now }) {
   if (zone === 'd' && timetablePinned(config, dashboard, now)) return ['timetable'];
   const large = zone === 'd' && config.arrangement === 'bottom_large';
   const cards = config.zones[zone].cards.filter((card) => large || !LARGE_CARDS.includes(card));
+  if (cards.includes('reminders') && (dashboard.due_tasks || []).some(urgentDisplayTask)) return ['reminders'];
   return rotatingCards(cards.length ? cards : DEFAULT_LAYOUT.zones[zone].cards, dashboard, { skipEmpty: config.skipEmpty, ahead, now });
 }
 

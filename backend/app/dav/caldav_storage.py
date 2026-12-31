@@ -988,6 +988,7 @@ _INHERITED_OCCURRENCE_FIELDS = (
     "icon",
     "created_by_user_id",
     "remind_only_creator",
+    "display_as_context",
     "source_name",
     "source_url",
     "subscription_id",
@@ -1006,5 +1007,7 @@ def _apply_event_fields(ev: CalendarEvent, fields: Mapping[str, object]) -> None
     for name in _MUTABLE_EVENT_FIELDS:
         if name in fields:
             setattr(ev, name, fields[name])
+    if not ev.all_day:
+        ev.display_as_context = False
     if before is not None and event_core_snapshot(ev) != before:
         ev.source_type = "local"

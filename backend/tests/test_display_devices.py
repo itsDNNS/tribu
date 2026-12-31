@@ -275,7 +275,7 @@ class TestDisplayRuntime:
         evt = body["next_events"][0]
         # Whitelist exactly the keys we expect.
         assert set(evt.keys()) == {
-            "title", "starts_at", "ends_at", "all_day",
+            "title", "starts_at", "ends_at", "all_day", "display_as_context",
             "occurrence_date", "color", "category", "icon", "participant_colors",
             "member_refs", "location",
         }, evt
@@ -1504,3 +1504,49 @@ class TestMemberScopedDisplay:
 
         _assert_display_unauthorized(bound_token, expect_revoked_code=keep_user)
         assert client.get("/display/dashboard", headers=auth(family_token)).status_code == 200
+
+
+def test_day_context_is_opt_in_persistent_and_visible_on_the_correct_days():
+    from datetime import datetime, time as dtime, timedelta
+    from app.core.clock import local_today
+
+    admin_token, admin_id, family_id = _seed_member_with_pat("context", role="admin", is_adult=True, color="#4370a0")
+    today = local_today()
+    base = datetime.combine(today, dtime.min)
+    headers = auth(admin_token)
+
+    def create(title, start, end, **kwargs):
+        response = client.post("/calendar/events", headers=headers, json={
+            "family_id": family_id, "title": title,
+            "starts_at": start.isoformat(), "ends_at": end.isoformat(),
+            "all_day": True, "assigned_to": [admin_id], **kwargs,
+        })
+        assert response.status_code in (200, 201), response.text
+        return response.json()
+
+    holiday = create("School break", base - timedelta(days=2), base + timedelta(days=3), display_as_context=True)
+    daily = create("Vacation", base - timedelta(days=1), base, display_as_context=True, recurrence="daily")
+    birthday = create("Birthday", base, base + timedelta(days=1))
+    timed = create("Appointment", base + timedelta(hours=9), base + timedelta(hours=10), all_day=False, display_as_context=True)
+    assert holiday["display_as_context"] is True
+    assert birthday["display_as_context"] is False
+    assert timed["display_as_context"] is False
+
+    device = _create_display(admin_token, family_id, "Kitchen").json()["token"]
+    def data():
+        result = client.get("/display/dashboard", headers=auth(device))
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    dashboard = data()
+    todays = {e["title"]: e for e in dashboard["today_events"]}
+    tomorrows = {e["title"]: e for e in dashboard["tomorrow_events"]}
+    assert todays["School break"]["display_as_context"] is True
+    assert todays["School break"]["participant_colors"] == ["#4370a0"]
+    assert todays["Vacation"]["display_as_context"] is True
+    assert tomorrows["School break"]["display_as_context"] is True
+    assert tomorrows["Vacation"]["display_as_context"] is True
+    assert todays["Birthday"]["display_as_context"] is False
+    assert "Birthday" not in tomorrows
+    assert client.patch(f"/calendar/events/{holiday['id']}", headers=headers, json={"display_as_context": False}).status_code == 200
+    assert next(e for e in data()["today_events"] if e["title"] == "School break")["display_as_context"] is False

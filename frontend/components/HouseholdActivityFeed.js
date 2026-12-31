@@ -45,7 +45,7 @@ export default function HouseholdActivityFeed({ activity = [], messages = {}, la
                 <div className="activity-feed-copy">
                   <div className="activity-feed-summary">{sentence}</div>
                   <div className="activity-feed-meta">
-                    {!dashboard && (!bare || !sentence.includes(actor)) && <span>{actor}</span>}
+                    {!dashboard && !bare && <span>{actor}</span>}
                     {when && <span>{when}</span>}
                   </div>
                 </div>

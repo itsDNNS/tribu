@@ -269,12 +269,6 @@
 @media (max-width: 768px) {
   .app-header-new { display: none; }
 }
-@media (min-width: 769px) {
-  .ui-bottom-sheet.ui-new-sheet {
-    margin: auto;
-    border-radius: var(--radius-sheet);
-  }
-}
 
 @media screen and (min-width: 769px) {
   .main-content:has(.today-page) { --page-width: 1320px; }

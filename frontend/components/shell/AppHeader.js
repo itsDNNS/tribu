@@ -80,7 +80,7 @@ export default function AppHeader({ title, sectionLabel = null, onSearch, onNoti
         aria-haspopup="dialog"
         aria-expanded={accountOpen}
       >
-        <MemberAvatar member={own} size={34} neutral />
+        <MemberAvatar member={own} size={34} />
       </button>
     </header>
   );

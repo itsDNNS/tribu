@@ -258,21 +258,9 @@
   color: var(--tc-muted);
   padding: 20px 5px;
 }
-:is(.tc-page, .tribu-calendar-dialog) .tc-modal-body {
-  padding: 23px 25px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-actions {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  padding: 16px 25px;
-  border-top: 1px solid var(--tc-line);
-  background: var(--tc-soft);
-  flex: none;
 }
 :is(.tc-page, .tribu-calendar-dialog) .tc-modal-actions .left {
   margin-right: auto;
@@ -400,9 +388,6 @@
   font-weight: 600;
   min-height: 44px;
 }
-.tc-modal-actions .tc-btn {
-  min-height: 44px;
-}
 .tc-btn:hover {
   filter: brightness(0.98);
   transform: translateY(-1px);
@@ -528,34 +513,14 @@
 .tribu-calendar-dialog {
   margin: auto;
   padding: 0;
-  border: 1px solid var(--tc-line);
-  border-radius: 20px;
-  box-shadow: 0 25px 90px #36234230;
-  background: var(--tc-surface);
   width: 510px;
   max-width: calc(100vw - 30px);
-  max-height: 90dvh;
   overflow: hidden;
 }
 /* The form scrolls between title and actions, so no field ends up behind them. */
 .tribu-calendar-dialog[open] {
   display: flex;
   flex-direction: column;
-}
-.tribu-calendar-dialog::backdrop {
-  background: rgba(43, 31, 49, 0.28);
-  backdrop-filter: blur(5px);
-}
-.tc-modal-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 41px;
-  height: 41px;
-  border-radius: 13px;
-  background: var(--tc-purple-bg);
-  color: var(--dashboard-purple);
 }
 .tc-form-grid {
   border: 0;
@@ -588,12 +553,6 @@
 .tc-field textarea {
   resize: vertical;
   min-height: 105px;
-}
-.tc-field input:focus-visible,
-.tc-field select:focus-visible,
-.tc-field textarea:focus-visible {
-  outline: 2px solid var(--tc-purple);
-  outline-offset: 3px;
 }
 .tc-people {
   display: flex;
@@ -844,17 +803,6 @@
   }
   .tc-page .tc-calendar-day {
     min-height: 102px;
-  }
-  .tribu-calendar-dialog .tc-modal-body {
-    padding: 20px 18px;
-  }
-  .tribu-calendar-dialog .tc-modal-actions {
-    padding: 13px 18px;
-    flex-wrap: wrap;
-  }
-  .tc-modal-actions .tc-btn {
-    font-size: 0.6875rem;
-    padding: 8px 11px;
   }
   .tribu-calendar-dialog .tc-form-grid {
     gap: 14px 11px;

@@ -59,7 +59,7 @@ function People({ ids, members, messages }) {
   return (
     <span className="today-people" role="img" aria-label={people.map((member) => member.display_name).join(', ')}>
       {people.slice(0, 3).map((member) => (
-        <MemberAvatar key={member.user_id} member={member} size={24} neutral />
+        <MemberAvatar key={member.user_id} member={member} index={members.indexOf(member)} size={24} />
       ))}
       {people.length > 3 && <span className="today-people-more">+{people.length - 3}</span>}
     </span>

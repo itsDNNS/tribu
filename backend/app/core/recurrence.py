@@ -230,6 +230,7 @@ def _event_to_dict(event) -> dict:
         "starts_at": event.starts_at,
         "ends_at": event.ends_at,
         "all_day": event.all_day,
+        "display_as_context": bool(event.all_day and getattr(event, "display_as_context", False)),
         "recurrence": event.recurrence,
         "recurrence_end": event.recurrence_end,
         "recurrence_weekdays": getattr(event, "recurrence_weekdays", None),

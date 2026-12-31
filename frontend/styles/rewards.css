@@ -189,7 +189,6 @@ button.rewards-currency-chip:hover { color: var(--text-primary); border-color: c
 .rewards-history-amount.plus { color: var(--text-primary); }
 
 /* Dialogs */
-.rewards-dialog { border: 1px solid var(--border-subtle); background: var(--surface-paper); box-shadow: var(--shadow-lg); }
 .rewards-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rewards-dialog-actions .rewards-delete-trigger, .rewards-dialog-actions .rewards-danger { margin-right: auto; }
 .rewards-danger { display: inline-flex; align-items: center; gap: 6px; color: var(--danger); border-color: var(--danger); }

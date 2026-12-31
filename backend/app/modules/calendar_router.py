@@ -316,6 +316,8 @@ def _apply_ics_events(
                     if key in {"imported_at", "created_by_user_id"}:
                         continue
                     setattr(existing, key, value)
+                if not existing.all_day:
+                    existing.display_as_context = False
             updated += 1
         else:
             if owner is not None and event_dict.get("recurrence_id") is not None:
@@ -327,6 +329,7 @@ def _apply_ics_events(
                     **event_dict,
                     "created_by_user_id": owner.created_by_user_id,
                     "remind_only_creator": owner.remind_only_creator,
+                    "display_as_context": bool(owner.display_as_context and event_dict.get("all_day")),
                     "assigned_to": owner.assigned_to,
                 }
             db.add(CalendarEvent(**event_dict))
@@ -910,6 +913,7 @@ def create_calendar_event(
         starts_at=starts_at,
         ends_at=ends_at,
         all_day=payload.all_day,
+        display_as_context=bool(payload.all_day and payload.display_as_context),
         recurrence=payload.recurrence,
         recurrence_end=recurrence_end,
         recurrence_weekdays=recurrence_weekdays,
@@ -938,7 +942,7 @@ def create_calendar_event(
     return event
 
 
-_EXTERNAL_EVENT_PATCH_FIELDS = frozenset({"assigned_to", "remind_only_creator"})
+_EXTERNAL_EVENT_PATCH_FIELDS = frozenset({"assigned_to", "remind_only_creator", "display_as_context"})
 
 
 def _ensure_series_uid(db: Session, series: CalendarEvent) -> str:
@@ -960,7 +964,7 @@ def _ensure_series_uid(db: Session, series: CalendarEvent) -> str:
     summary="Update a calendar event",
     description=(
         "Partially update an existing calendar event or a single occurrence of a recurring series via "
-        "`occurrence_start` (subscription feed events only allow `assigned_to` and `remind_only_creator`; "
+        "`occurrence_start` (subscription feed events only allow `assigned_to`, `remind_only_creator`, and `display_as_context`; "
         "core edits to imported events turn them local so re-imports do not overwrite them). "
         "Adult only. Scope: `calendar:write`."
     ),
@@ -1019,6 +1023,7 @@ def update_calendar_event(
             starts_at=occurrence["starts_at"],
             ends_at=occurrence["ends_at"],
             all_day=series.all_day,
+            display_as_context=bool(series.display_as_context),
             assigned_to=series.assigned_to,
             color=series.color,
             category=series.category,
@@ -1050,6 +1055,10 @@ def update_calendar_event(
         event.ends_at = to_local_wall_naive(payload.ends_at)
     if payload.all_day is not None:
         event.all_day = payload.all_day
+    if payload.display_as_context is not None:
+        event.display_as_context = bool(payload.display_as_context and event.all_day)
+    if not event.all_day:
+        event.display_as_context = False
 
     if payload.recurrence is not None:
         if payload.recurrence == "":
@@ -1091,6 +1100,18 @@ def update_calendar_event(
         except IntegrityError:
             db.rollback()
             raise HTTPException(status_code=409, detail=error_detail(EVENT_OCCURRENCE_NOT_FOUND))
+
+    # Changing the series' presentation also changes its existing exception
+    # rows. A single-occurrence edit changes that occurrence only.
+    if payload.display_as_context is not None and series is None and event.recurrence and event.recurrence_id is None and event.ical_uid:
+        db.query(CalendarEvent).filter(
+            CalendarEvent.family_id == event.family_id,
+            CalendarEvent.ical_uid == event.ical_uid,
+            CalendarEvent.recurrence_id.isnot(None),
+        ).update(
+            {CalendarEvent.display_as_context: CalendarEvent.all_day if event.display_as_context else False},
+            synchronize_session="fetch",
+        )
 
     if payload.assigned_to is not None and payload.assigned_to != old_assigned:
         _create_assignment_notifications(db, event, user.id, previously_assigned=old_assigned)

@@ -2432,5 +2432,9 @@
   "module.calendar.delete_action": "Esemény törlése",
   "module.calendar.delete_recurring_hint": "„{title}” ({date}): Csak ezt az eseményt távolítja el, vagy a sorozat összes eseményét törli a naptárból.",
   "module.tasks.delete_recurring_task": "Feladat és jövőbeli ismétlődések törlése",
-  "module.tasks.edit_recurring_scope": "A módosítások erre a feladatra és a jövőbeli ismétlődésekre vonatkoznak. A már elvégzettek változatlanok maradnak."
+  "module.tasks.edit_recurring_scope": "A módosítások erre a feladatra és a jövőbeli ismétlődésekre vonatkoznak. A már elvégzettek változatlanok maradnak.",
+  "module.calendar.display_as_context": "Megjelenítés napi háttérként",
+  "display.stage.context_today": "Ma érvényes",
+  "display.stage.context_tomorrow": "Holnap érvényes",
+  "display.stage.context_until": "eddig: {date}"
 }

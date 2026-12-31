@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { GraduationCap, WifiOff } from 'lucide-react';
 import { Avatar } from './StageCards';
 import { useMinuteClock } from './StageDisplay';
-import { dayPart, formatClock, looksAhead, normalizeStageConfig } from './stageModel';
+import { dayPart, displayLabel, formatClock, looksAhead, normalizeStageConfig } from './stageModel';
 import TimetableWeek from './TimetableWeek';
 
 // A display that shows one school timetable in full (Tribu 2.0): the whole
 // week, today and the running period marked, for a kids' room or the hall.
-export default function TimetableStage({ me, dashboard, t, locale, offlineSince = null }) {
+export default function TimetableStage({ me, dashboard, t: translate, locale, offlineSince = null }) {
+  const t = (...args) => displayLabel(translate(...args));
   const now = useMinuteClock();
   const config = useMemo(() => normalizeStageConfig(dashboard?.config || me?.config), [dashboard?.config, me?.config]);
   const part = dayPart(now, config.dayParts);

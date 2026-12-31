@@ -113,7 +113,7 @@ export default function TaskRow({ task, group, onToggle, onOpen, onActions }) {
         )}
         {assignee && (
           <span className="today-people" role="img" aria-label={assignee.display_name}>
-            <MemberAvatar member={assignee} size={28} neutral />
+            <MemberAvatar member={assignee} index={members.indexOf(assignee)} size={28} />
           </span>
         )}
         {onActions && (

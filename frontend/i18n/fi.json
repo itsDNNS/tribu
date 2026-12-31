@@ -2436,5 +2436,9 @@
   "module.calendar.delete_action": "Poista tapahtuma",
   "module.calendar.delete_recurring_hint": "”{title}” ({date}): Poista vain tämä tapahtuma tai kaikki sarjan tapahtumat kalenterista.",
   "module.tasks.delete_recurring_task": "Poista tehtävä ja tulevat toistot",
-  "module.tasks.edit_recurring_scope": "Muutokset koskevat tätä tehtävää ja tulevia toistoja. Jo tehdyt pysyvät ennallaan."
+  "module.tasks.edit_recurring_scope": "Muutokset koskevat tätä tehtävää ja tulevia toistoja. Jo tehdyt pysyvät ennallaan.",
+  "module.calendar.display_as_context": "Näytä päivän taustatietona",
+  "display.stage.context_today": "Tänään voimassa",
+  "display.stage.context_tomorrow": "Huomenna voimassa",
+  "display.stage.context_until": "asti {date}"
 }

@@ -59,6 +59,7 @@ export default function EventEditor({
   const [recurrenceWeekdays, setRecurrenceWeekdays] = field('recurrenceWeekdays');
   const [icon, setIcon] = field('icon');
   const [allDay, setAllDay] = field('allDay');
+  const [displayAsContext, setDisplayAsContext] = field('displayAsContext');
   const [remindOnlyCreator, setRemindOnlyCreator] = field('remindOnlyCreator');
   const remindHintId = useId();
   const occurrenceEdit = editing && Boolean(cal.editingOccurrence);
@@ -298,10 +299,19 @@ export default function EventEditor({
                   type="checkbox"
                   checked={allDay}
                   disabled={editing}
-                  onChange={(e) => setAllDay(e.target.checked)}
+                  onChange={(e) => {
+                    setAllDay(e.target.checked);
+                    if (!e.target.checked) setDisplayAsContext(false);
+                  }}
                 />
                 {t(messages, 'all_day')}
               </label>
+              {allDay && (
+                <label className="tc-check full">
+                  <input type="checkbox" checked={Boolean(displayAsContext)} onChange={(e) => setDisplayAsContext(e.target.checked)} />
+                  {t(messages, 'module.calendar.display_as_context')}
+                </label>
+              )}
               {!occurrenceEdit && (
                 <label className="tc-field full">
                   {t(messages, 'module.calendar.recurring')}

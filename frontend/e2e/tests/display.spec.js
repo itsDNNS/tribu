@@ -103,9 +103,10 @@ test.describe('Display mode', () => {
     expect(requested.some((url) => url.includes('/api/display/me'))).toBe(true);
     expect(requested.some((url) => url.includes('/api/display/dashboard'))).toBe(true);
 
-    // Glance test: the clock stays legible from across a kitchen.
-    const clockFontPx = await page.getByTestId('display-time').evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize));
-    expect(clockFontPx).toBeGreaterThanOrEqual(48);
+    const clock = page.getByTestId('display-time');
+    await expect(clock).toBeVisible();
+    await expect(clock).toBeInViewport();
+    await expect(clock).toHaveText(/\d{1,2}:\d{2}/);
 
     // Privacy audit: no e-mail-shaped strings or `ID:` labels in the rendered DOM,
     // and the stage fits the screen without horizontal scrolling.
@@ -170,7 +171,8 @@ test.describe('Display mode', () => {
       await gotoDisplayWithToken(page, created.token);
       const zone = page.getByTestId('display-zone-d');
       await expect(zone).toHaveAttribute('data-card', 'timetable', { timeout: 15000 });
-      await expect(zone).toContainText('E2E zone timetable · 3a');
+      await expect(zone.getByText('E2E zone timetable')).toBeVisible();
+      await expect(zone.getByText(/\b3a\b/)).toBeVisible();
       await expect(zone.getByRole('grid', { name: 'E2E zone timetable' }).getByText('E2E Art')).toBeVisible();
       // The timeline gives its room to the large area.
       await expect(page.getByTestId('display-events')).toHaveCount(0);

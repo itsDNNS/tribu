@@ -163,3 +163,41 @@ describe('arrangements (Tribu 2.0)', () => {
     expect(timetablePinned(standard, payload, at('2026-09-29T07:15:00'))).toBe(false);
   });
 });
+
+test('day context respects explicit choice, exclusive all-day end and participant grouping', () => {
+  const { dayContext } = require('../../../components/display/stageModel');
+  const day = new Date(2026, 11, 30, 7, 12);
+  const holiday = { title: 'School break', all_day: true, display_as_context: true, starts_at: '2026-12-22T00:00:00', ends_at: '2027-01-11T00:00:00', member_refs: [2, 1] };
+  const birthday = { title: 'Birthday', all_day: true, starts_at: '2026-12-30T00:00:00', ends_at: '2026-12-31T00:00:00', member_refs: [0] };
+  const model = dayContext([holiday, { ...holiday, member_refs: [1, 2] }, birthday, { title: 'Timed', all_day: false, display_as_context: true }], day);
+  expect(model.contexts).toHaveLength(1);
+  expect(model.contexts[0].until.getDate()).toBe(10);
+  expect(model.contexts[0].member_refs).toEqual([1, 2]);
+  expect(model.allDay.map((e) => e.title)).toEqual(['Birthday']);
+  expect(model.allDay[0].until).toBeNull();
+});
+
+test('imminent appointment takes precedence over a routine already running', () => {
+  const { focusEvents, stageLooksAhead, laneLabels } = require('../../../components/display/stageModel');
+  const payload = buildStagePayload();
+  const now = new Date(2026, 8, 29, 14, 30);
+  expect(focusEvents(payload, now)[0].title).toBe('Swimming');
+  expect(focusEvents(payload, new Date(2026, 8, 29, 9, 0))[0].live).toBe(true);
+  expect(stageLooksAhead('evening', { today_events: [{ title: 'Dinner', starts_at: '2026-09-29T19:00:00', ends_at: '2026-09-29T20:00:00' }] }, new Date(2026, 8, 29, 18, 30))).toBe(false);
+  expect(laneLabels([{ left: 10, width: 3 }, { left: 30, width: 20 }]).labels[0]).toMatchObject({ point: true, available: 20 });
+  expect(laneLabels([{ left: 10, width: 20 }, { left: 15, width: 4 }]).compact).toBe(true);
+});
+
+test('week keeps future context onset once and prioritizes actual appointments while reminders pin only when urgent', () => {
+  const { weekEventsForDay, zoneCards, normalizeStageConfig } = require('../../../components/display/stageModel');
+  const now = new Date(2026, 11, 30, 7, 12);
+  const day = new Date(2026, 11, 31);
+  const payload = buildStagePayload({ due_tasks: [{ due_state: 'today', priority: 'high' }] });
+  const holiday = { title: 'Holiday', all_day: true, display_as_context: true, starts_at: '2026-12-22T00:00:00', ends_at: '2027-01-11T00:00:00' };
+  const future = { title: 'Vacation', all_day: true, display_as_context: true, starts_at: '2026-12-31T00:00:00', ends_at: '2027-01-03T00:00:00' };
+  const party = { title: 'Party', all_day: false, starts_at: '2026-12-31T18:00:00', ends_at: '2026-12-31T22:00:00' };
+  expect(weekEventsForDay([holiday, future, party], day, now).map((e) => e.title)).toEqual(['Vacation', 'Party']);
+  expect(weekEventsForDay([holiday, future], new Date(2027, 0, 1), now)).toEqual([]);
+  const config = normalizeStageConfig({ layout_config: { version: 2, zones: { b: { cards: ['reminders', 'school'] } } } });
+  expect(zoneCards('b', config, payload, { ahead: false, now })).toEqual(['reminders']);
+});

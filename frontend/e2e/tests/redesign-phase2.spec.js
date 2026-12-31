@@ -29,7 +29,7 @@ test.describe('Phase 2 redesign system views', () => {
 
     await navigateTo(page, 'Admin');
     await expect(page.locator('.admin-page')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('.admin-page-icon')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Manage your family', level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 });

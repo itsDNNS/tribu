@@ -245,22 +245,25 @@ test.describe('Today', () => {
         return selectors.flatMap((selector) => {
           const element = document.querySelector(selector);
           if (!element) return [];
-          // The plain title sits on the page, the week on its pill.
-          const surface = element?.closest('.weekly-plan-week-pill, .week-list-chip, .week-day') || document.body;
-          const elementStyle = window.getComputedStyle(element);
-          const surfaceStyle = window.getComputedStyle(surface);
-          return [{
-            selector,
-            color: elementStyle.color,
-            backgroundColor: surfaceStyle.backgroundColor,
-          }];
+          // Transparent surfaces inherit the color painted by their ancestors.
+          const ctx = document.createElement('canvas').getContext('2d');
+          const backgrounds = [];
+          for (let current = element; current; current = current.parentElement) {
+            backgrounds.unshift(getComputedStyle(current).backgroundColor);
+          }
+          for (const color of ['#fff', ...backgrounds]) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+          const background = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          ctx.fillStyle = getComputedStyle(element).color;
+          ctx.fillRect(0, 0, 1, 1);
+          return [{ selector, background, color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) }];
         });
       });
 
       for (const check of checks) {
-        expect(check.color, `${theme} ${check.selector} color`).toBeTruthy();
-        expect(check.backgroundColor, `${theme} ${check.selector} background`).toBeTruthy();
-        const ratio = contrastRatio(parseRgb(check.color), parseRgb(check.backgroundColor));
+        const ratio = contrastRatio(check.color, check.background);
         expect(ratio, `${theme} ${check.selector} contrast`).toBeGreaterThanOrEqual(4.5);
       }
     }

@@ -2443,5 +2443,9 @@
   "module.calendar.delete_action": "Șterge evenimentul",
   "module.calendar.delete_recurring_hint": "„{title}” ({date}): Elimină doar acest eveniment sau șterge toate evenimentele din serie din calendar.",
   "module.tasks.delete_recurring_task": "Șterge sarcina și repetările viitoare",
-  "module.tasks.edit_recurring_scope": "Modificările se aplică acestei sarcini și repetărilor viitoare. Cele deja finalizate rămân neschimbate."
+  "module.tasks.edit_recurring_scope": "Modificările se aplică acestei sarcini și repetărilor viitoare. Cele deja finalizate rămân neschimbate.",
+  "module.calendar.display_as_context": "Afișează ca context al zilei",
+  "display.stage.context_today": "Contextul de azi",
+  "display.stage.context_tomorrow": "Contextul de mâine",
+  "display.stage.context_until": "până la {date}"
 }

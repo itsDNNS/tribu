@@ -5,10 +5,7 @@
    Phone shell: <=680px. Planner density: measured content width <800px (JS).
    ============================================================================ */
 :root {
-  --ui-touch: 44px;
-  --ui-gap: 16px;
   --ui-nav-height: 66px;
-  --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ui-viewport-height: 100dvh;
   --ui-viewport-bottom: 0px;
 }
@@ -19,31 +16,6 @@
 .view-header > div,
 .toolbar > * {
   min-width: 0;
-}
-.ui-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-gap);
-  min-width: 0;
-}
-.ui-cluster {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.ui-fluid-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--ui-gap);
-}
-.ui-date-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
 }
 .ui-date-label {
   flex: 1;
@@ -60,12 +32,6 @@ button.ui-date-label {
 }
 button.ui-date-label:hover {
   background: var(--purple-bg);
-}
-.ui-date-nav .btn {
-  flex: none;
-}
-.ui-date-nav .icon-button {
-  flex: none;
 }
 .ui-segments {
   display: flex;
@@ -124,75 +90,8 @@ button.ui-date-label:hover {
   background: color-mix(in srgb, var(--color-accent-fill) 20%, var(--color-surface));
   color: var(--color-text);
 }
-.ui-sheet-copy {
-  color: var(--muted);
-  font-size: var(--type-label-size);
-  line-height: 1.65;
-  margin: 0 0 18px;
-}
-.ui-person-option {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  min-height: 59px;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  text-align: left;
-}
-.ui-person-option.active {
-  background: var(--purple-bg);
-  color: var(--purple-deep);
-}
-.ui-person-option > .icon:last-child {
-  margin-left: auto;
-}
-.ui-person-option small {
-  display: block;
-  color: var(--muted);
-}
 
 /* 02 · Calendar and weekly planning share the same date selector and agenda. */
-.ui-planner {
-  --ui-gap: 16px;
-}
-.ui-planner-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 17px;
-}
-.ui-planner-toolbar .ui-date-nav {
-  flex: 1 1 280px;
-  max-width: 410px;
-}
-.ui-family-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  min-height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface);
-  font-size: 0.75rem;
-  color: var(--text);
-}
-.ui-family-filter.active {
-  background: var(--purple-bg);
-  color: var(--purple-deep);
-  border-color: var(--purple);
-}
-.ui-family-filter .avatar {
-  width: 24px;
-  height: 24px;
-}
-.ui-family-filter .icon {
-  width: 14px;
-  height: 14px;
-}
 .ui-planner-controls {
   display: flex;
   align-items: center;
@@ -283,9 +182,6 @@ button.ui-date-label:hover {
 .ui-day-cell .calendar-more {
   min-height: 24px;
 }
-.ui-day-dots {
-  display: none;
-}
 .ui-month-caption {
   display: flex;
   align-items: center;
@@ -300,24 +196,6 @@ button.ui-date-label:hover {
 .ui-month-caption .dot {
   width: 6px;
   height: 6px;
-}
-.ui-planner-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 19px;
-  margin: 16px 0;
-}
-.ui-planner-legend button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.ui-planner-legend button.active {
-  color: var(--purple-deep);
-  font-weight: 600;
 }
 .ui-agenda {
   margin-top: 18px;
@@ -467,19 +345,6 @@ button.ui-date-label:hover {
   margin-top: 8px;
   font-size: 0.75rem;
 }
-.ui-next-day {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 2px;
-  color: var(--purple-deep);
-  width: 100%;
-  text-align: left;
-  font-size: 0.75rem;
-}
-.ui-next-day .icon:last-child {
-  margin-left: auto;
-}
 .ui-day-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -559,110 +424,6 @@ button.ui-date-label:hover {
   padding: 7px 11px;
   font-size: 0.6875rem;
 }
-.ui-week-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
-  min-width: 0;
-  width: 100%;
-}
-.ui-week-grid .week-column {
-  min-height: 390px;
-  min-width: 0;
-}
-.ui-week-grid .week-items {
-  min-width: 0;
-}
-.ui-week-grid .week-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  font-size: 0.75rem;
-}
-.ui-week-grid .week-heading .week-day {
-  font-size: 0.6875rem;
-}
-.ui-week-grid .week-heading > .icon-button {
-  width: 30px;
-  height: 30px;
-}
-.ui-week-grid .week-item strong {
-  font-weight: 600;
-}
-.ui-inline-task {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.ui-inline-task .task-text {
-  font-size: var(--type-label-size);
-  line-height: 1.5;
-}
-.ui-inline-task .grow small {
-  display: block;
-  font-size: 0.6875rem;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.ui-section-label {
-  font-size: 0.625rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 15px 0 9px;
-  font-weight: 600;
-}
-.ui-meal-slot {
-  padding: 13px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-width: 0;
-}
-.ui-meal-slot .meal-photo {
-  width: 63px;
-  height: 61px;
-  border-radius: 11px;
-  flex: none;
-}
-.ui-meal-slot .grow {
-  text-align: left;
-}
-.ui-meal-slot .grow small {
-  font-size: 0.6875rem;
-  color: var(--muted);
-  display: block;
-  margin-bottom: 4px;
-}
-.ui-meal-slot .grow strong {
-  font-size: var(--type-body-small-size);
-  line-height: 1.4;
-  color: var(--ink);
-  display: block;
-  overflow-wrap: anywhere;
-}
-.ui-meal-slot.empty .grow strong {
-  font-size: var(--type-label-size);
-  color: var(--muted);
-  font-weight: 500;
-}
-.ui-planner-note {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  font-size: 0.6875rem;
-  color: var(--muted);
-  margin: 15px 0 0;
-}
 .ui-agenda-list {
   max-width: 920px;
   margin: 0 auto;
@@ -670,32 +431,11 @@ button.ui-date-label:hover {
 .ui-agenda-list > .btn {
   margin: 20px 0;
 }
-.ui-period-empty {
-  margin-bottom: 20px;
-}
 
 /* Compact is a content-size decision, not a device-name decision. */
-.ui-planner[data-density='compact'] .ui-planner-toolbar {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 13px;
-  margin-bottom: 14px;
-}
 .ui-planner[data-density='compact'] .ui-planner-controls {
   grid-row: 1;
   justify-content: space-between;
-}
-.ui-planner[data-density='compact'] .ui-date-nav {
-  max-width: none;
-  width: 100%;
-  gap: 5px;
-}
-.ui-planner[data-density='compact'] .ui-date-nav > .icon-button {
-  width: 38px;
-  height: 40px;
-}
-.ui-planner[data-density='compact'] .ui-date-nav > .btn {
-  min-height: 40px;
 }
 .ui-planner[data-density='compact'] .ui-date-label {
   font-size: 0.9375rem;
@@ -703,22 +443,6 @@ button.ui-date-label:hover {
 .ui-planner[data-density='compact'] .ui-segments {
   flex: 1;
   max-width: 340px;
-}
-.ui-planner[data-density='compact'] .ui-family-filter {
-  padding: 8px 10px;
-  min-height: 42px;
-}
-.ui-planner[data-density='compact'] .ui-family-filter .avatar-stack {
-  display: none;
-}
-.ui-planner[data-density='compact'] .ui-family-filter .ui-family-label {
-  max-width: 85px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui-planner[data-density='compact'] .ui-family-long {
-  display: none;
 }
 .ui-planner[data-density='compact'] .ui-month-panel {
   padding: 10px 10px 0;
@@ -771,26 +495,11 @@ button.ui-date-label:hover {
 .ui-planner[data-density='compact'] .ui-day-cell.outside .ui-day-number {
   opacity: 0.45;
 }
-.ui-planner[data-density='compact'] .ui-day-dots {
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-  height: 4px;
-}
-.ui-planner[data-density='compact'] .ui-day-dots i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-}
 .ui-planner[data-density='compact'] .ui-month-caption {
   margin-top: 7px;
   padding: 11px 5px;
   font-size: 0.625rem;
   gap: 8px;
-}
-.ui-planner[data-density='compact'] .ui-planner-legend {
-  display: none;
 }
 .ui-planner[data-density='compact'] .ui-week-options .ui-segments {
   flex: none;
@@ -846,10 +555,6 @@ button.ui-date-label:hover {
   background: transparent;
   border: 0;
 }
-.ui-planner .ui-family-filter {
-  max-width: 180px;
-  font-family: inherit;
-}
 .tc-page .tc-toolbar .ui-planner-controls {
   margin-left: auto;
   min-width: 0;
@@ -885,7 +590,7 @@ button.ui-date-label:hover {
   .tc-page[data-density='compact'] .tc-date-nav { gap: 0; }
   .tc-page[data-density='compact'] .tc-date-nav > .ui-date-label svg { display: none; }
   .tc-date-nav .person-filter-picker > svg:last-of-type,
-  .tc-date-nav .person-filter-picker > :first-child:has(+ span[aria-hidden="true"]) { display: none; }
+  .tc-date-nav .person-filter-picker > :first-child:has(+ span[aria-hidden="true"]) { display: none !important; }
   .tc-page[data-density='compact'] .tc-date-nav .tc-btn { padding: 0 5px; }
 }
 .tc-page .ui-day-strip { gap: 0; padding: 5px; }
@@ -911,21 +616,6 @@ button.ui-date-label:hover {
 .ui-planner .ui-week-options .ui-segments button {
   min-height: 34px;
   flex: 1;
-}
-.ui-planner .ui-meal-content {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-}
-.ui-meal-content small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  margin-bottom: 5px;
-}
-.ui-meal-content strong {
-  font-size: var(--type-body-small-size);
-  overflow-wrap: anywhere;
 }
 .ui-planner .ui-month-caption {
   background: none;
@@ -1044,33 +734,11 @@ button.ui-date-label:hover {
   .ui-planner .ui-week-options .ui-segments {
     max-width: none;
   }
-  .tribu-calendar-dialog[open] {
-    position: fixed;
-    inset: auto 0
-      max(
-        0px,
-        calc(
-          100dvh - var(--ui-viewport-height, 100dvh) -
-            var(--ui-viewport-top, 0px)
-        )
-      );
-    margin: 0;
-    width: 100%;
-    max-width: none;
-    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
-    border-radius: 20px 20px 0 0;
-  }
   .tribu-calendar-dialog .tc-modal-body {
-    padding: 18px 16px;
     flex: 1 1 auto;
   }
   .tribu-calendar-dialog .tc-modal-body:has(.tc-detail-line) {
     min-height: calc(var(--ui-viewport-height, 100dvh) / 3);
-  }
-  .tribu-calendar-dialog .tc-modal-actions {
-    margin: 0;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: var(--surface);
   }
   .tribu-calendar-dialog
     :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
@@ -1156,7 +824,6 @@ button.ui-date-label:hover {
 }
 .rewards-dialog {
   width: min(92vw, 520px);
-  border-radius: 20px;
 }
 dialog[open]:has(> .ui-sheet-form) {
   display: flex;
@@ -1166,37 +833,20 @@ dialog[open]:has(> .ui-sheet-form) {
   max-height: min(90dvh, calc(var(--ui-viewport-height, 100dvh) - 12px));
   overflow: hidden;
 }
-dialog:has(> .ui-sheet-form) > :first-child {
-  flex: none;
-  padding: 16px 24px;
-  margin: 0;
-  border-bottom: 1px solid var(--border-subtle);
-}
 dialog > .ui-sheet-form {
   display: contents;
 }
 .ui-sheet-form > .ui-sheet-body {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-md);
-  padding: 20px 24px;
 }
 .ui-sheet-form > .ui-sheet-body > * {
   min-width: 0;
 }
 .ui-sheet-form > .ui-sheet-actions {
-  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  padding: 14px 24px;
-  margin: 0;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--surface-paper);
 }
 @media (max-width: 768px) {
   :is(.recipe-dialog, .contact-modal-panel, .meal-dialog, .rewards-dialog, .cal-dialog) {
@@ -1206,18 +856,6 @@ dialog > .ui-sheet-form {
     max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
     border-radius: 20px 20px 0 0;
     overflow: auto;
-  }
-  dialog[open]:has(> .ui-sheet-form) {
-    max-height: calc(var(--ui-viewport-height, 100dvh) - 12px);
-  }
-  dialog:has(> .ui-sheet-form) > :first-child {
-    padding: 14px 12px 10px 16px;
-  }
-  .ui-sheet-form > .ui-sheet-body {
-    padding: 16px;
-  }
-  .ui-sheet-form > .ui-sheet-actions {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   }
   .ui-sheet-form
     :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
@@ -1300,21 +938,12 @@ dialog > .ui-sheet-form {
   max-height: calc(var(--ui-viewport-height) - 40px);
   margin: auto auto 0;
   padding: 0;
-  border: 0;
-  border-radius: 24px 24px 0 0;
-  background: var(--surface);
-  color: var(--ink);
   font: var(--type-body-small-size)/1.4 var(--font-ui);
-  box-shadow: 0 -8px 30px rgba(21, 24, 40, 0.14);
   overflow: hidden;
   transition: transform 0.2s ease;
 }
 .ui-bottom-sheet:not([open]) {
   display: none;
-}
-.ui-bottom-sheet::backdrop {
-  background: rgba(21, 24, 40, 0.38);
-  backdrop-filter: blur(2px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ui-bottom-sheet[open] {
@@ -1353,10 +982,6 @@ dialog > .ui-sheet-form {
 }
 .ui-bottom-sheet-head {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 16px 8px 20px;
   touch-action: none;
 }
 .ui-bottom-sheet-grab {
@@ -1370,17 +995,9 @@ dialog > .ui-sheet-form {
   background: var(--line);
   box-shadow: inset 0 0 0 10px rgba(117, 111, 121, 0.28);
 }
-.ui-bottom-sheet-head h2 {
-  margin: 0;
-  font-size: var(--type-title-m-size);
-  font-weight: 760;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
 .ui-bottom-sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 16px calc(16px + var(--ui-safe-bottom));
 }
 .ui-more-system {
   display: grid;
@@ -1467,88 +1084,6 @@ dialog > .ui-sheet-form {
   font-size: 0.75rem !important;
   color: var(--purple-deep) !important;
   font-weight: 600;
-}
-@media (max-width: 360px) {
-  .ui-bottom-sheet-body {
-    padding-inline: 12px;
-  }
-}
-
-/* "New" sheet: create tiles first, then quick capture with explicit destinations. */
-.ui-new-sheet .ui-bottom-sheet-body {
-  padding-top: 8px;
-}
-.ui-new-capture {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.ui-new-capture h3 {
-  margin: 0 2px 8px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.ui-new-capture textarea {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-3);
-  color: var(--ink);
-  font-size: var(--type-body-size);
-  line-height: 1.4;
-  resize: none;
-}
-.ui-new-capture textarea:focus {
-  outline: 2px solid var(--purple);
-  outline-offset: 1px;
-}
-.ui-new-destinations {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 10px;
-}
-.ui-new-destinations > span {
-  grid-column: 1 / -1;
-  margin: 0 2px;
-  font-size: 0.78125rem;
-  color: var(--muted);
-}
-.ui-new-destinations button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: var(--ui-touch);
-  padding: 0 8px;
-  border-radius: 100px;
-  background: var(--purple-bg) !important;
-  color: var(--purple-deep) !important;
-  font-size: var(--type-label-size);
-  font-weight: 600;
-}
-.ui-new-destinations button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.ui-new-status {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 20px;
-  margin: 8px 2px 0;
-  font-size: 0.78125rem;
-  color: var(--bottom-sheet-green);
-}
-.ui-new-status.error {
-  color: var(--danger);
 }
 
 .tc-page .tc-date-nav :is(.tc-icon, .tc-btn, .person-filter-picker),

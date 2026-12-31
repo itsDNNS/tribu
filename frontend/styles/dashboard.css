@@ -57,14 +57,6 @@
 .app-shell .nav-icon svg { stroke-width: 1.75; }
 .app-shell .nav-item.active { background: var(--color-surface-raised); color: var(--color-text); font-weight: 650; }
 .app-shell .nav-item.active .nav-icon { color: inherit; background: none; }
-.app-shell .nav-badge {
-  border: 0;
-  background: none;
-  color: var(--color-text-muted);
-  font: 500 0.75rem/1.5 var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  padding: 0;
-}
 .app-shell .nav-section-label {
   min-height: 0;
   padding: 0 var(--space-3) var(--space-1);

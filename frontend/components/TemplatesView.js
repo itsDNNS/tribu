@@ -317,7 +317,7 @@ export default function TemplatesView() {
           </section>
           <section className="templates-section">
             <div className="section-title"><h2>{t(messages, 'module.templates.custom')}</h2></div>
-            {customTemplates.length > 0 ? <div className="templates-grid">{customTemplates.map(renderTemplateCard)}</div> : <div className="empty-state template-empty">{t(messages, 'module.templates.empty')}</div>}
+            {customTemplates.length > 0 ? <div className="templates-grid">{customTemplates.map(renderTemplateCard)}</div> : <div className="empty-state">{t(messages, 'module.templates.empty')}</div>}
           </section>
         </>
       )}
