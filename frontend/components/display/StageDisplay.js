@@ -8,6 +8,7 @@ import {
   dayPart,
   displayLabel,
   formatClock,
+  eventDayLabel,
   stageLooksAhead,
   laneLabels,
   normalizeStageConfig,
@@ -43,20 +44,14 @@ function relativeStart(start, now, locale) {
 
 function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
   const events = focusEvents(dashboard, now);
-  const tomorrow = addDays(now, 1);
-  // In the evening the hero looks at tomorrow once today has nothing left.
   const hero = events[0];
-  const heroIsLater = hero && !sameDay(hero.start, now);
+  const heroIsLater = hero && !hero.live && !sameDay(hero.start, now);
   const following = events.slice(1, 4);
   const clock = (date) => formatClock(date, locale, timeFormat);
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
-  const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   let label = t('display.stage.nothing_upcoming');
   if (hero?.live) label = t('display.stage.now_until').replace('{time}', clock(hero.end));
   else if (hero && !heroIsLater) label = `${t('display.stage.next')} ${relativeStart(hero.start, now, locale)}`;
-  else if (hero && sameDay(hero.start, tomorrow)) label = `${t(ahead ? 'display.stage.tomorrow_morning' : 'display.stage.tomorrow')} ${weekday.format(hero.start)}`;
-  else if (hero) label = dateLabel.format(hero.start);
 
   return (
     <section className="stage-card stage-hero" data-testid="display-focus" aria-label={t('display.stage.next')}>
@@ -64,10 +59,12 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
         {hero ? (
           <>
             <h1 className="stage-hero-title">{hero.title}</h1>
-            <p className="stage-label stage-hero-when">
-              <Clock size={16} aria-hidden="true" />
-              <span>{!ahead && heroIsLater ? `${t('display.stage.nothing_today')} ${label}` : label}</span>
-            </p>
+            {!heroIsLater && (
+              <p className="stage-label stage-hero-when">
+                <Clock size={16} aria-hidden="true" />
+                <span>{label}</span>
+              </p>
+            )}
             <p className="stage-hero-meta">
               {!!hero.member_refs?.length && <span className="stage-hero-people" data-testid="display-event-participants" title={(hero.member_refs || []).map((ref) => members[ref]?.display_name).filter(Boolean).join(", ")} role="group" aria-label={t('display.stage.participants', hero.member_refs?.length || 0)}>
                 {(hero.member_refs || []).slice(0, 4).map((ref) => (
@@ -76,7 +73,7 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
                 {hero.member_refs.length > 4 && <span className="stage-hero-more">+{hero.member_refs.length - 4}</span>}
               </span>}
               <span>
-                {`${clock(hero.start)} – ${clock(hero.end)}`}
+                {[eventDayLabel(hero.start, now, locale, t), `${clock(hero.start)} – ${clock(hero.end)}`].filter(Boolean).join(' ')}
               </span>
             </p>
             {hero.location && (
@@ -100,7 +97,7 @@ function Hero({ dashboard, members, t, locale, timeFormat, now, ahead }) {
               ) : (
                 <span className="stage-avatar stage-avatar--all" aria-hidden="true"><Users size={15} /></span>
               )}
-              <b>{sameDay(event.start, now) ? clock(event.start) : `${weekday.format(event.start).slice(0, 2)} ${clock(event.start)}`}</b>
+              <b>{[eventDayLabel(event.start, now, locale, t), clock(event.start)].filter(Boolean).join(' ')}</b>
               <span>{event.title}</span>
             </div>
           ))}

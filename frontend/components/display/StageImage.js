@@ -9,6 +9,7 @@ import {
   dayPart,
   displayLabel,
   formatClock,
+  eventDayLabel,
   initials,
   stageLooksAhead,
   dayContext,
@@ -548,7 +549,7 @@ export function StageImage({ dashboard, t: translate, locale, now, epochMs, form
   let heroLabel = t('display.stage.nothing_upcoming');
   if (hero?.live) heroLabel = t('display.stage.now_until').replace('{time}', clock(hero.end));
   else if (hero && sameDay(hero.start, now)) heroLabel = t('display.stage.next');
-  else if (hero) heroLabel = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(hero.start);
+  else if (hero) heroLabel = eventDayLabel(hero.start, now, locale, t);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: WHITE, color: BLACK, padding: `${16 * s}px ${20 * s}px ${10 * s}px` }}>

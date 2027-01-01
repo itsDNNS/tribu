@@ -64,9 +64,25 @@ test('evening looks ahead at tomorrow in the dark palette', () => {
   expect(stage).toHaveAttribute('data-day-part', 'evening');
   expect(stage).toHaveClass('stage--dark');
   expect(within(screen.getByTestId('display-focus')).getByRole('heading', { level: 1 })).toHaveTextContent('Zoo trip');
-  expect(screen.getByTestId('display-focus')).toHaveTextContent('display.stage.tomorrow_morning');
+  expect(screen.getByTestId('display-focus')).toHaveTextContent('display.stage.tomorrow 07:15');
   expect(screen.getByTestId('display-events')).toHaveTextContent('display.stage.timeline_tomorrow');
   expect(screen.getByTestId('display-events')).toHaveTextContent('Zoo trip');
+});
+
+test('appointments a week apart are dated in the focus card and subsequent rows', () => {
+  const events = [
+    { title: 'First Thursday', starts_at: '2027-01-07T16:35:00', ends_at: '2027-01-07T17:00:00' },
+    { title: 'Second Thursday', starts_at: '2027-01-14T16:35:00', ends_at: '2027-01-14T17:00:00' },
+  ];
+  const payload = buildStagePayload({ today_events: [], tomorrow_events: [], next_events: events });
+  const now = new Date('2027-01-01T10:00:00');
+  const view = renderAt(now.toISOString(), payload);
+  const hero = screen.getByTestId('display-focus');
+  expect(hero).toHaveTextContent('7 Jan 16:35');
+  expect(hero).toHaveTextContent('14 Jan 16:35');
+  view.unmount();
+  const image = render(<StageImage dashboard={payload} t={t} locale="en-GB" now={now} epochMs={0} format="compact" />);
+  expect(image.container).toHaveTextContent('7 Jan');
 });
 
 test('zones rotate on their own staggered rhythm and skip empty cards', () => {
