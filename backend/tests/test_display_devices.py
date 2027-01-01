@@ -1525,16 +1525,20 @@ def test_day_context_is_opt_in_persistent_and_visible_on_the_correct_days():
         return response.json()
 
     holiday = create("School break", base - timedelta(days=2), base + timedelta(days=3), display_as_context=True)
-    daily = create("Vacation", base - timedelta(days=1), base, display_as_context=True, recurrence="daily")
+    daily = create("Vacation", base - timedelta(days=1), base, display_as_context=True, recurrence="daily", assigned_to=[])
     birthday = create("Birthday", base, base + timedelta(days=1))
     timed = create("Appointment", base + timedelta(hours=9), base + timedelta(hours=10), all_day=False, display_as_context=True)
     assert holiday["display_as_context"] is True
     assert birthday["display_as_context"] is False
     assert timed["display_as_context"] is False
+    create("Later appointment", base + timedelta(days=10, hours=16), base + timedelta(days=10, hours=17), all_day=False)
 
+    child_id = _seed_child(family_id, "Context child")
+    create("Private context", base, base + timedelta(days=1), display_as_context=True, assigned_to=[child_id])
+    create("Unassigned appointment", base, base + timedelta(days=1), assigned_to=[])
     device = _create_display(admin_token, family_id, "Kitchen").json()["token"]
-    def data():
-        result = client.get("/display/dashboard", headers=auth(device))
+    def data(token=device):
+        result = client.get("/display/dashboard", headers=auth(token))
         assert result.status_code == 200, result.text
         return result.json()
 
@@ -1548,5 +1552,12 @@ def test_day_context_is_opt_in_persistent_and_visible_on_the_correct_days():
     assert tomorrows["Vacation"]["display_as_context"] is True
     assert todays["Birthday"]["display_as_context"] is False
     assert "Birthday" not in tomorrows
+    bound = _create_display(admin_token, family_id, "Personal", member_user_id=admin_id).json()["token"]
+    filtered = data(bound)
+    assert {e["title"] for e in filtered["today_events"]} == {"School break", "Vacation", "Birthday", "Appointment"}
+    assert {e["title"] for e in filtered["tomorrow_events"]} == {"School break", "Vacation"}
+    for display in (dashboard, filtered):
+        assert "Later appointment" in {e["title"] for e in display["next_events"]}
+    assert "Vacation" not in {e["title"] for e in filtered["countdowns"]}
     assert client.patch(f"/calendar/events/{holiday['id']}", headers=headers, json={"display_as_context": False}).status_code == 200
     assert next(e for e in data()["today_events"] if e["title"] == "School break")["display_as_context"] is False

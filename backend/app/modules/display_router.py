@@ -448,7 +448,7 @@ def _member_refs(assigned_to, ref_by_user_id: dict[int, int]) -> list[int]:
     return refs
 
 
-def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: datetime, member_id: int | None) -> list[dict]:
+def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: datetime, member_id: int | None, *, include_unassigned_context: bool = False) -> list[dict]:
     """Expanded event occurrences that overlap [start, end), sorted by start."""
     candidates = (
         db.query(CalendarEvent)
@@ -467,7 +467,9 @@ def _occurrences_overlapping(db: Session, family_id: int, start: datetime, end: 
         duration = (event.ends_at - event.starts_at) if event.starts_at and event.ends_at and event.ends_at > event.starts_at else timedelta(0)
         for row in expand_event(event, start - duration, end, series_changes):
             if member_filter is not None and not _member_refs(row.get("assigned_to"), member_filter):
-                continue
+                # Explicit, unassigned day context applies to the whole family.
+                if not (include_unassigned_context and row.get("display_as_context") and not row.get("assigned_to")):
+                    continue
             row_end = row.get("ends_at")
             if row["starts_at"] < end and (row_end > start if row_end else row["starts_at"] >= start):
                 occurrences.append(row)
@@ -830,8 +832,8 @@ def display_dashboard(
     week_start = today_start - timedelta(days=today.weekday())
 
     upcoming = _occurrences_overlapping(db, family_id, now, now + timedelta(days=14), member_id)
-    next_events = [_event_projection(row, colors, refs) for row in upcoming if row["starts_at"] >= now][:8]
-    week = _occurrences_overlapping(db, family_id, week_start, week_start + timedelta(days=7), member_id)
+    next_events = [_event_projection(row, colors, refs) for row in upcoming if row["starts_at"] >= now and not row["display_as_context"]][:8]
+    week = _occurrences_overlapping(db, family_id, week_start, week_start + timedelta(days=7), member_id, include_unassigned_context=True)
 
     open_tasks = [
         DisplayDashboardTask(
@@ -866,10 +868,10 @@ def display_dashboard(
         generated_at=now,
         time_format="12h" if get_setting(db, "time_format", "24h") == "12h" else "24h",
         default_language=language if language in KNOWN_UI_LANGUAGES else None,
-        today_events=[_event_projection(row, colors, refs) for row in _occurrences_overlapping(db, family_id, today_start, tomorrow_start, member_id)],
+        today_events=[_event_projection(row, colors, refs) for row in _occurrences_overlapping(db, family_id, today_start, tomorrow_start, member_id, include_unassigned_context=True)],
         tomorrow_events=[
             _event_projection(row, colors, refs)
-            for row in _occurrences_overlapping(db, family_id, tomorrow_start, tomorrow_start + timedelta(days=1), member_id)
+            for row in _occurrences_overlapping(db, family_id, tomorrow_start, tomorrow_start + timedelta(days=1), member_id, include_unassigned_context=True)
         ],
         week_events=[_event_projection(row, colors, refs) for row in week[:MAX_WEEK_EVENTS]],
         meals=_meals(db, family_id, today),

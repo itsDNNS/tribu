@@ -137,6 +137,12 @@ export function addDays(date, days) {
   return next;
 }
 
+export function eventDayLabel(start, now, locale, t) {
+  if (sameDay(start, now)) return '';
+  if (sameDay(start, addDays(now, 1))) return t('display.stage.tomorrow');
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(start);
+}
+
 function eventKey(event) {
   return JSON.stringify([event.title, event.starts_at, event.ends_at, [...(event.member_refs || [])].sort((a, b) => a - b)]);
 }
