@@ -11,21 +11,25 @@ describe('next.config security headers', () => {
   function headersFor(rules, path) {
     return rules
       .filter((rule) => new RegExp(`^${rule.source.replace('/:path*', '(?:/.*)?')}$`).test(path))
-      .flatMap((rule) => rule.headers.map((header) => header.key));
+      .flatMap((rule) => rule.headers);
   }
 
   it('sends the baseline headers everywhere and blocks framing outside the wall display', async () => {
     const rules = await nextConfig.headers();
 
     for (const path of ['/', '/invite/abc', '/api/auth/me', '/display']) {
-      expect(headersFor(rules, path)).toEqual(expect.arrayContaining(['X-Content-Type-Options', 'Referrer-Policy', 'Cross-Origin-Opener-Policy']));
+      expect(headersFor(rules, path)).toEqual(expect.arrayContaining([
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'same-origin' },
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+      ]));
     }
     for (const path of ['/', '/invite/abc', '/api/auth/me', '/offline.html']) {
-      expect(headersFor(rules, path)).toEqual(expect.arrayContaining(['Content-Security-Policy', 'X-Frame-Options']));
+      expect(headersFor(rules, path)).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'Content-Security-Policy' }), { key: 'X-Frame-Options', value: 'DENY' }]));
     }
     for (const path of ['/display', '/display/image.png']) {
-      expect(headersFor(rules, path)).not.toContain('X-Frame-Options');
-      expect(headersFor(rules, path)).toContain('Content-Security-Policy');
+      expect(headersFor(rules, path)).not.toContainEqual(expect.objectContaining({ key: 'X-Frame-Options' }));
+      expect(headersFor(rules, path)).toContainEqual(expect.objectContaining({ key: 'Content-Security-Policy' }));
     }
   });
 

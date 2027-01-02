@@ -14,7 +14,11 @@ describe('activitySentence', () => {
 
   it('covers every recorded action in all languages', () => {
     const keys = Object.keys(buildMessages('en')).filter((key) => key.startsWith('activity.'));
-    expect(keys).toHaveLength(13);
+    expect(keys.sort()).toEqual([
+      'activity.calendar_event.created', 'activity.calendar_event.deleted', 'activity.calendar_event.removed_occurrence', 'activity.calendar_event.updated',
+      'activity.household_template.applied', 'activity.shopping_item.added', 'activity.shopping_item.checked', 'activity.shopping_item.moved',
+      'activity.shopping_list.created', 'activity.shopping_list.renamed', 'activity.shopping_list.updated', 'activity.task.completed', 'activity.task.created',
+    ]);
     for (const lang of ['fr', 'pl', 'ga']) {
       const messages = buildMessages(lang);
       for (const key of keys) expect(messages[key]).toContain('{name}');

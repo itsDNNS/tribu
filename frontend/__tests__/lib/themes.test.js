@@ -54,7 +54,7 @@ describe('themes', () => {
 });
 
 describe('pre-paint script', () => {
-  function run({ stored, prefersDark = false }) {
+  function run({ stored, prefersDark = false, remembered = {} }) {
     const meta = document.createElement('meta');
     meta.setAttribute('name', 'color-scheme');
     const themeColor = document.createElement('meta');
@@ -62,6 +62,7 @@ describe('pre-paint script', () => {
     document.head.append(meta, themeColor);
     window.localStorage.clear();
     if (stored) window.localStorage.setItem('tribu_theme', stored);
+    for (const [scheme, theme] of Object.entries(remembered)) window.localStorage.setItem(`tribu_theme_${scheme}`, theme);
     const original = window.matchMedia;
     window.matchMedia = (query) => ({ matches: query.includes('dark') ? prefersDark : false });
     try {
@@ -85,28 +86,9 @@ describe('pre-paint script', () => {
   });
 
   it('follows the device within the family last picked', () => {
-    const run2 = (prefersDark) => {
-      window.localStorage.setItem('tribu_theme_light', 'garden');
-      window.localStorage.setItem('tribu_theme_dark', 'garden-night');
-      const meta = document.createElement('meta');
-      meta.setAttribute('name', 'color-scheme');
-      const themeColor = document.createElement('meta');
-      themeColor.setAttribute('name', 'theme-color');
-      document.head.append(meta, themeColor);
-      window.localStorage.setItem('tribu_theme', 'system');
-      const original = window.matchMedia;
-      window.matchMedia = (query) => ({ matches: query.includes('dark') ? prefersDark : false });
-      try {
-        new Function(PRE_PAINT_BOOTSTRAP)();
-      } finally {
-        window.matchMedia = original;
-        meta.remove();
-        themeColor.remove();
-      }
-      return document.documentElement.dataset.theme;
-    };
-    expect(run2(false)).toBe('garden');
-    expect(run2(true)).toBe('garden-night');
+    const remembered = { light: 'garden', dark: 'garden-night' };
+    expect(run({ stored: 'system', remembered }).theme).toBe('garden');
+    expect(run({ stored: 'system', remembered, prefersDark: true }).theme).toBe('garden-night');
     window.localStorage.clear();
   });
 

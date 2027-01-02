@@ -123,6 +123,10 @@ describe('ContactsView', () => {
     setup({ isChild: true });
     expect(screen.queryByRole('button', { name: 'Add contact' })).not.toBeInTheDocument();
     expect(api.apiGetContactDuplicates).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ava Brown/ }).at(-1));
+    expect(screen.getByRole('heading', { name: 'Ava Brown', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+491701234567');
+    expect(screen.queryByRole('button', { name: 'Edit Contact' })).not.toBeInTheDocument();
   });
 
   it('suggests linking a phone contact to the family member it is, and delays unlinking with undo', async () => {

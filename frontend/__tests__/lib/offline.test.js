@@ -56,8 +56,10 @@ describe('offline actions', () => {
     expect(hasPendingActions()).toBe(false);
   });
 
-  it('stops counting an action that failed for good', async () => {
-    await expect(sendWhenOnline(jest.fn().mockRejectedValue(new Error('boom')))).rejects.toThrow('boom');
+  it('does not retry or count an action that failed for good', async () => {
+    const send = jest.fn().mockRejectedValue(new Error('boom'));
+    await expect(sendWhenOnline(send)).rejects.toThrow('boom');
+    expect(send).toHaveBeenCalledTimes(1);
     expect(hasPendingActions()).toBe(false);
   });
 
@@ -72,11 +74,5 @@ describe('offline actions', () => {
 
     await expect(sent).resolves.toEqual({ ok: true });
     expect(send).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not wait on server errors', async () => {
-    const send = jest.fn().mockRejectedValue(new Error('boom'));
-    await expect(sendWhenOnline(send)).rejects.toThrow('boom');
-    expect(send).toHaveBeenCalledTimes(1);
   });
 });

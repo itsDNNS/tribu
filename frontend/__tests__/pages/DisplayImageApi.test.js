@@ -101,6 +101,11 @@ test('only GET and HEAD are allowed', async () => {
   const res = await call({ method: 'POST' });
   expect(res.statusCode).toBe(405);
   expect(res.headers.allow).toBe('GET, HEAD');
+  fetch.mockResolvedValue(upstream(200, buildStagePayload()));
+  const head = await call({ method: 'HEAD', headers: { authorization: 'Bearer tribu_display_abc' } });
+  expect(head.statusCode).toBe(200);
+  expect(head.headers['content-type']).toBe('image/png');
+  expect(head.body).toBeUndefined();
 });
 
 test('every refresh turns each zone one card further', () => {

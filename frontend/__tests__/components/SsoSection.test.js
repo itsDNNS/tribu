@@ -88,7 +88,9 @@ describe('SsoSection admin panel', () => {
     render(<SsoSection />);
     await screen.findByTestId('sso-admin-section');
     const select = screen.getByTestId('sso-preset-select');
-    expect(select.querySelectorAll('option')).toHaveLength(PRESETS.length);
+    expect(Array.from(select.options, (option) => [option.value, option.text])).toEqual([
+      ['generic', 'Generic OIDC'], ['authentik', 'Authentik'],
+    ]);
   });
 
   it('includes client_secret in the update payload only when the admin types one', async () => {
@@ -100,7 +102,6 @@ describe('SsoSection admin panel', () => {
     await screen.findByTestId('sso-admin-section');
 
     // Change only the button_label and save — secret should NOT be in payload
-    const labelInput = document.querySelector('input[value=""]');
     // Find the button label field by its label column
     const labels = Array.from(document.querySelectorAll('label'));
     const buttonLabelLabel = labels.find((l) => l.textContent === 'sso.button_label');
@@ -111,6 +112,9 @@ describe('SsoSection admin panel', () => {
     await waitFor(() => expect(api.apiUpdateOidcConfig).toHaveBeenCalled());
     const payload = api.apiUpdateOidcConfig.mock.calls[0][0];
     expect('client_secret' in payload).toBe(false);
+    fireEvent.change(screen.getByLabelText('sso.client_secret'), { target: { value: 'synthetic-new-secret' } });
+    fireEvent.submit(screen.getByTestId('sso-admin-section'));
+    await waitFor(() => expect(api.apiUpdateOidcConfig).toHaveBeenLastCalledWith(expect.objectContaining({ client_secret: 'synthetic-new-secret' })));
   });
 
   it('sends client_secret: "" explicitly when Clear secret is pressed', async () => {
@@ -140,6 +144,7 @@ describe('SsoSection admin panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /sso\.test/ }));
     await waitFor(() => expect(screen.getByText('sso.test_ok')).toBeInTheDocument());
+    expect(api.apiTestOidcDiscovery).toHaveBeenCalledWith('https://idp.example.com');
   });
 
   it('reconciles state from a fresh GET when PUT throws a network error', async () => {

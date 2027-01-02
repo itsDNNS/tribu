@@ -36,6 +36,7 @@ jest.mock('../../lib/api', () => ({
 
 describe('useTasks', () => {
   beforeEach(() => jest.clearAllMocks());
+  afterEach(() => jest.useRealTimers());
 
   it('filters tasks by assignee and high priority independently', () => {
     const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
@@ -73,7 +74,6 @@ describe('useTasks', () => {
 
   describe('undo window', () => {
     beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
 
     it('shows a task as done at once and sends it after the undo window', async () => {
       const api = require('../../lib/api');
@@ -174,12 +174,12 @@ describe('useTasks', () => {
 
   it('postpones a task and offers to move it back', async () => {
     const api = require('../../lib/api');
+    jest.useFakeTimers().setSystemTime(new Date(2026, 8, 29, 12));
     const { result } = renderHook(() => useTasks(), { wrapper: UndoProvider });
     const task = { id: 1, title: 'Task A', status: 'open', due_date: '2026-09-29T18:30:00', due_is_date: false };
 
     await act(async () => { await result.current.postponeTask(task, 'tomorrow'); });
-    expect(api.apiUpdateTask).toHaveBeenCalledWith(1, expect.objectContaining({ due_is_date: false }));
-    expect(api.apiUpdateTask.mock.calls[0][1].due_date).toMatch(/T18:30:00$/);
+    expect(api.apiUpdateTask).toHaveBeenCalledWith(1, { due_date: '2026-09-30T18:30:00', due_is_date: false });
 
     const undo = mockToastSuccess.mock.calls[0][1];
     await act(async () => { await undo.onClick(); });
@@ -221,10 +221,11 @@ describe('useTasks', () => {
       due_date: '2099-12-31T00:00:00',
       due_is_date: true,
     }));
+    act(() => result.current.setEditForm({ ...result.current.editForm, title: 'Renamed task' }));
     await act(async () => {
       await result.current.updateTask({ preventDefault: () => {} });
     });
-    expect(api.apiUpdateTask).toHaveBeenCalledWith(6, expect.objectContaining({ due_is_date: true }));
+    expect(api.apiUpdateTask).toHaveBeenCalledWith(6, expect.objectContaining({ title: 'Renamed task', due_date: '2099-12-31T00:00:00', due_is_date: true }));
   });
 
   it('closeEdit clears the edit state', () => {

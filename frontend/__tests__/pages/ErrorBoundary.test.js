@@ -88,6 +88,7 @@ describe('ErrorBoundary visibility (issue #225)', () => {
 
       const alert = screen.getByRole('alert');
       expect(alert.textContent).toContain(SECRET_MESSAGE);
+      expect(alert.textContent).toMatch(/\bat\s+Boom\b/);
     } finally {
       restore();
     }

@@ -133,7 +133,11 @@ describe('RewardsView', () => {
     expect(mockRewards.fulfillTxn).toHaveBeenCalledWith(12);
   });
 
-  test('everyone puts stars into the family goal', async () => {
+  test.each([false, true])('everyone puts stars into the family goal (child: %s)', async (isChild) => {
+    if (isChild) {
+      mockAppState = baseApp({ me: members[2], isChild });
+      mockRewards = baseRewards({ myBalance: mockRewards.balances[1] });
+    }
     render(<RewardsView />);
     const goal = screen.getByRole('region', { name: 'Zoo' });
     expect(within(goal).getByText(/20 von 40/)).toBeInTheDocument();
@@ -161,7 +165,7 @@ describe('RewardsView', () => {
     await waitFor(() => expect(mockRewards.sendPraise).toHaveBeenLastCalledWith({ toUserId: 2, message: 'Tisch gedeckt', amount: 1 }));
   });
 
-  test('children praise without stars and do not see the grown-ups\' queue', () => {
+  test('children praise without stars and do not see the grown-ups\' queue', async () => {
     mockAppState = baseApp({ me: members[2], isChild: true });
     mockRewards = baseRewards({ myBalance: { user_id: 3, balance: 3, pending: 0, goal_reward_id: 2 }, balances: [{ user_id: 3, display_name: 'Mia', balance: 3, pending: 0, goal_reward_id: 2 }] });
     render(<RewardsView />);
@@ -169,6 +173,10 @@ describe('RewardsView', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Loben' })[0]);
     const dialog = screen.getByRole('dialog', { name: 'Jemanden loben' });
     expect(within(dialog).queryByText('Sterne dazu (optional)')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Anna/ }));
+    fireEvent.change(within(dialog).getByLabelText('Wofür?'), { target: { value: 'Danke' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lob senden' }));
+    await waitFor(() => expect(mockRewards.sendPraise).toHaveBeenCalledWith({ toUserId: 2, message: 'Danke', amount: 0 }));
   });
 
   test('wishes can become my goal, and grown-ups add new ones', async () => {

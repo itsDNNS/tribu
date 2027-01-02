@@ -200,6 +200,7 @@ test('week keeps future context onset once and prioritizes actual appointments w
   const future = { title: 'Vacation', all_day: true, display_as_context: true, starts_at: '2026-12-31T00:00:00', ends_at: '2027-01-03T00:00:00' };
   const party = { title: 'Party', all_day: false, starts_at: '2026-12-31T18:00:00', ends_at: '2026-12-31T22:00:00' };
   expect(weekEventsForDay([holiday, future, party], day, now).map((e) => e.title)).toEqual(['Vacation', 'Party']);
+  expect(weekEventsForDay(undefined, day, now)).toEqual([]);
   expect(weekEventsForDay([holiday, future], new Date(2027, 0, 1), now)).toEqual([]);
   const config = normalizeStageConfig({ layout_config: { version: 2, zones: { b: { cards: ['reminders', 'school'] } } } });
   expect(zoneCards('b', config, payload, { ahead: false, now })).toEqual(['reminders']);

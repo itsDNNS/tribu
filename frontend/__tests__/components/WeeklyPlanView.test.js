@@ -79,6 +79,7 @@ describe('weekly plan helpers', () => {
       ],
       meals: [
         { id: 5, meal_name: 'Pasta', plan_date: '2026-05-09', slot: 'dinner' },
+        { id: 9, meal_name: 'Soup', plan_date: '2026-05-18', slot: 'dinner' },
       ],
       birthdays: [
         { id: 6, person_name: 'Martin', month: 5, day: 7 },
@@ -89,10 +90,10 @@ describe('weekly plan helpers', () => {
       ],
     });
 
-    expect(sections.events).toHaveLength(1);
-    expect(sections.tasks).toHaveLength(1);
-    expect(sections.meals).toHaveLength(1);
-    expect(sections.birthdays).toHaveLength(1);
+    expect(sections.events.map((event) => event.id)).toEqual([1]);
+    expect(sections.tasks.map((task) => task.id)).toEqual([3]);
+    expect(sections.meals.map((meal) => meal.id)).toEqual([5]);
+    expect(sections.birthdays.map((birthday) => birthday.id)).toEqual([6]);
     expect(sections.shopping).toEqual([{ id: 8, title: 'Groceries', count: 3 }]);
   });
 
@@ -332,6 +333,8 @@ describe('Week at a glance', () => {
     fireEvent.click(day(/Thursday, May 7/).getByRole('button', { name: 'Meal' }));
     expect(onCreateForm).toHaveBeenLastCalledWith('meal');
     expect(peekHandoff('tribu_meal_focus')).toBe('2026-05-07');
+    fireEvent.click(wednesday.getByRole('button', { name: 'Task' }));
+    expect(onCreateForm).toHaveBeenLastCalledWith('task');
     unmount();
 
     mockAppState = baseApp({ isChild: true, messages: glanceMessages });

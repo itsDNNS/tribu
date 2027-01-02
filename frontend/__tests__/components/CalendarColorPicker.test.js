@@ -13,6 +13,9 @@ test('renders 12 translated calendar colors plus automatic and selects a new col
     ...keys.map((key) => messages[`color.${key}`]),
   ]);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Rot' }));
+  expect(screen.getByRole('button', { name: messages['module.calendar.mockup.automatic_color'] }).getAttribute('aria-pressed')).toBe('true');
+  const red = screen.getByRole('button', { name: 'Rot' });
+  expect(red.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(red);
   expect(onChange).toHaveBeenCalledWith('#ef4444');
 });

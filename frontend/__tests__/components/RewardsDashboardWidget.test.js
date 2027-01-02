@@ -53,13 +53,6 @@ describe('RewardsDashboardWidget', () => {
     mockRewards = baseRewards();
   });
 
-  test('renders translated view-all action instead of the raw key', () => {
-    renderWidget();
-
-    expect(screen.getByRole('button', { name: 'Alle anzeigen' })).toBeInTheDocument();
-    expect(screen.queryByText('view_all')).not.toBeInTheDocument();
-  });
-
   test('view-all action opens the rewards view', () => {
     const setActiveView = jest.fn();
     renderWidget({ setActiveView });
@@ -67,6 +60,7 @@ describe('RewardsDashboardWidget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }));
 
     expect(setActiveView).toHaveBeenCalledWith('rewards');
+    expect(screen.queryByText('view_all')).not.toBeInTheDocument();
   });
 
   test('keeps the dashboard card visible while the stars load', () => {
