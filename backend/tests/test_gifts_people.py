@@ -388,7 +388,12 @@ class TestReminder:
         db.flush()
         db.add(FamilyBirthday(family_id=fam.family_id, person_name="Hannelore Müller", month=on.month, day=on.day,
                               contact_id=contact.id))
-        db.add(GiftIdea(family_id=fam.family_id, for_contact_id=contact.id, title="Tea", occasion="birthday",
+        contact_id = contact.id
+        db.commit()
+        sent = self._run(fam, on)
+        assert {uid for uid, *_ in sent} == {fam.ids["dennis"], fam.ids["anna"]}
+        assert {link for *_, link in sent} == {f"/gifts?occasion=birthday:{on.isoformat()}:c:{contact_id}"}
+        db.add(GiftIdea(family_id=fam.family_id, for_contact_id=contact_id, title="Tea", occasion="birthday",
                         status="purchased"))
         db.commit()
         db.close()

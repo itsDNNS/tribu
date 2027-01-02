@@ -55,7 +55,9 @@ class TestVariants:
 
     def test_keeps_transparency(self):
         variants = build_avatar_variants(_data_url(Image.new("RGBA", (64, 64), (255, 0, 0, 0))))
-        assert _decode(variants.small).mode == "RGBA"
+        small = _decode(variants.small)
+        assert small.mode == "RGBA"
+        assert small.getpixel((0, 0))[3] == 0
 
     def test_uses_the_first_frame_of_animations(self):
         frames = [Image.new("RGB", (50, 50), color) for color in ("red", "blue")]

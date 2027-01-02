@@ -139,12 +139,14 @@ class TestGiftCrud:
         )
         gift_id = resp.json()["id"]
 
-        client.patch(
+        updated = client.patch(
             f"/gifts/{gift_id}",
             json={"current_price_cents": 15000, "notes": "same price, just a note"},
             headers=auth(token),
         )
         detail = client.get(f"/gifts/{gift_id}", headers=auth(token)).json()
+        assert updated.status_code == 200
+        assert detail["notes"] == "same price, just a note"
         assert len(detail["price_history"]) == 1
 
     def test_gifted_then_reverted_clears_timestamp(self):
@@ -226,22 +228,27 @@ class TestGiftIsolation:
 
 
 class TestGiftRecipientExclusivity:
-    def test_create_rejects_both_recipient_fields(self):
+    def test_patch_replaces_member_with_named_recipient(self):
         token, family_id = _seed_adult("*", "excl_a")
+        child_id = seed_member(
+            f"kid-excl-{family_id}@example.com", scopes=None, family_id=family_id, is_adult=False, display_name="Kid",
+        ).user_id
         resp = client.post(
             "/gifts",
-            json={"family_id": family_id, "title": "Book", "for_person_name": "Oma"},
+            json={"family_id": family_id, "title": "Book", "for_user_id": child_id},
             headers=auth(token),
         )
         assert resp.status_code == 200
         gift_id = resp.json()["id"]
 
-        conflict = client.patch(
+        replaced = client.patch(
             f"/gifts/{gift_id}",
             json={"for_user_id": None, "for_person_name": "Oma"},
             headers=auth(token),
         )
-        assert conflict.status_code == 200
+        assert replaced.status_code == 200
+        assert replaced.json()["for_user_id"] is None
+        assert replaced.json()["for_person_name"] == "Oma"
 
     def test_create_with_both_fields_rejected(self):
         token, family_id = _seed_adult("*", "excl_b")
@@ -330,7 +337,7 @@ class TestGiftListSort:
 
     def test_sort_title_asc_is_case_insensitive(self):
         token, family_id = _seed_adult("*", "sort-title")
-        for title in ("banana", "Apple", "cherry"):
+        for title in ("Banana", "apple", "cherry"):
             client.post(
                 "/gifts",
                 json={"family_id": family_id, "title": title},
@@ -341,7 +348,7 @@ class TestGiftListSort:
             headers=auth(token),
         ).json()
         titles = [item["title"] for item in resp["items"]]
-        assert titles == ["Apple", "banana", "cherry"]
+        assert titles == ["apple", "Banana", "cherry"]
 
     def test_sort_price_desc_places_nulls_last(self):
         token, family_id = _seed_adult("*", "sort-price")

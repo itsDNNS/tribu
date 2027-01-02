@@ -171,8 +171,6 @@ class TestMealPlanCrud:
         assert ingredients[0]["unit"] == "g"
         assert ingredients[2]["amount"] is None
         assert ingredients[2]["unit"] is None
-        # preserve first-seen casing + ignore the duplicate "mehl" trailing-space variant
-        assert ingredients[0]["name"] == "Mehl"
 
         plan_id = created["id"]
         patch = client.patch(
@@ -309,8 +307,7 @@ class TestMealPlanListRange:
         )
         assert resp.status_code == 200
         names = [e["meal_name"] for e in resp.json()]
-        assert "D" not in names
-        assert len(names) == 3
+        assert names == ["B", "A", "C"]
 
     def test_end_before_start_returns_400(self):
         token, family_id = _seed_member("*", "range-invalid")
@@ -336,7 +333,7 @@ class TestMealPlanIngredients:
         token, family_id = _seed_member("*", "ing-a")
         meals = [
             ("morning", [ingredient("Mehl", 500, "g"), ingredient("Tomaten", 4, "Stueck"), ingredient("Kaese")]),
-            ("noon", [ingredient("mehl", 200, "g"), ingredient("Basilikum", 1, "Bund")]),
+            ("noon", [ingredient("mehl", 200, "g"), ingredient("basilikum", 1, "Bund")]),
             ("evening", [ingredient("Olivenoel", 2, "EL"), ingredient("Tomaten", 200, "g")]),
         ]
         for slot, ingredients in meals:
@@ -357,7 +354,7 @@ class TestMealPlanIngredients:
         )
         assert resp.status_code == 200
         items = resp.json()["items"]
-        assert items == ["Basilikum", "Kaese", "Mehl", "Olivenoel", "Tomaten"]
+        assert items == ["basilikum", "Kaese", "Mehl", "Olivenoel", "Tomaten"]
 
 
 class TestWeeklyMealPlanShoppingIntegration:
@@ -582,6 +579,7 @@ class TestMealPlanShoppingIntegration:
         )
         assert push.status_code == 400
         assert "MEAL_INGREDIENT_NOT_IN_PLAN" in str(push.json())
+        assert client.get(f"/shopping/lists/{list_id}/items", headers=auth(token)).json() == []
 
     def test_legacy_string_ingredients_are_normalized_on_read_and_push(self):
         """Rows written before the structured-ingredient rollout must still

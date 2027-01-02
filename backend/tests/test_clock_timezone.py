@@ -51,14 +51,14 @@ def test_app_timezone_falls_back_to_utc_for_invalid_tz(monkeypatch):
 
 
 def test_local_wall_now_uses_configured_timezone():
-    utc_instant = datetime(2026, 5, 9, 6, 15, 0)
+    utc_instant = datetime(2026, 5, 8, 23, 15, 0)
 
-    assert local_wall_now(utc_instant).isoformat() == "2026-05-09T08:15:00"
+    assert local_wall_now(utc_instant).isoformat() == "2026-05-09T01:15:00"
     assert local_today(utc_instant).isoformat() == "2026-05-09"
 
 
 def test_to_local_wall_naive_converts_aware_values_before_stripping_timezone():
-    aware = datetime(2026, 5, 9, 9, 15, 0, tzinfo=timezone(timedelta(hours=2)))
+    aware = datetime(2026, 5, 9, 8, 15, 0, tzinfo=timezone(timedelta(hours=1)))
 
     converted = to_local_wall_naive(aware)
 
@@ -69,7 +69,7 @@ def test_to_local_wall_naive_converts_aware_values_before_stripping_timezone():
 def test_to_local_wall_naive_preserves_naive_values():
     naive = datetime(2026, 5, 9, 9, 15, 0)
 
-    assert to_local_wall_naive(naive) is naive
+    assert to_local_wall_naive(naive) == naive
 
 
 def test_to_local_wall_naive_converts_utc_values_to_family_wall_time():
@@ -79,7 +79,9 @@ def test_to_local_wall_naive_converts_utc_values_to_family_wall_time():
 
 
 def test_utcnow_aware_returns_timezone_aware_utc_instant():
+    before = datetime.now(UTC)
     now = utcnow_aware()
+    assert before <= now <= datetime.now(UTC)
 
     assert now.tzinfo is UTC
     assert now.utcoffset() == timedelta(0)

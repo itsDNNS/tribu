@@ -21,23 +21,9 @@ TINY_GIF = b"GIF89a" + b"\x00" * 100
 
 
 class TestProfileImageValidation:
-    def test_valid_png_accepted(self):
-        url = _make_data_url("image/png", TINY_PNG)
-        result = ProfileImageUpdate(profile_image=url)
-        assert result.profile_image == url
-
-    def test_valid_jpeg_accepted(self):
-        url = _make_data_url("image/jpeg", TINY_JPEG)
-        result = ProfileImageUpdate(profile_image=url)
-        assert result.profile_image == url
-
-    def test_valid_webp_accepted(self):
-        url = _make_data_url("image/webp", TINY_WEBP)
-        result = ProfileImageUpdate(profile_image=url)
-        assert result.profile_image == url
-
-    def test_valid_gif_accepted(self):
-        url = _make_data_url("image/gif", TINY_GIF)
+    @pytest.mark.parametrize("mime, data", [("image/png", TINY_PNG), ("image/jpeg", TINY_JPEG), ("image/webp", TINY_WEBP), ("image/gif", TINY_GIF)], ids=["png", "jpeg", "webp", "gif"])
+    def test_valid_image_accepted(self, mime, data):
+        url = _make_data_url(mime, data)
         result = ProfileImageUpdate(profile_image=url)
         assert result.profile_image == url
 

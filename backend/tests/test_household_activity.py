@@ -170,6 +170,7 @@ def test_calendar_event_activity_is_recorded_public_safely():
     assert data["items"][0]["summary"] == 'Alex deleted calendar event "Piano lesson"'
     assert data["items"][1]["summary"] == 'Alex updated calendar event "Piano lesson"'
     assert data["items"][2]["summary"].startswith('Alex created calendar event "Piano lesson with a very very')
+    assert len(data["items"][2]["object_label"]) <= 80
     serialized = str(data)
     assert "teacher phone" not in serialized
     assert "door code" not in serialized

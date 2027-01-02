@@ -1,6 +1,7 @@
 """Reading recipes from web pages (discussion #511)."""
 
 import json
+from unittest.mock import Mock
 
 import pytest
 
@@ -91,6 +92,7 @@ def test_private_addresses_are_not_fetched(monkeypatch):
 
 def test_redirects_are_followed_and_checked_again(monkeypatch):
     calls = []
+    original_get = recipe_import._get
 
     def fake_get(url, allow_private_networks):
         calls.append(url)
@@ -108,6 +110,16 @@ def test_redirects_are_followed_and_checked_again(monkeypatch):
     monkeypatch.setattr(recipe_import, "_get", loop)
     with pytest.raises(RecipeImportError):
         fetch_page("https://example.com/r")
+
+    monkeypatch.setattr(recipe_import, "_get", original_get)
+    connection = Mock()
+    connection.getresponse.return_value.status = 302
+    connection.getresponse.return_value.getheaders.return_value = [("Location", "https://127.0.0.1/recipe")]
+    monkeypatch.setattr(recipe_import, "_open_pinned_connection", Mock(return_value=connection))
+    with pytest.raises(RecipeImportError) as error:
+        fetch_page("https://93.184.216.34/recipe", allow_private_networks=False)
+    assert error.value.code == "not_allowed"
+    assert connection.request.call_count == 1
 
 
 def test_the_charset_comes_from_the_header_or_the_page():
