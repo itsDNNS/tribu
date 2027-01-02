@@ -362,6 +362,7 @@ test.describe('Calendar persisted journeys', () => {
       await page.reload();
       await open(page);
       await eventInGrid(page, 'Local lesson').click();
+      await expect(page.getByRole('dialog')).toContainText('Bring your book');
       await expect(
         page.getByRole('button', { name: 'Edit', exact: true }),
       ).toBeVisible();

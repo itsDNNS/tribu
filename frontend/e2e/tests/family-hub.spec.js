@@ -51,7 +51,7 @@ test.describe('Family hub', () => {
     await expect(page.getByRole('region', { name: 'Birthdays' }).getByRole('button', { name: '1 gift idea' })).toBeVisible({ timeout: 10000 });
 
     await page.getByRole('button', { name: `See ${name}'s day` }).click();
-    await expect(page.locator('#main-content').getByRole('region', { name: 'Today' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#main-content').getByRole('region', { name: 'Today' }).getByText('E2E Family Picnic', { exact: true })).toBeVisible({ timeout: 10000 });
   });
 
   test('is the first page of Family and holds the activity history', async ({ authedPage: page }) => {

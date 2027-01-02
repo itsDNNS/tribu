@@ -293,6 +293,7 @@ test('only urgent filters open items without altering basket counts', () => {
 });
 test('department order saves against the current list and supports custom categories', async () => {
   setup({
+    activeList: { id: 10, name: 'Wocheneinkauf', category_order: ['Mein Laden', 'Kühlregal'] },
     uncheckedItems: [{
       ...apple,
       category: 'Mein Laden'
@@ -307,9 +308,8 @@ test('department order saves against the current list and supports custom catego
   fireEvent.click(dialog().getByRole('button', {
     name: 'Reihenfolge speichern'
   }));
-  await waitFor(() => expect(mockShopping.updateListDetails).toHaveBeenCalledWith(expect.objectContaining({
-    category_order: expect.arrayContaining(['Mein Laden'])
-  })));
+  await waitFor(() => expect(mockShopping.updateListDetails).toHaveBeenCalled());
+  expect(mockShopping.updateListDetails.mock.calls[0][0].category_order.slice(0, 2)).toEqual(['Kühlregal', 'Mein Laden']);
 });
 test('completing uses the archive operation after confirmation and exposes recent products', async () => {
   const checked = {
@@ -365,14 +365,15 @@ test('compact rows replace a layout saved before they became the default', () =>
   })).toHaveAttribute('aria-pressed', 'true');
 });
 test('sharing is a text snapshot of open products and includes notes', () => {
-  setup();
+  const checked = { ...milk, id: 3, name: 'Brot', checked: true };
+  setup({ items: [apple, milk, checked], uncheckedItems: [apple, milk], checkedItems: [checked] });
   fireEvent.click(screen.getByRole('button', {
     name: 'Liste weitergeben',
     exact: true
   }));
-  expect(dialog().getByRole('textbox', {
-    name: 'Einkaufsliste als Text'
-  }).value).toContain('Äpfel · 1 kg · Elstar');
+  const snapshot = dialog().getByRole('textbox', { name: 'Einkaufsliste als Text' }).value;
+  expect(snapshot).toContain('Äpfel · 1 kg · Elstar');
+  expect(snapshot).not.toContain('Brot');
 });
 test('store search remains reachable from item details without checking', () => {
   setup({
@@ -1070,6 +1071,7 @@ test('children do not swipe products away', () => {
   fireEvent.pointerMove(row, { clientX: 40, clientY: 10 });
   fireEvent.pointerUp(row, { clientX: 40, clientY: 10 });
   expect(screen.getByRole('checkbox', { name: /^Milch,/ })).toBeVisible();
+  expect(mockShopping.deleteItem).not.toHaveBeenCalled();
 });
 
 test('shopping mode tells the family who is out shopping, and when it ends', () => {

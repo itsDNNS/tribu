@@ -236,8 +236,9 @@ test.describe('Today', () => {
 
   test('keeps weekly plan cards and filters readable in all themes', async ({ authedPage: page, apiCtx }) => {
     const familyId = await getFamilyId(apiCtx);
-    await seedCalendarEvent(apiCtx, familyId, { title: 'Weekly contrast event' });
-    await seedTask(apiCtx, familyId, { title: 'Weekly contrast task' });
+    const today = localIsoDaysFromToday(0, 10).slice(0, 10);
+    await seedCalendarEvent(apiCtx, familyId, { title: 'Weekly contrast event', starts_at: `${today}T10:00:00` });
+    await seedTask(apiCtx, familyId, { title: 'Weekly contrast task', due_date: today });
 
     for (const theme of ['light', 'dark', 'midnight-glass']) {
       await page.evaluate((themeKey) => {
@@ -248,6 +249,13 @@ test.describe('Today', () => {
       await page.locator('#main-content').waitFor({ timeout: 15000 });
       await navigateTo(page, 'Week at a glance');
       await expect(page.getByRole('heading', { name: 'Week at a glance' })).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('.week-entry-title', { hasText: 'Weekly contrast event' })).toBeVisible();
+      await expect(page.locator('.week-entry-title', { hasText: 'Weekly contrast task' })).toBeVisible();
+      const filters = page.getByRole('button', { name: 'Filters', exact: true });
+      if (await filters.isVisible() && await filters.getAttribute('aria-expanded') === 'false') {
+        await filters.click();
+      }
+      await expect(page.locator('.week-kind-chip').first()).toBeVisible();
 
       const checks = await page.evaluate(() => {
         const selectors = [
@@ -259,10 +267,9 @@ test.describe('Today', () => {
           '.week-entry-meta',
           '.week-day-free',
           '.week-list-chip',
+          '.week-kind-chip',
         ];
-        return selectors.flatMap((selector) => {
-          const element = document.querySelector(selector);
-          if (!element) return [];
+        return selectors.flatMap((selector) => [...document.querySelectorAll(selector)].filter(element => element.checkVisibility({ visibilityProperty: true })).map((element) => {
           // Transparent surfaces inherit the color painted by their ancestors.
           const ctx = document.createElement('canvas').getContext('2d');
           const backgrounds = [];
@@ -276,8 +283,8 @@ test.describe('Today', () => {
           const background = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
           ctx.fillStyle = getComputedStyle(element).color;
           ctx.fillRect(0, 0, 1, 1);
-          return [{ selector, background, color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) }];
-        });
+          return { selector, background, color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+        }));
       });
 
       for (const check of checks) {

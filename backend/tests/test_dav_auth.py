@@ -11,6 +11,7 @@ from app.database import SessionLocal
 from app.models import PersonalAccessToken
 from app.schemas import PATResponse
 from app.security import PAT_PREFIX
+from tests.calendar_feed_support import ics_event
 from tests.support import add_member, add_pat, add_user, dav_basic, propfind, token_digest
 
 
@@ -168,20 +169,21 @@ class TestDavAuth:
 
     def test_read_only_scope_cannot_write(self, dav_app):
         """A PAT with only calendar:read can PROPFIND but not PUT."""
-        token = _seed_pat("dav-ro@example.com", "calendar:read")
+        email = "dav-ro@example.com"
+        token, family_id = _seed_member(email, "calendar:read")
         client = TestClient(dav_app)
-        headers = {"Authorization": dav_basic("dav-ro@example.com", token)}
+        headers = {"Authorization": dav_basic(email, token)}
+        calendar = f"/dav/{email}/cal-{family_id}/"
 
-        read = _propfind(client, "/dav/dav-ro@example.com/", headers=headers)
+        read = _propfind(client, calendar, headers=headers)
         assert read.status_code == 207
 
-        # A MKCOL attempting to create a calendar collection must fail with 403.
-        mkcol = client.request(
-            "MKCOL",
-            "/dav/dav-ro@example.com/test-calendar/",
-            headers={**headers, "Content-Type": "application/xml"},
+        put = client.put(
+            calendar + "forbidden.ics",
+            headers={**headers, "Content-Type": "text/calendar"},
+            content=ics_event("readonly@example.com"),
         )
-        assert mkcol.status_code in (401, 403), mkcol.text
+        assert put.status_code == 403, put.text
 
     def test_ios_urlencoded_username(self, dav_app):
         """iOS Calendar/Contacts sends the email URL-encoded in the URL path."""
