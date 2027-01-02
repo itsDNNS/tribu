@@ -29,8 +29,9 @@ def test_backup_status_reports_latest_export_without_secrets(tmp_path):
         }
     ]
 
+    password = "super-secret"
     status = build_backup_status(
-        "postgresql://postgres.example.invalid/tribu",
+        f"postgresql://tribu:{password}@postgres.example.invalid/tribu",
         str(tmp_path),
         backups=backups,
     )
@@ -43,5 +44,5 @@ def test_backup_status_reports_latest_export_without_secrets(tmp_path):
     }
     assert "alembic_revision" not in status["latest_backup"]
     assert "pg_version" not in status["latest_backup"]
-    assert "super-secret" not in repr(status)
+    assert password not in repr(status)
     assert "postgresql://" not in repr(status)

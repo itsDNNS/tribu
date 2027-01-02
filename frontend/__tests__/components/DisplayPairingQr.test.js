@@ -7,6 +7,7 @@ const LINK = 'https://tribu.example.com/display?token=tribu_display_AbC-123_xyz'
 describe('DisplayPairingQr', () => {
   test('encodes the link with finder patterns in three corners', () => {
     const { size, path } = qrModules(LINK);
+    expect(qrModules(LINK.replace('_xyz', '_abc')).path).not.toBe(path);
     expect(size).toBeGreaterThanOrEqual(21);
     expect((size - 17) % 4).toBe(0);
     const dark = new Set(path.match(/M\d+ \d+/g).map((move) => move.slice(1)));

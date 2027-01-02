@@ -19,10 +19,9 @@ describe('mealSuggestions (Tribu 2.0, M4)', () => {
   });
 
   it('carries the ingredients of a past meal and keeps to the limit', () => {
-    const [pancakes] = mealSuggestions({ pastMeals, slot: 'morning', limit: 1 });
-    expect(pancakes).toEqual({
+    expect(mealSuggestions({ pastMeals, slot: 'morning', limit: 1 })).toEqual([{
       kind: 'recent', key: 'recent-pancakes', title: 'Pancakes',
       ingredients: [{ name: 'Flour', amount: '200', unit: 'g' }],
-    });
+    }]);
   });
 });

@@ -102,12 +102,14 @@ describe('Auth API', () => {
     await apiRegister('a@b.c', 'pw', 'Dennis', 'TestFam');
     const [url, opts] = lastCall();
     expect(url).toBe('/api/auth/register');
-    expect(JSON.parse(opts.body)).toMatchObject({ email: 'a@b.c', display_name: 'Dennis' });
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ email: 'a@b.c', password: 'pw', display_name: 'Dennis', family_name: 'TestFam' });
   });
 
   it('apiLogout sends POST', async () => {
     await apiLogout();
     expect(lastCall()[0]).toBe('/api/auth/logout');
+    expect(lastCall()[1].method).toBe('POST');
   });
 
   it.each([401, 200])('apiLogout waits for an in-flight refresh (%i) without retrying', async (refreshStatus) => {
@@ -285,6 +287,7 @@ describe('Families API', () => {
     await apiSetAdult('2', '3', true);
     const [url, opts] = lastCall();
     expect(url).toBe('/api/families/2/members/3/adult');
+    expect(opts.method).toBe('PATCH');
     expect(JSON.parse(opts.body)).toEqual({ is_adult: true });
   });
 
@@ -292,6 +295,7 @@ describe('Families API', () => {
     await apiSetRole('2', '3', 'admin');
     const [url, opts] = lastCall();
     expect(url).toBe('/api/families/2/members/3/role');
+    expect(opts.method).toBe('PATCH');
     expect(JSON.parse(opts.body)).toEqual({ role: 'admin' });
   });
 });
@@ -388,8 +392,12 @@ describe('Calendar API', () => {
   });
 
   it('apiAddBirthday sends POST', async () => {
-    await apiAddBirthday({ family_id: 1, person_name: 'Max', month: 3, day: 15 });
-    expect(lastCall()[0]).toBe('/api/birthdays');
+    const birthday = { family_id: 1, person_name: 'Max', month: 3, day: 15 };
+    await apiAddBirthday(birthday);
+    const [url, opts] = lastCall();
+    expect(url).toBe('/api/birthdays');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual(birthday);
   });
 });
 
@@ -400,9 +408,12 @@ describe('Contacts API', () => {
   });
 
   it('apiImportContactsCsv sends POST', async () => {
-    await apiImportContactsCsv(1, 'Name,Email\nMax,max@test.de');
-    const [, opts] = lastCall();
-    expect(JSON.parse(opts.body)).toMatchObject({ family_id: 1 });
+    const csv = 'Name,Email\nMax,max@test.de';
+    await apiImportContactsCsv(1, csv);
+    const [url, opts] = lastCall();
+    expect(url).toBe('/api/contacts/import-csv');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ family_id: 1, csv_text: csv });
   });
 });
 
@@ -513,7 +524,9 @@ describe('calendar range pagination',()=>{
  it('loads subsequent pages for a range, keeping recurring occurrences',async()=>{
   const first=Array.from({length:50},(_,i)=>({id:1,starts_at:`occurrence-${i}`}));
   global.fetch.mockResolvedValueOnce({ok:true,json:async()=>({items:first,total:52})}).mockResolvedValueOnce({ok:true,json:async()=>({items:[{id:1,starts_at:'occurrence-50'},{id:2}],total:52})});
-  const result=await apiGetEvents(7,'2026-09-01','2026-11-01');expect(result.data).toHaveLength(52);expect(global.fetch.mock.calls[1][0]).toContain('&offset=50&limit=200');
+  const result = await apiGetEvents(7, '2026-09-01', '2026-11-01');
+  expect(result.data).toEqual([...first, { id: 1, starts_at: 'occurrence-50' }, { id: 2 }]);
+  expect(global.fetch.mock.calls[1][0]).toContain('&offset=50&limit=200');
  });
  it('reports a failed later page instead of silently truncating the agenda',async()=>{
   global.fetch.mockResolvedValueOnce({ok:true,json:async()=>({items:[{id:1}],total:2})}).mockResolvedValueOnce({ok:false,status:503,json:async()=>({detail:'retry'})});
