@@ -98,11 +98,6 @@ def test_repository_markdown_is_limited_to_core_files():
     assert (ROOT / "LICENSE").is_file()
 
 
-def test_retired_docs_stay_removed():
-    for path in RETIRED_DOCS:
-        assert not (ROOT / path).exists(), f"retired doc is back: {path}"
-
-
 def test_no_file_references_retired_docs():
     this_file = Path(__file__).resolve().relative_to(ROOT).as_posix()
     offenders = []

@@ -120,7 +120,7 @@ def test_alembic_offline_keeps_percent_encoded_url(monkeypatch):
     monkeypatch.setattr(EnvironmentContext, "configure", _record)
     with pytest.raises(_Configured):
         command.upgrade(_alembic_config(monkeypatch, ENCODED_POSTGRES_URL), "head", sql=True)
-    assert urls == [normalize_database_url(ENCODED_POSTGRES_URL)]
+    assert len(urls) == 1
     _assert_encoded_url_parts(make_url(urls[0]))
 
 

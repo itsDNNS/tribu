@@ -64,10 +64,11 @@ describe('design tokens', () => {
     expect(copy).toBe(renderBackendThemes(tokens));
   });
 
-  it('every theme has a name and a light or dark colour scheme', () => {
-    for (const entry of Object.values(tokens.themes)) {
-      expect(entry.name).toEqual(expect.any(String));
-      expect(['light', 'dark']).toContain(entry.colorScheme);
-    }
+  it.each([
+    ['name', '', 'name is missing'],
+    ['colorScheme', 'sepia', 'colorScheme must be light or dark'],
+  ])('rejects invalid theme %s', (field, value, error) => {
+    const themes = { ...tokens.themes, light: { ...tokens.themes.light, [field]: value } };
+    expect(() => validate({ ...tokens, themes })).toThrow(error);
   });
 });
