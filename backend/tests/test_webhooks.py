@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import socket
@@ -185,6 +186,23 @@ def test_webhook_post_uses_validated_address_and_preserves_https_request(monkeyp
     assert b"user-agent: tribu-webhooks/1.0" in headers.lower()
     assert b"x-tribu-secret: secret" in headers.lower()
     assert json.loads(body)["event_type"] == "webhook.test"
+
+
+def test_pinned_connection_cannot_reconnect_after_close(monkeypatch, webhook_transport):
+    from app.core.calendar_subscriptions import _open_pinned_connection, _parse_subscription_url
+
+    def unexpected_dns(*args, **kwargs):
+        pytest.fail("closed pinned connection must not resolve the hostname again")
+
+    monkeypatch.setattr(socket, "getaddrinfo", unexpected_dns)
+    conn = _open_pinned_connection(
+        _parse_subscription_url("https://receiver.example/hook"),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, ("93.184.216.34", 443)),
+        3.0,
+    )
+    conn.close()
+    with pytest.raises(http.client.NotConnected):
+        conn.request("GET", "/hook")
 
 
 def test_test_webhook_sends_redacted_delivery(monkeypatch):

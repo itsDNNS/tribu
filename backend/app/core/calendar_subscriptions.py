@@ -117,7 +117,7 @@ def _route_addrinfo(
 
 def _origin_form_path(parsed: urllib.parse.ParseResult) -> str:
     """Keep leading slashes literal instead of reinterpreting them as a URL authority."""
-    path = parsed.path or "/"
+    path = "/" + parsed.path.removeprefix("/")
     if parsed.params:
         path += f";{parsed.params}"
     return path + (f"?{parsed.query}" if parsed.query else "")
@@ -140,6 +140,7 @@ def _open_pinned_connection(parsed: urllib.parse.ParseResult, addrinfo: tuple[in
         else:
             conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
         conn.sock = sock
+        conn.auto_open = 0  # Never replace the validated socket with a new connection.
         sock = None
         return conn
     finally:
