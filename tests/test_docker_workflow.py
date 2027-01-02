@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+import yaml
 
 from scripts import publish_images
 
@@ -108,25 +109,13 @@ def test_frontend_image_receives_same_build_version_as_backend():
 
 
 def test_docker_workflow_defaults_to_read_only_contents_permissions():
-    workflow = read_workflow()
-    workflow_header, jobs_marker, _ = workflow.partition('\njobs:\n')
-
-    assert jobs_marker == '\njobs:\n'
-    assert workflow_header.endswith('\npermissions:\n  contents: read\n')
+    assert yaml.safe_load(read_workflow())['permissions'] == {'contents': 'read'}
 
 
 def test_docker_workflow_build_job_keeps_package_write_permission():
-    lines = read_workflow().splitlines()
-    build_start = lines.index('  build:')
-    build_lines = []
-
-    for line in lines[build_start + 1:]:
-        if line.startswith('  ') and not line.startswith('    ') and line.strip():
-            break
-        build_lines.append(line)
-
-    build_job = '\n'.join(build_lines)
-    assert '    permissions:\n      contents: read\n      packages: write' in build_job
+    assert yaml.safe_load(read_workflow())['jobs']['build']['permissions'] == {
+        'contents': 'read', 'packages': 'write',
+    }
 
 
 def test_docker_publish_waits_for_backend_and_frontend_tests():

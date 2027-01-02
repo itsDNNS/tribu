@@ -282,6 +282,7 @@ describe('DataTab imports', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Import contacts' }));
     expect(await screen.findByText(/Row 3 \(April Fool\): Birthday is not a valid calendar date/)).toBeInTheDocument();
+    expect(api.apiImportContactsCsv.mock.calls).toEqual([[42, csv], [42, csv]]);
   });
 
   test('localizes CSV missing name, empty name placeholder and invalid email while preserving input values', async () => {

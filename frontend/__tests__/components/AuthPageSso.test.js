@@ -71,6 +71,10 @@ describe('AuthPage OIDC integration', () => {
     fireEvent.click(toggle);
     expect(input).toHaveAttribute('type', 'text');
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveAccessibleName(/hide_password|hide password/i);
+    fireEvent.click(toggle);
+    expect(input).toHaveAttribute('type', 'password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('does not render the SSO button when public-config says not ready', async () => {

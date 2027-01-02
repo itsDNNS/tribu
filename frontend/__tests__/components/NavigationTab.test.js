@@ -106,8 +106,11 @@ describe('NavigationTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(mockAppState.setNavOrder).toHaveBeenCalled());
     const saved = api.apiUpdateNavOrder.mock.calls[0][0];
-    expect(saved.indexOf('tasks')).toBeLessThan(saved.indexOf('shopping'));
-    expect([...saved].sort()).toEqual([...DEFAULT_NAV_ORDER].sort());
+    expect(saved).toEqual([
+      'calendar', 'weekly_plan', 'meal_plans', 'school_timetables', 'recipes',
+      'tasks', 'shopping', 'templates', 'rewards', 'gifts', 'contacts',
+      'dashboard', 'duties', 'activity', 'family', 'notifications', 'settings', 'admin',
+    ]);
   });
 
   test('hides adult-only items for children but still shows rewards', () => {

@@ -163,6 +163,7 @@ describe('InvitePage onboarding guidance', () => {
     fireEvent.click(screen.getByRole('button', { name: 'invite_page_register' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('EMAIL_ALREADY_EXISTS');
+    expect(api.apiRegisterWithInvite).toHaveBeenCalledWith({ token: 'tok-1', email: 'tom@example.com', password: 'welcome to tribu', display_name: 'Tom' });
     expect(email).toHaveAttribute('aria-invalid', 'true');
     expect(email).toHaveAccessibleDescription('EMAIL_ALREADY_EXISTS');
     expect(screen.getByLabelText('password')).toHaveAttribute('aria-invalid', 'false');

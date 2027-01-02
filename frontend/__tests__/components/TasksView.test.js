@@ -160,7 +160,8 @@ describe('TasksView', () => {
   it('lets children tick off tasks but not edit, postpone or create', () => {
     mockIsChild = true;
     render(<TasksView />);
-    expect(screen.getByRole('checkbox', { name: 'Aufgabe abhaken: Buy milk' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Aufgabe abhaken: Buy milk' }));
+    expect(mockToggleTask).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
     expect(screen.getByRole('button', { name: 'Nur hohe Priorität' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('button', { name: 'Aufgabe bearbeiten: Buy milk' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Aktionen für Buy milk' })).not.toBeInTheDocument();
@@ -209,11 +210,13 @@ describe('TasksView', () => {
     mockAppOverrides = { isMobile: true };
     mockTaskOverrides = { visibleTasks: Array.from({ length: 7 }, (_, index) => (
       { id: index, title: `Task ${index}`, status: 'open', priority: 'normal', due_date: `2099-01-0${index + 1}T09:00:00` }
-    )) };
+    )).reverse() };
     render(<TasksView />);
     const group = screen.getByRole('region', { name: 'Demnächst' });
     expect(group.querySelector('.task-group-count')).toHaveTextContent('7');
-    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
+    expect(within(group).getAllByRole('checkbox').map((item) => item.getAttribute('aria-label'))).toEqual(
+      [0, 1, 2, 3].map((id) => `Aufgabe abhaken: Task ${id}`),
+    );
     const more = within(group).getByRole('button', { name: '3 weitere Aufgaben' });
     fireEvent.click(more);
     expect(within(group).getAllByRole('checkbox')).toHaveLength(7);

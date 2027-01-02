@@ -201,6 +201,7 @@ describe('AccountTab profile image', () => {
 
   test('keeps the old image and explains when the server cannot read the upload', async () => {
     mockAppState = baseState({
+      profileImage: 'data:image/png;base64,b2xk',
       messages: { ...messages, 'error.PROFILE_IMAGE_UNREADABLE': 'This image could not be read.' },
     });
     api.apiUpdateProfileImage.mockResolvedValue({ ok: false, status: 422, data: { detail: { code: 'PROFILE_IMAGE_UNREADABLE' } } });
@@ -209,6 +210,7 @@ describe('AccountTab profile image', () => {
     await upload(container);
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('This image could not be read.'));
+    expect(container.querySelector('.profile-avatar-img')).toHaveAttribute('src', 'data:image/png;base64,b2xk');
     expect(mockAppState.setProfileImage).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
@@ -221,6 +223,8 @@ describe('AccountTab profile image', () => {
     await upload(container);
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Profile updated'));
-    expect(mockAppState.setProfileImage).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/png;base64,/));
+    const image = 'data:image/png;base64,bm90IHJlYWxseSBhbiBpbWFnZQ==';
+    expect(api.apiUpdateProfileImage).toHaveBeenCalledWith(image);
+    expect(mockAppState.setProfileImage).toHaveBeenCalledWith(image);
   });
 });

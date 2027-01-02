@@ -176,6 +176,9 @@ describe('RecipesView', () => {
 
     await waitFor(() => expect(screen.getByText('Pancakes')).toBeInTheDocument());
     expect(screen.queryByRole('link', { name: 'Open source' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pancakes' }));
+    expect(screen.getByRole('heading', { name: 'Pancakes', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open source' })).not.toBeInTheDocument();
   });
 
   test('opens add dialog and creates a recipe with structured ingredients', async () => {
@@ -250,6 +253,7 @@ describe('RecipesView', () => {
     await waitFor(() => expect(screen.getByPlaceholderText('e.g. Tomato pasta')).toHaveValue('Lentil soup'));
     expect(apiImportRecipe).toHaveBeenCalledWith('1', 'https://example.com/lentils');
     expect(screen.getByText('Imported. Check the ingredients and steps, then save.')).toBeInTheDocument();
+    expect(apiCreateRecipe).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(apiCreateRecipe).toHaveBeenCalledWith({
@@ -262,6 +266,7 @@ describe('RecipesView', () => {
       ingredients: [{ name: 'Lentils', amount: 300, unit: 'g' }, { name: 'Salt', amount: null, unit: null }],
       instructions: 'Rinse.\nSimmer.',
     }));
+    expect(apiCreateRecipe).toHaveBeenCalledTimes(1);
   });
 
   test('demo mode renders the blocked placeholder instead of fetching', () => {

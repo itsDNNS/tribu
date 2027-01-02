@@ -65,10 +65,12 @@ describe('PhoneSyncTab', () => {
 
   test('offers explicit task sync without treating wildcard tokens as opted in', async () => {
     mockAppState = baseState();
+    api.apiGetTokens.mockResolvedValue({ ok: true, data: [{ id: 8, name: 'Existing wildcard', scopes: '*' }] });
 
     render(<PhoneSyncTab />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Aufgabensynchronisierung aktivieren/i }));
+    expect(await screen.findByText('Existing wildcard')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Aufgabensynchronisierung aktivieren/i }));
     await waitFor(() => expect(api.apiCreateToken).toHaveBeenCalledWith({
       name: 'Tribu-Aufgabensynchronisierung',
       scopes: ['tasks:read', 'tasks:write'],
@@ -104,6 +106,7 @@ describe('PhoneSyncTab', () => {
         last_dav_failure_at: '2026-04-29T10:00:00Z',
         last_dav_failure_reason: 'server traceback: secret',
       },
+      { id: 4, name: 'Failed calendar', scopes: 'calendar:read', last_dav_failure_at: '2026-04-29T11:00:00Z', last_dav_failure_reason: 'server traceback: secret' },
     ],
   });
   mockAppState = baseState();
@@ -113,6 +116,8 @@ describe('PhoneSyncTab', () => {
   expect(await screen.findByText('Sync-Status')).toBeInTheDocument();
   expect(screen.getByText('iPhone Calendar')).toBeInTheDocument();
   expect(screen.getByText('Old DAVx5')).toBeInTheDocument();
+  expect(screen.getByText('Failed calendar')).toBeInTheDocument();
+  expect(screen.getByText('Unbekannter Fehler')).toBeInTheDocument();
   expect(screen.queryByText('Shopping Bot')).not.toBeInTheDocument();
   expect(screen.getByText('Berechtigungen passen nicht zum Client')).toBeInTheDocument();
   expect(screen.queryByText(/server traceback|secret/i)).not.toBeInTheDocument();

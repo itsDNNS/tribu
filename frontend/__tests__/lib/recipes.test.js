@@ -20,8 +20,8 @@ describe('recipe scaling helpers', () => {
     expect(formatIngredientAmount(scaled[0])).toBe('500 g');
   });
 
-  test('keeps unsupported scaling explicit when base or target servings are missing', () => {
-    const scaled = scaleRecipeIngredients([{ name: 'Flour', amount: 250, unit: 'g' }], null, 8);
+  test.each([[null, 8], [4, null]])('keeps unsupported scaling explicit for base %s and target %s', (base, target) => {
+    const scaled = scaleRecipeIngredients([{ name: 'Flour', amount: 250, unit: 'g' }], base, target);
 
     expect(scaled).toEqual([{ name: 'Flour', amount: 250, unit: 'g', scalable: false }]);
   });

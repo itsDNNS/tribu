@@ -194,11 +194,15 @@ describe('arrangements', () => {
     const member = { display_name: 'Emma' };
     const payload = payloadWith({ zones: { d: { cards: ['people'] } } });
     payload.members = [{ display_name: 'Anna', color: '#06b6d4' }, member];
-    renderAt('2026-09-29T07:12:00', payload);
+    const { rerender } = renderAt('2026-09-29T07:12:00', payload);
     const avatars = screen.getByTestId('display-zone-d').querySelectorAll('.stage-avatar');
     expect(avatars[0]).toHaveStyle({ background: '#06b6d4' });
     expect(avatars[1].style.background).toBe(getMemberColor(member, 0));
     expect(avatars[1]).toHaveStyle({ color: getMemberInk(member, 0) });
+    rerender(<StageDisplay me={{ name: 'Kitchen' }} dashboard={{ ...payload, members: [...payload.members].reverse() }} t={t} locale="en-GB" />);
+    const moved = screen.getByTestId('display-zone-d').querySelectorAll('.stage-avatar');
+    expect(moved[0].style.background).toBe(getMemberColor(member, 0));
+    expect(moved[0]).toHaveStyle({ color: getMemberInk(member, 0) });
   });
 
   test('large bottom gives the timeline room to the week timetable', () => {
@@ -210,12 +214,16 @@ describe('arrangements', () => {
   });
 
   test('the pinned timetable stays in the large zone on school mornings', () => {
-    renderAt('2026-09-29T07:12:00', payloadWith({
+    renderAt('2026-09-29T07:58:50', payloadWith({
       arrangement: 'bottom_large',
       zones: { d: { cards: ['people', 'week'] } },
       timetable_pin: { enabled: true, from: '06:30', until: '08:00' },
     }));
     expect(screen.getByTestId('display-zone-d')).toHaveTextContent('Lena 4b');
+    advance(61000);
+    expect(screen.getByTestId('display-zone-d')).toHaveAttribute('data-card', 'timetable');
+    advance(10000);
+    expect(screen.getByTestId('display-zone-d')).not.toHaveAttribute('data-card', 'timetable');
   });
 
   test('tall right leaves out the middle zone and keeps the timeline', () => {

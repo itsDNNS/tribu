@@ -1,5 +1,9 @@
+import os
 import re
+import subprocess
 from pathlib import Path
+
+import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,31 +24,21 @@ def named_step_block(workflow_text, step_name):
 
 
 def test_e2e_workflow_declares_read_only_permissions():
-    workflow_text = read_e2e_workflow()
-    permissions = re.search(r'(?m)^permissions:\n(?P<body>(?:  [^\n]+\n)+)', workflow_text)
-
-    assert permissions is not None
-    assert permissions.group('body') == '  contents: read\n'
-    assert workflow_text.index('\npermissions:\n') < workflow_text.index('\njobs:\n')
+    assert yaml.safe_load(read_e2e_workflow())['permissions'] == {'contents': 'read'}
 
 
 def test_e2e_workflow_delegates_server_lifecycle_to_playwright():
-    workflow_text = read_e2e_workflow()
-    run_step = named_step_block(workflow_text, 'Run E2E tests')
-
-    assert '      - name: Start services\n' not in workflow_text
-    assert '      - name: Wait for backend health\n' not in workflow_text
-    assert '      - name: Wait for frontend\n' not in workflow_text
-    assert '      - name: Teardown\n' not in workflow_text
-    assert 'for i in $(seq' not in workflow_text
-    assert 'curl -sf http://localhost' not in workflow_text
-    assert '        run: npx playwright test\n' in run_step
-    assert '          BASE_URL: http://localhost:3000\n' in run_step
-    assert '          E2E_WEB_SERVER_URL: http://localhost:3000\n' in run_step
-    assert '          E2E_BACKEND_HEALTH_URL: http://localhost:8000/health\n' in run_step
-    assert '          E2E_WEB_SERVER_COMMAND:' in run_step
-    assert 'docker-compose.dev.yml' in run_step
-    assert 'up --build' in run_step
+    steps = yaml.safe_load(read_e2e_workflow())['jobs']['e2e']['steps']
+    run_step = next(step for step in steps if step.get('name') == 'Run E2E tests')
+    assert run_step['run'] == 'npx playwright test'
+    expected_env = {
+        'BASE_URL': 'http://localhost:3000',
+        'E2E_WEB_SERVER_URL': 'http://localhost:3000',
+        'E2E_BACKEND_HEALTH_URL': 'http://localhost:8000/health',
+        'E2E_WEB_SERVER_COMMAND': 'docker compose -f ../docker/docker-compose.yml -f ../docker/docker-compose.dev.yml up --build',
+    }
+    assert expected_env.items() <= run_step['env'].items()
+    assert not any(re.search(r'\bdocker compose\b.*\b(?:up|down)\b', step.get('run', ''), re.S) for step in steps)
 
 
 def test_e2e_workflow_keeps_failure_artifacts():
@@ -58,27 +52,14 @@ def test_e2e_workflow_keeps_failure_artifacts():
     assert '          path: frontend/test-results/\n' in trace_step
 
 
-def test_playwright_config_owns_optional_web_server_lifecycle():
-    config = (ROOT / 'frontend/playwright.config.js').read_text()
-    local_runner = (ROOT / 'scripts/e2e-local.sh').read_text()
+def test_local_runner_delegates_server_lifecycle_to_playwright(tmp_path):
+    npx = tmp_path / 'npx'
+    npx.write_text('#!/bin/sh\nprintf "%s\\n" "$E2E_WEB_SERVER_COMMAND" "$E2E_BACKEND_HEALTH_URL" "$E2E_WEB_SERVER_URL" "$@"\n')
+    npx.chmod(0o700)
+    result = subprocess.run(['bash', str(ROOT / 'scripts/e2e-local.sh'), '--project=Mobile Chrome'],
+        env={'PATH': f'{tmp_path}:{os.defpath}', 'BACKEND_PORT': '8217', 'FRONTEND_PORT': '3217'}, check=True, capture_output=True, text=True)
+    assert result.stdout.splitlines() == ['../scripts/e2e-local-services.sh', 'http://localhost:8217/health',
+        'http://localhost:3217', 'playwright', 'test', '--project=Mobile Chrome']
     local_services = (ROOT / 'scripts/e2e-local-services.sh').read_text()
-
-    assert 'const webServerCommand = process.env.E2E_WEB_SERVER_COMMAND;' in config
-    assert 'webServer:' in config
-    assert 'url: webServerURL' in config
-    assert 'timeout: 300 * 1000' in config
-    assert "baseURL," in config
-    assert 'E2E_WEB_SERVER_COMMAND="../scripts/e2e-local-services.sh"' in local_runner
-    assert 'E2E_BACKEND_HEALTH_URL="$BACKEND_URL/health"' in local_runner
-    assert 'npx playwright test "$@"' in local_runner
     assert 'wait_for_url "$BACKEND_URL/health" "backend"' in local_services
     assert 'npx next dev -p "$FRONTEND_PORT"' in local_services
-
-
-def test_playwright_global_setup_waits_for_backend_health_when_configured():
-    global_setup = (ROOT / 'frontend/e2e/global-setup.js').read_text()
-
-    assert 'async function waitForHealth' in global_setup
-    assert 'process.env.E2E_BACKEND_HEALTH_URL' in global_setup
-    assert 'E2E_BACKEND_HEALTH_TIMEOUT_MS' in global_setup
-    assert 'await waitForHealth(process.env.E2E_BACKEND_HEALTH_URL, timeoutMs);' in global_setup

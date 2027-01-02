@@ -34,6 +34,8 @@ describe('WebhooksTab', () => {
         id: 42,
         name: 'Home Assistant',
         url_redacted: 'https://ha.example/hooks/[redacted]',
+        url: 'https://ha.example/hooks/?token=synthetic-private-url',
+        secret_header_value: 'synthetic-private-header',
         events: ['calendar.event.created', 'task.created'],
         active: true,
         has_secret: true,
@@ -41,11 +43,11 @@ describe('WebhooksTab', () => {
       }],
     });
 
-    render(<WebhooksTab />);
+    const { container } = render(<WebhooksTab />);
 
     expect(await screen.findByText('Home Assistant')).toBeInTheDocument();
     expect(screen.getByText('https://ha.example/hooks/[redacted]')).toBeInTheDocument();
-    expect(screen.queryByText(/token=secret/i)).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/synthetic-private-(url|header)/);
     expect(screen.getByText('Secret header: X-Tribu-Secret')).toBeInTheDocument();
   });
 

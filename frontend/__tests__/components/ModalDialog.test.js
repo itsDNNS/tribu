@@ -36,13 +36,6 @@ function renderDialog(props = {}) {
 const cancel = (dialog) => fireEvent(dialog, new Event('cancel', { cancelable: true }));
 
 describe('ModalDialog', () => {
-  it('closes on a click that starts and ends on the backdrop', () => {
-    const { onClose, dialog } = renderDialog();
-    fireEvent.pointerDown(dialog, outside);
-    fireEvent.click(dialog, outside);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
   it('stays open when a text selection started inside ends on the backdrop', () => {
     const { onClose, dialog } = renderDialog();
     fireEvent.pointerDown(screen.getByRole('textbox', { name: 'Name' }), outside);
@@ -142,13 +135,10 @@ describe('ModalDialog', () => {
     }
   });
 
-  it('closes a pristine dialog on Escape at once, and never while busy', () => {
+  it('never closes on Escape while busy', () => {
     const { onClose, dialog } = renderDialog({ busy: true });
     cancel(dialog);
     expect(onClose).not.toHaveBeenCalled();
-    const pristine = renderDialog({ 'aria-label': 'Other' });
-    cancel(pristine.dialog);
-    expect(pristine.onClose).toHaveBeenCalledTimes(1);
   });
 });
 

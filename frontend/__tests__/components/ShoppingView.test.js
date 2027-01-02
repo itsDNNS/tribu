@@ -1220,9 +1220,11 @@ describe('on phones', () => {
     expect(dialog().getByRole('group', { name: 'Artikel entdecken' })).toBeVisible();
     fireEvent.click(dialog().getByRole('button', { name: 'Schließen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Listenoptionen' }));
-    expect(dialog().getAllByRole('button').map(button => button.textContent).filter(Boolean)).toEqual([
-      'Liste bearbeiten', 'Kategorien', 'Einkaufsvorlagen', 'Zutaten aus Rezepten', 'Einkauf abschließen', 'Liste weitergeben', 'So funktioniert die Liste', 'Liste löschen',
-    ]);
+    for (const name of ['Liste bearbeiten', 'Kategorien', 'Einkaufsvorlagen', 'Liste weitergeben', 'So funktioniert die Liste', 'Liste löschen']) {
+      expect(dialog().getByRole('button', { name })).toBeEnabled();
+    }
+    expect(dialog().getByRole('button', { name: 'Zutaten aus Rezepten' })).toBeVisible();
+    expect(dialog().getByRole('button', { name: 'Einkauf abschließen' })).toBeDisabled();
     fireEvent.click(dialog().getByRole('button', { name: 'Schließen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Einkaufen' }));
     expect(screen.getByText('Einkaufsmodus')).toBeVisible();

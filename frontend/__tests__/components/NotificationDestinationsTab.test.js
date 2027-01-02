@@ -47,6 +47,7 @@ describe('NotificationDestinationsTab', () => {
         name: 'Kitchen ntfy',
         provider: 'apprise',
         url_redacted: 'ntfy://[redacted]',
+        url: 'ntfy://placeholder-token@host.example/placeholder-topic',
         events: ['calendar.reminder', 'task.reminder', 'shopping.item.changed'],
         active: true,
         respect_quiet_hours: true,
@@ -127,7 +128,7 @@ describe('NotificationDestinationsTab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Send test' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('Test notification failed'));
-    expect(toastSuccess).not.toHaveBeenCalledWith('Test notification failed');
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it('asks for confirmation before deleting a destination', async () => {
