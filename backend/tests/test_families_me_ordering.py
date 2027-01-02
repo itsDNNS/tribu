@@ -7,6 +7,7 @@ family_id; this locks that in.
 """
 
 import pytest
+from sqlalchemy import text
 
 from app.models import Family, Membership, User
 from app.modules.families_router import my_families
@@ -28,8 +29,11 @@ def test_my_families_is_ordered_by_family_id():
         db.add(Membership(user_id=member.user_id, family_id=first.id, role="admin", is_adult=True))
         db.commit()
 
-        result = my_families(user=db.get(User, member.user_id), db=db, _scope=None)
+        db.execute(text("PRAGMA reverse_unordered_selects=ON"))
+        try:
+            result = my_families(user=db.get(User, member.user_id), db=db, _scope=None)
+        finally:
+            db.execute(text("PRAGMA reverse_unordered_selects=OFF"))
         ids = [row["family_id"] for row in result]
 
-        assert ids == sorted(ids)
         assert ids == [first.id, second.id]

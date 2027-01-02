@@ -14,7 +14,6 @@ from fastapi.testclient import TestClient
 from icalendar import Calendar
 from sqlalchemy.exc import IntegrityError
 
-from app.core.event_reminders import event_link
 from app.core.ics_utils import events_to_ics, ics_to_event_dicts
 from app.main import app
 from app.models import CalendarEvent, CalendarSubscription, Notification
@@ -244,15 +243,21 @@ class TestSubscriptionImport:
             json={"family_id": family_id, "ics_text": _calendar(SERIES, BOWLING)},
             headers=auth(token),
         )
+        before = {row.recurrence_id: row.id for row in _rows()}
         again = client.post(
             "/calendar/events/import-ics",
-            json={"family_id": family_id, "ics_text": _calendar(SERIES, BOWLING)},
+            json={"family_id": family_id, "ics_text": _calendar(SERIES, BOWLING.replace("Bowling Outing", "Bowling updated"))},
             headers=auth(token),
         )
 
         assert resp.json()["created"] == 2
         assert again.json()["updated"] == 2
-        assert len(_rows()) == 2
+        rows = _rows()
+        assert len(rows) == 2
+        assert {row.recurrence_id: row.id for row in rows} == before
+        assert {row.recurrence_id: row.title for row in rows} == {
+            None: "Pack Meeting", datetime(2026, 10, 15, 18, 45): "Bowling updated",
+        }
 
     def test_preview_counts_changed_occurrences_as_updates_after_import(self, monkeypatch):
         token, family_id = seed_calendar_admin()
@@ -887,7 +892,7 @@ class TestLocalSingleOccurrenceEdit:
         assert inherited.json()["assigned_to"] == [anna.user_id, ben.user_id]
         with TestSession() as db:
             notices = db.query(Notification).filter(Notification.type == "event_assigned").all()
-            expected_link = event_link(occ["id"], occ["family_id"], datetime.fromisoformat(occ["starts_at"]))
+            expected_link = f"/calendar?event={occ['id']}&family={anna.family_id}&at=2026-05-13T17:00:00"
             assert [(n.user_id, n.link) for n in notices] == [(clara.user_id, expected_link)]
 
     @pytest.mark.parametrize(

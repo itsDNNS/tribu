@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models import Notification, ShoppingItem, Task, User, UserNavOrder
+from app.models import Notification, ShoppingItem, ShoppingList, Task, User, UserNavOrder
 from tests.support import TestSession, auth, seed_member
 
 
@@ -133,7 +133,7 @@ def test_quick_capture_direct_and_inbox_conversion_reuse_active_item():
     assert converted.json()["converted_item"]["id"] == item_id
     db = TestSession()
     try:
-        assert db.query(ShoppingItem).filter(ShoppingItem.id == item_id).count() == 1
+        assert [item.id for item in db.query(ShoppingItem).join(ShoppingList).filter(ShoppingList.family_id == family_id)] == [item_id]
     finally:
         db.close()
 
@@ -196,12 +196,20 @@ def test_quick_capture_scope_and_adult_rules():
     child_read = client.get(f"/quick-capture/inbox?family_id={family_id}", headers=auth(child_token))
     assert child_read.status_code == 403
 
-    invalid = client.post(
+    denied = client.post(
         "/quick-capture",
-        json={"family_id": bad_family_id, "text": "x", "destination": "voice"},
+        json={"family_id": bad_family_id, "text": "x", "destination": "task"},
         headers=auth(bad_scope_token),
     )
-    assert invalid.status_code == 403
+    assert denied.status_code == 403
+
+    adult_token, adult_family_id, _ = _seed_member("*", "valid-scope")
+    invalid = client.post(
+        "/quick-capture",
+        json={"family_id": adult_family_id, "text": "x", "destination": "voice"},
+        headers=auth(adult_token),
+    )
+    assert invalid.status_code == 422
 
 
 def test_children_suggest_into_the_inbox_and_adults_are_told():

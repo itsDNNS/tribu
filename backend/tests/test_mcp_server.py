@@ -140,7 +140,13 @@ class TestAuthentication:
         assert _rpc(token, "tools/list").status_code == 401
 
     def test_display_token_is_rejected(self):
-        assert _rpc("tribu_display_abc", "tools/list").status_code == 401
+        user_id, family_id = _family_with_admin("Display Family", "display-mcp@example.com")
+        admin = _token(user_id, "*", "display-admin")
+        created = client.post(f"/families/{family_id}/display-devices", json={"name": "MCP test"}, headers={"Authorization": f"Bearer {admin}"})
+        assert created.status_code == 200
+        display = created.json()["token"]
+        assert client.get("/display/me", headers={"Authorization": f"Bearer {display}"}).status_code == 200
+        assert _rpc(display, "tools/list").status_code == 401
 
     def test_valid_pat_can_initialize_and_list_tools(self):
         user_id, _ = _family_with_admin("Init Family", "init@example.com")
@@ -480,7 +486,7 @@ class TestResponsePayload:
         response = httpx2.Response(200, json=big)
         payload = mcp_server.response_payload(response)
         assert payload["truncated"] is True
-        assert len(payload["body_text"]) == mcp_server.MAX_RESPONSE_CHARS
+        assert payload["body_text"] == response.text[:24_000]
         assert "limit/offset" in payload["note"]
         assert "body" not in payload
 

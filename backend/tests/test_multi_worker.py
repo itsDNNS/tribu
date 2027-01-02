@@ -1,6 +1,8 @@
 """Pieces that let several backend workers run side by side (issue #494)."""
 
+import asyncio
 import json
+from unittest.mock import AsyncMock, call
 
 import pytest
 
@@ -102,7 +104,11 @@ def test_events_stay_local_without_the_relay(monkeypatch, local_deliveries):
         monkeypatch.setattr(cache, "_get_client", lambda valkey=valkey: valkey)
         monkeypatch.setattr(ws_broadcast, "_relay_ready", ready)
         ws_broadcast.broadcast_shopping_event("family", 7, "list_created", {})
-    assert len(local_deliveries) == 2
+    delivered = AsyncMock()
+    monkeypatch.setattr(ws_broadcast.manager, "broadcast_to_family", delivered)
+    for factory in local_deliveries:
+        asyncio.run(factory())
+    assert delivered.await_args_list == [call(7, {"type": "list_created"})] * 2
 
 
 def test_rate_limits_share_valkey_when_configured(monkeypatch):

@@ -41,6 +41,9 @@ class TestEventsToIcs:
         assert "SUMMARY:Team Meeting" in ics
         assert "tribu-event-1@tribu.local" in ics
         assert "END:VCALENDAR" in ics
+        (vevent,) = _vevents(ics)
+        assert vevent.decoded("dtstart").replace(tzinfo=None) == datetime(2026, 3, 10, 14)
+        assert vevent.decoded("dtend").replace(tzinfo=None) == datetime(2026, 3, 10, 15)
 
     def test_timed_events_include_timezone_and_daylight_rules(self, monkeypatch):
         from app.core.clock import app_timezone
@@ -149,7 +152,10 @@ class TestEventsToIcs:
             excluded_dates=["2026-03-12", "2026-03-15"],
         )
         ics = events_to_ics([ev])
-        assert "EXDATE" in ics
+        (vevent,) = _vevents(ics)
+        assert [d.dt.replace(tzinfo=None) for prop in vevent["EXDATE"] for d in prop.dts] == [
+            datetime(2026, 3, 12, 14), datetime(2026, 3, 15, 14),
+        ]
 
     def test_description_included(self):
         ev = make_event(description="Important meeting about Q2 goals")
@@ -204,13 +210,14 @@ class TestMemberProjection:
         assert len(attendees) == 2
         by_id = {str(a.params["X-TRIBU-USER-ID"]): a for a in attendees}
         assert set(by_id) == {"1", "2"}
-        anna = by_id["1"]
-        assert str(anna) == "mailto:user-1@tribu.invalid"
-        assert str(anna.params["CN"]) == "Anna"
-        assert str(anna.params["CUTYPE"]) == "INDIVIDUAL"
-        assert str(anna.params["ROLE"]) == "REQ-PARTICIPANT"
-        assert str(anna.params["PARTSTAT"]) == "ACCEPTED"
-        assert str(anna.params["RSVP"]) == "FALSE"
+        for user_id, name in (("1", "Anna"), ("2", "Ben")):
+            attendee = by_id[user_id]
+            assert str(attendee) == f"mailto:user-{user_id}@tribu.invalid"
+            assert str(attendee.params["CN"]) == name
+            assert str(attendee.params["CUTYPE"]) == "INDIVIDUAL"
+            assert str(attendee.params["ROLE"]) == "REQ-PARTICIPANT"
+            assert str(attendee.params["PARTSTAT"]) == "ACCEPTED"
+            assert str(attendee.params["RSVP"]) == "FALSE"
 
     def test_assigned_all_emits_every_member_and_marker(self):
         ev = make_event(assigned_to="all")
@@ -490,8 +497,6 @@ class TestIcsToEventDicts:
         assert len(valid) == 0
         assert len(errors) == 1
         assert errors[0]["error"] == "Invalid ICS data"
-        assert "Traceback" not in errors[0]["error"]
-        assert "bad-date" not in errors[0]["error"]
 
     def test_roundtrip(self):
         """Export events to ICS, then re-import. Core fields should match."""
@@ -503,6 +508,7 @@ class TestIcsToEventDicts:
         ics_text = events_to_ics(events)
         valid, errors = ics_to_event_dicts(ics_text, family_id=99, user_id=42)
 
+        assert errors == []
         assert len(valid) == 3
         titles = {e["title"] for e in valid}
         assert titles == {"Daily Standup", "All Day", "Biweekly"}
@@ -510,13 +516,15 @@ class TestIcsToEventDicts:
         daily = next(e for e in valid if e["title"] == "Daily Standup")
         assert daily["recurrence"] == "daily"
         assert daily["description"] == "Morning sync"
+        assert (daily["starts_at"], daily["ends_at"]) == (datetime(2026, 3, 10, 14), datetime(2026, 3, 10, 15))
 
         allday = next(e for e in valid if e["title"] == "All Day")
         assert allday["all_day"] is True
+        assert (allday["starts_at"], allday["ends_at"]) == (datetime(2026, 5, 1), None)
 
         biweekly = next(e for e in valid if e["title"] == "Biweekly")
         assert biweekly["recurrence"] == "biweekly"
-        assert biweekly["recurrence_end"] is not None
+        assert biweekly["recurrence_end"] == datetime(2026, 12, 31, 23, 59, 59)
 
 
 # --- What phones and desktop clients send over CalDAV ---
@@ -536,17 +544,9 @@ class TestClientRoundTrip:
         assert valid[0]["all_day"] is True
         # Midnight after the last day, as Tribu's calendar reads spans.
         assert valid[0]["ends_at"] == datetime(2026, 10, 12)
-        out = events_to_ics([make_event(all_day=True, starts_at=datetime(2026, 10, 10), ends_at=valid[0]["ends_at"])])
+        assert valid[0]["starts_at"] == datetime(2026, 10, 10)
+        out = events_to_ics([make_event(all_day=True, starts_at=valid[0]["starts_at"], ends_at=valid[0]["ends_at"])])
         assert "DTEND;VALUE=DATE:20261012" in out
-
-    def test_one_day_all_day_event_keeps_no_end(self):
-        ics = _vcal(
-            "BEGIN:VEVENT\r\nUID:day\r\nDTSTAMP:20260101T000000Z\r\n"
-            "DTSTART;VALUE=DATE:20261010\r\nDTEND;VALUE=DATE:20261011\r\n"
-            "SUMMARY:One day\r\nEND:VEVENT\r\n"
-        )
-        valid, _ = ics_to_event_dicts(ics, 1, 1)
-        assert valid[0]["ends_at"] is None
 
     def test_all_day_end_from_the_editor_is_the_last_day(self):
         # The web editor stores the last day with a time of day.

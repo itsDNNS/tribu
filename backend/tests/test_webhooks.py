@@ -57,7 +57,7 @@ def test_create_webhook_redacts_url_and_secret():
         json={
             "family_id": family_id,
             "name": "Home Assistant",
-            "url": "https://ha.example/[redacted]?secret=private",
+            "url": "https://ha.example/api/webhook/synthetic-private-path?secret=private",
             "events": ["shopping.item.created", "task.created"],
             "secret_header_name": "X-Tribu-Secret",
             "secret_header_value": "super-secret",
@@ -71,7 +71,7 @@ def test_create_webhook_redacts_url_and_secret():
     assert body["has_secret"] is True
     assert "super-secret" not in str(body)
     assert "secret=private" not in str(body)
-    assert "api/webhook/token" not in str(body)
+    assert "synthetic-private-path" not in str(body)
 
 
 def test_rejects_invalid_webhook_url_without_echoing_secret_path():
@@ -185,7 +185,7 @@ def test_webhook_post_uses_validated_address_and_preserves_https_request(monkeyp
     assert b"content-type: application/json" in headers.lower()
     assert b"user-agent: tribu-webhooks/1.0" in headers.lower()
     assert b"x-tribu-secret: secret" in headers.lower()
-    assert json.loads(body)["event_type"] == "webhook.test"
+    assert json.loads(body) == {"event_type": "webhook.test", "data": {"message": "hello"}}
 
 
 def test_pinned_connection_cannot_reconnect_after_close(monkeypatch, webhook_transport):

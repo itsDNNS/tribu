@@ -221,8 +221,9 @@ class TestDisplayRuntime:
         assert body["members"], "expected at least one member"
         for m in body["members"]:
             assert set(m.keys()) == {"display_name", "color", "profile_image"}, m
-        assert any(m["profile_image"] == avatar for m in body["members"])
-        assert any(m["profile_image"] is None for m in body["members"])
+        assert {m["display_name"]: m["profile_image"] for m in body["members"]} == {
+            "User minAdmin": avatar, "User minKid": None, "User badAvatar": None,
+        }
         assert "image/svg+xml" not in dash.text
         # Defensive: even if a future serializer leaks, the field
         # NAMES themselves must not appear in the JSON for a member.
@@ -379,7 +380,6 @@ class TestDisplayTokenIsolation:
         resp = client.get("/auth/me", headers=auth(token))
         # Either 401 (display tokens are explicitly refused) or 403 — but never 200.
         assert resp.status_code in (401, 403)
-        assert resp.status_code != 200
 
     def test_display_token_rejected_on_families_me(self):
         _, _, family_id = _seed_member_with_pat("isoAdm2", role="admin", is_adult=True)
@@ -387,7 +387,6 @@ class TestDisplayTokenIsolation:
 
         resp = client.get("/families/me", headers=auth(token))
         assert resp.status_code in (401, 403)
-        assert resp.status_code != 200
 
     def test_pat_rejected_on_display_endpoints(self):
         # A regular PAT must not impersonate a display device.
@@ -493,6 +492,7 @@ class TestStageLayoutConfig:
         assert layout["day_parts"]["evening_start"] == "18:00"
         assert layout["language"] == "auto"
         assert layout["theme_mode"] == "auto"
+        assert "night_dim" not in layout
 
     def test_admin_config_is_bounded_and_whitelisted(self):
         admin_token, _, family_id = _seed_member_with_pat("stageBounds", role="admin", is_adult=True)
@@ -576,7 +576,7 @@ class TestStageLayoutConfig:
 
     def test_night_dim_is_no_longer_a_stored_field(self):
         admin_token, _, family_id = _seed_member_with_pat("stageNoNightDim", role="admin", is_adult=True)
-        resp = client.post(f"/families/{family_id}/display-devices", json={"name": "Kitchen"}, headers=auth(admin_token))
+        resp = client.post(f"/families/{family_id}/display-devices", json={"name": "Kitchen", "layout_config": {"version": 2, "night_dim": True}}, headers=auth(admin_token))
         assert resp.status_code == 200, resp.text
         assert "night_dim" not in resp.json()["device"]["layout_config"]
 
@@ -790,7 +790,8 @@ class TestSchoolTimetables:
             headers=auth(admin_token),
         )
         assert created.status_code == 200, created.text
-        lesson_id = created.json()["lessons"][0]["id"]
+        original_lessons = created.json()["lessons"]
+        lesson_id = original_lessons[0]["id"]
 
         db = TestSession()
         try:
@@ -807,7 +808,9 @@ class TestSchoolTimetables:
 
         listed = client.get(f"/school-timetables?family_id={family_id}", headers=auth(admin_token))
         assert listed.status_code == 200, listed.text
-        assert all(lesson["period_id"] != 999_999 for lesson in listed.json()[0]["lessons"])
+        assert {(lesson["id"], lesson["period_id"]) for lesson in listed.json()[0]["lessons"]} == {
+            (lesson["id"], lesson["period_id"]) for lesson in original_lessons[1:]
+        }
 
     def test_rejects_adult_members_as_child_assignments(self):
         admin_token, admin_user_id, family_id = _seed_member_with_pat(
@@ -947,7 +950,10 @@ class TestSchoolTimetables:
         assert len(week["lessons"]) == 5
 
     def test_the_family_stage_does_not_carry_the_week(self):
-        _, _, family_id = _seed_member_with_pat("schoolWeekStage", role="admin", is_adult=True)
+        admin_token, _, family_id = _seed_member_with_pat("schoolWeekStage", role="admin", is_adult=True)
+        child = _seed_child(family_id, "StageWeek")
+        created = client.post("/school-timetables", json=_school_payload(family_id, [child]), headers=auth(admin_token))
+        assert created.status_code == 200
         token = _mint_display_token(family_id, "Stage only")
         assert client.get("/display/dashboard", headers=auth(token)).json()["school_weeks"] == []
 
@@ -1071,6 +1077,9 @@ def _seed_stage_family(suffix: str):
 
 class TestStageDashboardData:
     def test_dashboard_contains_the_stage_cards_without_identifiers(self):
+        from datetime import timedelta
+        from app.core.clock import local_today
+
         admin_token, family_id, child_id = _seed_stage_family("Data")
         assert client.put("/nav/ui-preferences", json={"language": "de"}, headers=auth(admin_token)).status_code == 200
         token = _create_display(admin_token, family_id, "Stage Data").json()["token"]
@@ -1109,7 +1118,7 @@ class TestStageDashboardData:
             {"member_ref": child_ref, "balance": 12, "next_reward_name": "Cinema", "next_reward_cost": 50},
         ]
         assert body["countdowns"] == [
-            {"title": "Autumn break", "starts_on": body["countdowns"][0]["starts_on"], "days_until": 10},
+            {"title": "Autumn break", "starts_on": (local_today() + timedelta(days=10)).isoformat(), "days_until": 10},
         ]
         assert body["weather"] is None
 

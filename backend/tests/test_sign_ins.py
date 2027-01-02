@@ -33,14 +33,18 @@ def test_wrong_passwords_are_only_logged_and_sign_ins_audited(path, caplog):
     assert _entries() == [("sign_in", admin_id, {"method": "password"})]
 
 
-def test_two_step_codes_are_audited_and_wrong_ones_logged(caplog):
+def test_two_step_codes_are_audited_and_wrong_ones_logged(caplog, monkeypatch):
+    step = mfa.current_step()
+    monkeypatch.setattr(mfa, "current_step", lambda now=None: step)
     seed_family()
     secret = turn_on_two_step(ADMIN_EMAIL)
+    valid = {mfa.totp_code(secret, candidate) for candidate in range(step - 1, step + 2)}
+    wrong_code = next(f"{n:06d}" for n in range(4) if f"{n:06d}" not in valid)
     client = new_client()
     token = client.post("/auth/login", json={"email": ADMIN_EMAIL, "password": PASSWORD}).json()["mfa_token"]
 
     with caplog.at_level(logging.WARNING, logger="tribu.security"):
-        assert client.post("/auth/login/mfa", json={"mfa_token": token, "code": "000000"}).status_code == 400
+        assert client.post("/auth/login/mfa", json={"mfa_token": token, "code": wrong_code}).status_code == 400
     code = mfa.totp_code(secret, mfa.current_step())
     assert client.post("/auth/login/mfa", json={"mfa_token": token, "code": code}).status_code == 200
 
