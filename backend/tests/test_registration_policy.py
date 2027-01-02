@@ -25,7 +25,8 @@ def _register(email):
     )
 
 
-def test_first_public_registration_is_allowed_but_second_is_blocked_by_default():
+def test_first_public_registration_is_allowed_but_second_is_blocked_by_default(monkeypatch):
+    monkeypatch.delenv("ALLOW_OPEN_REGISTRATION", raising=False)
     first = _register("first@example.com")
     assert first.status_code == 200
 

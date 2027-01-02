@@ -107,10 +107,11 @@ def test_effective_callback_url_honours_base_url_env(monkeypatch):
     )
 
 
-def test_effective_callback_url_honours_forwarded_headers():
+def test_effective_callback_url_honours_forwarded_headers(monkeypatch):
     """x-forwarded-host + x-forwarded-proto win over the direct
     request headers when no BASE_URL is set, matching how
     resolve_base_url is used elsewhere."""
+    monkeypatch.delenv("BASE_URL", raising=False)
     token = _seed_admin()
     resp = client.get(
         "/admin/oidc",
@@ -161,7 +162,7 @@ def test_put_config_partial_update():
     assert body["client_secret_set"] is True
     assert body["ready"] is True
     # Secret value itself never leaks
-    assert "client_secret" not in body
+    assert "client_secret" not in body and "s3cr3t" not in resp.text
 
     # Partial update: change button label only, secret preserved
     resp = client.put(
@@ -174,11 +175,12 @@ def test_put_config_partial_update():
     assert body["button_label"] == "Sign in with home IdP"
     assert body["client_secret_set"] is True
     assert body["issuer"] == "https://auth.example.com/application/o/tribu/"
+    assert "s3cr3t" not in resp.text
 
 
 def test_put_clears_secret_on_empty_string():
     token = _seed_admin()
-    client.put(
+    seeded = client.put(
         "/admin/oidc",
         headers=auth(token),
         json={
@@ -187,6 +189,7 @@ def test_put_clears_secret_on_empty_string():
             "client_secret": "seed", "scopes": "openid profile email",
         },
     )
+    assert seeded.status_code == 200 and seeded.json()["client_secret_set"] is True
     resp = client.put(
         "/admin/oidc",
         headers=auth(token),

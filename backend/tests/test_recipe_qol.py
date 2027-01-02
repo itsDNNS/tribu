@@ -17,8 +17,8 @@ client = TestClient(app)
 
 def test_favorite_recipes_are_returned_first_and_can_be_toggled():
     token, family_id = seed_recipe_member("*", "qol-favorite")
-    create_recipe(client, token, family_id, title="Weeknight pasta")
-    favorite = create_recipe(client, token, family_id, title="Apple pancakes")
+    create_recipe(client, token, family_id, title="Apple pancakes")
+    favorite = create_recipe(client, token, family_id, title="Weeknight pasta")
 
     patch = client.patch(
         f"/recipes/{favorite['id']}",
@@ -32,7 +32,7 @@ def test_favorite_recipes_are_returned_first_and_can_be_toggled():
     listed = client.get(f"/recipes?family_id={family_id}", headers=auth(token))
     assert listed.status_code == 200
     data = listed.json()
-    assert [recipe["title"] for recipe in data[:2]] == ["Apple pancakes", "Weeknight pasta"]
+    assert [recipe["title"] for recipe in data[:2]] == ["Weeknight pasta", "Apple pancakes"]
     assert data[0]["is_favorite"] is True
     assert data[1]["is_favorite"] is False
 

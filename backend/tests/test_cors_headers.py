@@ -64,4 +64,5 @@ def test_env_list_splits_on_commas_and_semicolons_and_drops_blanks(monkeypatch):
 
     monkeypatch.setenv("TRIBU_TEST_LIST", " a.example , ;b.example;; ")
     assert env_list("TRIBU_TEST_LIST") == ["a.example", "b.example"]
+    monkeypatch.delenv("TRIBU_TEST_UNSET", raising=False)
     assert env_list("TRIBU_TEST_UNSET") == []

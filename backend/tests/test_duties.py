@@ -344,7 +344,9 @@ def test_the_week_shows_who_did_a_done_task(clock, family):
 def test_choosing_the_default_person_for_a_date_is_no_exception(clock, family):
     duty = _create_pickup(family)
     anna = auth(family["anna_token"])
-    client.put(f"/duties/{duty['id']}/exceptions/2026-12-22", headers=anna, json={"assigned_to_user_id": family["ben"]})
+    changed = client.put(f"/duties/{duty['id']}/exceptions/2026-12-22", headers=anna, json={"assigned_to_user_id": family["ben"]})
+    assert changed.status_code == 200
+    assert changed.json()["exceptions"][0]["assigned_to_user_id"] == family["ben"]
 
     resp = client.put(f"/duties/{duty['id']}/exceptions/2026-12-22", headers=anna, json={"assigned_to_user_id": family["anna"]})
     assert resp.json()["exceptions"] == []
@@ -406,7 +408,9 @@ def test_changing_a_past_duty_task_leaves_no_exception(clock, family):
     monday = _duty_tasks(duty["id"])[date(2026, 12, 7)]
 
     clock.now = datetime(2026, 12, 9, 8, 0)
-    client.delete(f"/tasks/{monday.id}", headers=auth(family["anna_token"]))
+    deleted = client.delete(f"/tasks/{monday.id}", headers=auth(family["anna_token"]))
+    assert deleted.status_code == 200
+    assert date(2026, 12, 7) not in _duty_tasks(duty["id"])
 
     db = TestSession()
     try:
@@ -477,8 +481,12 @@ def test_reassigning_a_week_b_task_to_its_usual_person_leaves_no_exception(clock
     monday = _duty_tasks(duty["id"])[date(2026, 12, 14)]
     anna = auth(family["anna_token"])
 
-    client.patch(f"/tasks/{monday.id}", headers=anna, json={"assigned_to_user_id": family["anna"]})
-    client.patch(f"/tasks/{monday.id}", headers=anna, json={"assigned_to_user_id": family["ben"]})
+    changed = client.patch(f"/tasks/{monday.id}", headers=anna, json={"assigned_to_user_id": family["anna"]})
+    assert changed.status_code == 200
+    stored = client.get(f"/duties?family_id={family['family_id']}", headers=anna).json()[0]
+    assert stored["exceptions"][0]["assigned_to_user_id"] == family["anna"]
+    restored = client.patch(f"/tasks/{monday.id}", headers=anna, json={"assigned_to_user_id": family["ben"]})
+    assert restored.status_code == 200
     db = TestSession()
     try:
         assert db.query(DutyException).count() == 0

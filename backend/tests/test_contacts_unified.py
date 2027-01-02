@@ -25,9 +25,9 @@ def api():
 
 
 def test_normalization():
-    assert normalize_phone("0170 1234567") == normalize_phone("+49 (170) 123-4567")
-    assert normalize_name("Weber, Sophie") == normalize_name("sophie  WEBER")
-    assert normalize_name("Jürgen Groß") == normalize_name("Jurgen Gross")
+    assert normalize_phone("0170 1234567") == normalize_phone("+49 (170) 123-4567") == "701234567"
+    assert normalize_name("Weber, Sophie") == normalize_name("sophie  WEBER") == "sophie weber"
+    assert normalize_name("Jürgen Groß") == normalize_name("Jurgen Gross") == "gross jurgen"
 
 
 def test_a_contact_keeps_its_year_of_birth(api):
