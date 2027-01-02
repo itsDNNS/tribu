@@ -752,7 +752,7 @@ def test_recurring_event_occurrence_creates_one_reminder(monkeypatch):
         db.close()
 
     freeze_scheduler_in_utc(monkeypatch, now)
-    from app.core.scheduler import _check_notifications, _event_trigger_key
+    from app.core.scheduler import _check_notifications
 
     _check_notifications()
     _check_notifications()
@@ -764,7 +764,7 @@ def test_recurring_event_occurrence_creates_one_reminder(monkeypatch):
         assert len(notifs) == 1
         assert notifs[0].link == f"/calendar?event={ev_id}&family={fam_id}&at={expected_occurrence.isoformat()}&repeats=1"
         assert len(logs) == 1
-        assert logs[0].trigger_key == _event_trigger_key(ev_id, expected_occurrence)
+        assert logs[0].trigger_key == f"event:{ev_id}:2026-04-25T12:20:00"
         assert logs[0].status == "delivered"
     finally:
         db.close()

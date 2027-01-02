@@ -112,13 +112,19 @@ test('touching a zone holds its card for a minute', () => {
   expect(screen.getByTestId('display-zone-d')).not.toHaveAttribute('data-paused');
 });
 
-test('swiping moves a zone to the next card', () => {
-  renderAt('2026-09-29T07:12:00');
-  const zone = screen.getByTestId('display-zone-d');
-  const before = zone.dataset.card;
+test('swiping moves a zone in the selected direction', () => {
+  const cards = ['dinner', 'shopping', 'birthdays'];
+  renderAt('2026-09-29T07:12:00', buildStagePayload({
+    config: { layout_config: { version: 2, zones: { a: { cards } } } },
+  }));
+  const zone = screen.getByTestId('display-zone-a');
+  const before = cards.indexOf(zone.dataset.card);
   fireEvent.pointerDown(zone, { clientX: 300, clientY: 10 });
   fireEvent.pointerUp(zone, { clientX: 100, clientY: 14 });
-  expect(screen.getByTestId('display-zone-d').dataset.card).not.toBe(before);
+  expect(zone.dataset.card).toBe(cards[(before + 1) % cards.length]);
+  fireEvent.pointerDown(zone, { clientX: 100, clientY: 10 });
+  fireEvent.pointerUp(zone, { clientX: 300, clientY: 14 });
+  expect(zone.dataset.card).toBe(cards[before]);
 });
 
 test('e-ink renders monochrome without progress bars and shows the update time', () => {
@@ -218,6 +224,17 @@ describe('arrangements', () => {
     expect(screen.queryByTestId('display-zone-b')).not.toBeInTheDocument();
     expect(screen.getByTestId('display-zone-a')).toBeInTheDocument();
   });
+});
+
+test('people card shows an empty evening plan when optional data is missing', () => {
+  renderAt('2026-09-29T19:40:00', buildStagePayload({
+    tomorrow_events: undefined, routines: undefined, due_tasks: undefined,
+    config: { layout_config: { version: 2, zones: { d: { cards: ['people'] } } } },
+  }));
+  const people = within(screen.getByTestId('display-zone-d'));
+  for (const name of ['Anna', 'Leo', 'Mia']) expect(people.getByText(name)).toBeInTheDocument();
+  expect(people.getAllByText('display.stage.nothing_planned')).toHaveLength(3);
+  expect(people.queryByText(/display.stage.tasks_due|display.stage.routines_progress/)).not.toBeInTheDocument();
 });
 
 test('shopping card distinguishes same-named items across lists in StageCards and StageImage', () => {

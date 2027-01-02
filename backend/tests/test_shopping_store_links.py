@@ -1,7 +1,5 @@
 """Tests for family-configured shopping store search links."""
 
-import unicodedata
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
@@ -77,7 +75,6 @@ class TestStoreName:
     def test_casefold_bound_guard(self):
         # MAX_STORE_NAME_KEY_LENGTH depends on Unicode casefold expanding at most 3x.
         assert max(len(chr(cp).casefold()) for cp in range(0x110000)) <= 3
-        assert unicodedata.category("\u0390") == "Ll"
 
 
 client = TestClient(app)

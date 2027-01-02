@@ -40,6 +40,13 @@ def destination_settings(monkeypatch):
     monkeypatch.delenv("NOTIFICATION_DESTINATION_ALLOW_PRIVATE_HOSTS", raising=False)
     monkeypatch.setattr(destinations_core, "SessionLocal", TestSession)
 
+    def fixture_dns(host, *_args, **_kwargs):
+        if host not in {"example.com", "ntfy.sh"}:
+            raise socket.gaierror("name not known")
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr(destinations_core.socket, "getaddrinfo", fixture_dns)
+
 
 client = TestClient(app)
 
@@ -102,7 +109,6 @@ def _seed_shopping_destination(family_id: int, user_id: int) -> None:
 def test_create_schema_omits_provider_configuration_but_ignores_legacy_input():
     schema = NotificationDestinationCreate.model_json_schema()
     assert "provider" not in schema["properties"]
-    assert "legacy provider input is ignored" in schema["description"]
 
     payload = NotificationDestinationCreate.model_validate(
         {

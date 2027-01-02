@@ -306,21 +306,27 @@ describe('DisplayPage', () => {
     jest.useRealTimers();
   });
 
-  test('a revoked token shows the revoked-state message and keeps the token (so the message persists)', async () => {
+  test.each([
+    ['revoked', 'tribu_display_revoked', 'DISPLAY_TOKEN_REVOKED', 'Display token has been revoked', 'tribu_display_revoked'],
+    ['invalid', 'tribu_display_unknown', 'INVALID_TOKEN', 'Invalid token', null],
+  ])('%s token purges the cached dashboard and preserves only a revoked token', async (state, token, code, message, savedToken) => {
     mockRouter.isReady = true;
-    window.localStorage.setItem('tribu_display_token', 'tribu_display_revoked');
+    window.localStorage.setItem('tribu_display_token', token);
+    window.localStorage.setItem('tribu_display_cache', JSON.stringify({ me: sampleMe, dashboard: buildStagePayload(), at: Date.now() - 60000 }));
     api.apiDisplayMe.mockResolvedValue({
       ok: false,
       status: 401,
-      data: { detail: { code: 'DISPLAY_TOKEN_REVOKED', message: 'Display token has been revoked' } },
+      data: { detail: { code, message } },
     });
 
     await act(async () => { render(<DisplayPage />); });
     await flushAsync();
     await flushAsync();
 
-    expect(await screen.findByTestId('display-state-revoked')).toBeInTheDocument();
-    expect(window.localStorage.getItem('tribu_display_token')).toBe('tribu_display_revoked');
+    expect(await screen.findByTestId(`display-state-${state}`)).toBeInTheDocument();
+    expect(window.localStorage.getItem('tribu_display_token')).toBe(savedToken);
+    expect(window.localStorage.getItem('tribu_display_cache')).toBeNull();
+    expect(screen.queryByTestId('display-dashboard')).not.toBeInTheDocument();
   });
 
   test('a token revoked between display identity and dashboard requests keeps the revoked state', async () => {
@@ -339,23 +345,5 @@ describe('DisplayPage', () => {
 
     expect(await screen.findByTestId('display-state-revoked')).toBeInTheDocument();
     expect(window.localStorage.getItem('tribu_display_token')).toBe('tribu_display_race_revoked');
-  });
-
-  test('an invalid token (not a known device) clears storage so the device can be re-paired', async () => {
-    mockRouter.isReady = true;
-    window.localStorage.setItem('tribu_display_token', 'tribu_display_unknown');
-    api.apiDisplayMe.mockResolvedValue({
-      ok: false,
-      status: 401,
-      data: { detail: { code: 'INVALID_TOKEN', message: 'Invalid token' } },
-    });
-
-    await act(async () => { render(<DisplayPage />); });
-    await flushAsync();
-    await flushAsync();
-
-    expect(await screen.findByTestId('display-state-invalid')).toBeInTheDocument();
-    expect(window.localStorage.getItem('tribu_display_token')).toBeNull();
-    expect(window.localStorage.getItem('tribu_display_cache')).toBeNull();
   });
 });

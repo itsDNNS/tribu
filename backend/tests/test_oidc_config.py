@@ -165,7 +165,7 @@ class TestPasswordLoginGate:
         db.commit()
 
     def test_flag_ignored_when_oidc_disabled(self, db):
-        self._store(db, enabled=False, disable_flag=True, ready=False)
+        self._store(db, enabled=False, disable_flag=True, ready=True)
         self._stamp(db, days_ago=0)
         assert oidc_core.password_login_disabled(db) is False
 
@@ -199,15 +199,6 @@ class TestPasswordLoginGate:
         self._stamp(db, days_ago=oidc_core.LOCKOUT_GRACE_DAYS + 1)
         assert oidc_core.password_login_disabled(db) is False
 
-    def test_corrupted_timestamp_falls_open(self, db):
-        """If someone hand-edits oidc_last_success_at to garbage we
-        prefer to leave password login usable rather than brick
-        the instance."""
-        self._store(db, enabled=True, disable_flag=True, ready=True)
-        oidc_core.set_setting(db, oidc_core.KEY_LAST_SUCCESS_AT, "not a date")
-        db.commit()
-        assert oidc_core.password_login_disabled(db) is False
-
     @pytest.mark.parametrize(
         "bad",
         [
@@ -217,7 +208,7 @@ class TestPasswordLoginGate:
             "2099",                # year-only
             "garbage",             # not even ISO-shaped
             "T12:00:00",           # time-only with stray T
-            "2026-04-22",          # today, date-only
+            "today",               # today, date-only
         ],
     )
     def test_unparseable_or_timeless_timestamp_falls_open(self, db, bad):
@@ -226,6 +217,8 @@ class TestPasswordLoginGate:
         ``YYYY-MM-DD`` are parseable by ``fromisoformat`` but would
         silently keep password login disabled for 30 days."""
         self._store(db, enabled=True, disable_flag=True, ready=True)
+        if bad == "today":
+            bad = oidc_core.utcnow().date().isoformat()
         oidc_core.set_setting(db, oidc_core.KEY_LAST_SUCCESS_AT, bad)
         db.commit()
         assert oidc_core.password_login_disabled(db) is False
@@ -367,10 +360,18 @@ class TestRedirectHandling:
         import threading
         from http.server import BaseHTTPRequestHandler, HTTPServer
 
+        visited = []
+
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
+                visited.append(self.path)
+                if self.path == "/elsewhere":
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"{}")
+                    return
                 self.send_response(status)
-                self.send_header("Location", "http://example.invalid/elsewhere")
+                self.send_header("Location", "/elsewhere")
                 self.end_headers()
 
             def log_message(self, *args, **kwargs):
@@ -384,6 +385,7 @@ class TestRedirectHandling:
             url = f"http://127.0.0.1:{port}/.well-known/openid-configuration"
             with pytest.raises(oidc_core.DiscoveryError):
                 oidc_core._fetch_json(url, timeout=2.0)
+            assert visited == ["/.well-known/openid-configuration"]
         finally:
             server.shutdown()
             server.server_close()

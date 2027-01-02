@@ -252,6 +252,7 @@ describe('DisplaysSection', () => {
       ok: true,
       data: [{
         id: 42, family_id: 7, name: 'Hallway',
+        token: 'tribu_display_synthetic', token_hash: 'synthetic_hash',
         created_at: '2026-04-20T08:00:00', last_used_at: '2026-04-26T09:00:00', revoked_at: null,
       }],
     });
@@ -264,7 +265,7 @@ describe('DisplaysSection', () => {
     expect(row).toHaveTextContent('Hallway');
     expect(row).toHaveTextContent('Active');
     expect(row.outerHTML).not.toMatch(/tribu_display_/);
-    expect(row.outerHTML).not.toMatch(/token_hash/);
+    expect(row.outerHTML).not.toMatch(/token_hash|synthetic_hash/);
 
     fireEvent.click(within(row).getByTestId('display-revoke-42'));
     const dialog = await screen.findByRole('dialog', { name: 'Remove Hallway' });
@@ -532,11 +533,21 @@ describe('DisplaysSection weather place', () => {
     expect(screen.getByTestId('display-weather-place')).toHaveTextContent('Kiel, Schleswig-Holstein');
   });
 
-  test('no hint when the place is set or no zone shows the weather', async () => {
-    api.apiGetWeatherLocation.mockResolvedValue({ ok: true, data: { name: 'Hamburg', latitude: 53.55, longitude: 9.99 } });
-    await openEditor();
-    expect(screen.queryByTestId('display-weather-missing')).not.toBeInTheDocument();
+  test.each([
+    ['the place is set', { name: 'Hamburg', latitude: 53.55, longitude: 9.99 }, DEVICE],
+    ['no zone shows weather', { name: null }, {
+      ...DEVICE, layout_config: { ...DEVICE.layout_config, zones: {
+        ...DEVICE.layout_config.zones, a: { cards: ['dinner', 'shopping'], interval_seconds: 60 },
+      } },
+    }],
+  ])('shows no weather hint when %s', async (_label, place, device) => {
+    api.apiGetWeatherLocation.mockResolvedValue({ ok: true, data: place });
+    api.apiListDisplayDevices.mockResolvedValue({ ok: true, data: [device] });
+    await act(async () => { render(<DisplaysSection />); });
+    const toggle = await screen.findByTestId('display-config-toggle-5');
     expect(screen.queryByTestId('display-weather-missing-5')).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId('display-weather-missing')).not.toBeInTheDocument();
   });
 
   test('a place from another region keeps its region in the name', async () => {

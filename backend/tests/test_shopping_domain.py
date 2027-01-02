@@ -1,5 +1,6 @@
 """Focused contracts for backend-authoritative shopping reuse."""
 
+import ast
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -201,7 +202,11 @@ def test_shopping_item_construction_is_centralized():
     offenders = [
         path.name
         for path in modules.glob("*.py")
-        if "ShoppingItem(" in path.read_text()
+        if any(
+            isinstance(node, ast.Call)
+            and (getattr(node.func, "id", None) == "ShoppingItem" or getattr(node.func, "attr", None) == "ShoppingItem")
+            for node in ast.walk(ast.parse(path.read_text()))
+        )
     ]
     assert offenders == []
 

@@ -134,6 +134,7 @@ describe('MealPlansView', () => {
     apiListMealPlanIngredients.mockReset();
     apiListRecipes.mockReset();
     apiCreateMealPlan.mockReset();
+    require('../../lib/api').apiUpdateMealPlan.mockReset();
     apiDeleteMealPlan.mockReset();
     apiAddWeekMealIngredientsToShopping.mockReset();
     apiListMealPlans.mockResolvedValue({ ok: true, data: [] });
@@ -232,6 +233,7 @@ describe('MealPlansView', () => {
   });
 
   test('copies a recipe into the meal dialog before creating the plan', async () => {
+    freezeDate('2026-12-15T12:00:00');
     mockAppState = baseState();
     apiListRecipes.mockResolvedValueOnce({
       ok: true,
@@ -249,7 +251,7 @@ describe('MealPlansView', () => {
 
     render(<MealPlansView />);
     await waitFor(() => expect(apiListRecipes).toHaveBeenCalledWith('1'));
-    openAdd();
+    fireEvent.click(await screen.findByRole('button', { name: /^Slot Morgens am 14\.\s*12\./ }));
 
     fireEvent.change(screen.getByLabelText('Rezept'), { target: { value: '10' } });
     expect(screen.getByPlaceholderText('z.B. Spaghetti')).toHaveValue('Pancakes');
@@ -262,7 +264,7 @@ describe('MealPlansView', () => {
     await waitFor(() => expect(apiCreateMealPlan).toHaveBeenCalledTimes(1));
     expect(apiCreateMealPlan.mock.calls[0][0]).toMatchObject({
       family_id: 1,
-      plan_date: expect.any(String),
+      plan_date: '2026-12-14',
       slot: 'morning',
       meal_name: 'Pancakes',
       ingredients: [
@@ -380,7 +382,10 @@ describe('MealPlansView', () => {
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Slot belegt'));
   });
 
-  test('renders an existing meal in the right cell with ingredient count', async () => {
+  test.each([
+    ['5', '2099-01-05'],
+    ['6', '2099-01-06'],
+  ])('moves an existing meal with ingredient count to morning on day %s', async (day, targetDate) => {
     freezeDate('2099-01-05T12:00:00Z');
     mockAppState = baseState();
     apiListMealPlans.mockResolvedValueOnce({
@@ -394,7 +399,7 @@ describe('MealPlansView', () => {
     // separate from the click-to-edit button.
     expect(screen.getByRole('button', { name: 'Ziehen Test Pasta' })).toBeInTheDocument();
     const filled = screen.getByRole('button', { name: 'Edit Test Pasta' }).closest('.meal-grid-cell-filled');
-    const empty = screen.getAllByRole('button', { name: /^Slot Morgens/ })[0];
+    const empty = screen.getByRole('button', { name: new RegExp(`^Slot Morgens am ${day}\\.\\s*1\\.`) });
     const update = require('../../lib/api').apiUpdateMealPlan.mockResolvedValueOnce({ ok: true });
     const dataTransfer = { getData: () => '1' };
     fireEvent.dragOver(empty, { dataTransfer });
@@ -405,6 +410,7 @@ describe('MealPlansView', () => {
     expect(update).not.toHaveBeenCalled();
     fireEvent.drop(empty, { dataTransfer });
     expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(1, { plan_date: targetDate, slot: 'morning' });
   });
 
   test('closes the edit dialog before showing delete confirmation', async () => {
