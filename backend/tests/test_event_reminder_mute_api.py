@@ -170,8 +170,15 @@ def test_a_changed_occurrence_is_muted_on_its_series(family):
 )
 def test_who_may_mute(family, person, method, status):
     event_id = _event(family, recurrence="weekly")
+    owner = "cleo" if person == "cleo" else "ben"
+    expected = {(family[owner], event_id, None)}
+    if method == "delete":
+        assert _put(family, event_id, owner).status_code == 200
+        assert _mutes() == expected
     resp = getattr(client, method)(URL.format(event_id), **({"json": {}} if method == "put" else {}), headers=family["tokens"][person])
     assert resp.status_code == status
+    muted = method == "put" if status == 200 else method == "delete"
+    assert _mutes() == (expected if muted else set())
     if status == 403:
         assert resp.json()["detail"]["code"] == ("NO_FAMILY_ACCESS" if person == "olga" else "INSUFFICIENT_SCOPE")
     if person == "cleo":
@@ -189,7 +196,7 @@ def test_the_api_documents_it_and_ai_assistants_can_use_it():
     from app.core.mcp_catalog import build_catalog
 
     spec = client.get("/openapi.json").json()
-    assert "`calendar:write`" in spec["paths"]["/calendar/events/{event_id}/reminder-mute"]["put"]["description"]
+    assert "calendar:write" in spec["paths"]["/calendar/events/{event_id}/reminder-mute"]["put"]["description"]
     assert "reminder_muted" in spec["components"]["schemas"]["CalendarEventResponse"]["properties"]
     catalog = build_catalog(app)
     ops = [op for op in catalog.allowed({"calendar:write"}) if op.path == "/calendar/events/{event_id}/reminder-mute"]

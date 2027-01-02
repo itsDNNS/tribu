@@ -57,25 +57,16 @@ class TestUrlSafety:
 
     def test_rejects_blank_url(self, monkeypatch):
         token, family_id = seed_calendar_admin()
-        patch_ics_fetch(monkeypatch, lambda url, **kw: "")
+        called = refuse_fetch(monkeypatch)
         resp = client.post(
             "/calendar/events/subscribe-ics",
             json={"family_id": family_id, "source_url": "   "},
             headers=auth(token),
         )
         assert resp.status_code == 400, resp.text
+        assert called["hit"] is False
 
-
-    def test_fetch_rejects_hosts_resolving_to_private_addresses(self, monkeypatch):
-        def _private_addrinfo(host, port, type=0):
-            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port or 443))]
-
-        monkeypatch.setattr(socket, "getaddrinfo", _private_addrinfo)
-
-        with pytest.raises(IcsSubscriptionError, match="not allowed"):
-            fetch_ics_text("https://feed.example.com/holidays.ics")
-
-    @pytest.mark.parametrize("resolved_ip", ["10.0.0.8", "100.100.100.200", "fec0::1"])
+    @pytest.mark.parametrize("resolved_ip", ["127.0.0.1", "10.0.0.8", "100.100.100.200", "fec0::1"])
     def test_fetch_rejects_non_public_hosts_before_socket_connect(self, monkeypatch, resolved_ip):
         calls = {"connected": False}
 

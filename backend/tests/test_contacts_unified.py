@@ -61,11 +61,12 @@ def test_duplicates_are_found_by_email_phone_and_name(api):
     a = post_contact(client, family_id, full_name="Sophie Weber", phone="0170 1234567")
     b = post_contact(client, family_id, full_name="Dr. S. Weber", phone="+49 170 1234567")
     c = post_contact(client, family_id, full_name="Weber, Sophie", email="sophie@example.com")
+    d = post_contact(client, family_id, full_name="Different Name", email="SOPHIE@example.com")
     post_contact(client, family_id, full_name="Tom Becker", email="tom@example.com")
     groups = client.get("/contacts/duplicates", params={"family_id": family_id}).json()
-    assert groups == [{"contact_ids": [a["id"], b["id"], c["id"]], "reasons": ["name", "phone"], "member_user_id": None}]
+    assert groups == [{"contact_ids": [a["id"], b["id"], c["id"], d["id"]], "reasons": ["email", "name", "phone"], "member_user_id": None}]
 
-    client.post("/contacts/duplicates/dismiss", json={"family_id": family_id, "contact_ids": [a["id"], b["id"], c["id"]]})
+    client.post("/contacts/duplicates/dismiss", json={"family_id": family_id, "contact_ids": [a["id"], b["id"], c["id"], d["id"]]})
     assert client.get("/contacts/duplicates", params={"family_id": family_id}).json() == []
 
 

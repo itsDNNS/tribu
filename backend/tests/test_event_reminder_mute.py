@@ -210,7 +210,7 @@ def test_the_household_destination(family, monkeypatch, muters, sent):
     with TestSession() as db:
         db.add(NotificationDestination(
             family_id=family_id, name="Family chat", events=["calendar.reminder"], active=True, respect_quiet_hours=False,
-            target_url_secret=destinations_module.protect_target_url("ntfys://ntfy.sh/tribu-test"),
+            target_url_secret=destinations_module.protect_target_url("ntfys://93.184.216.34/tribu-test"),
         ))
         db.commit()
     event_id = add_event(family_id)
@@ -320,6 +320,7 @@ def snooze_by_push(family, destinations, monkeypatch):
         token = next(push["action_token"] for push in pushes if push["user_id"] == family[1][0])
         with TestSession() as db:
             notification_actions.apply_action(db, token, "snooze")
+            assert db.query(ReminderSnooze).filter(ReminderSnooze.user_id == family[1][0], ReminderSnooze.delivered_at.is_(None)).one().remind_at == audit_now + timedelta(hours=1)
 
     def comes_back(at_time: datetime) -> bool:
         with TestSession() as db:

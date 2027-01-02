@@ -123,7 +123,10 @@ def test_different_people_are_not_suggested_again(api):
 def test_a_member_who_leaves_hands_the_birthday_back_to_the_contact(api):
     client, ids = api
     phone = post_contact(client, ids["family"], full_name="Hannelore Müller", birthday_month=3, birthday_day=14, birthday_year=1950)
-    client.post(f"/contacts/{phone['id']}/member", json={"family_id": ids["family"], "member_user_id": ids["hannelore"]})
+    linked = client.post(f"/contacts/{phone['id']}/member", json={"family_id": ids["family"], "member_user_id": ids["hannelore"]})
+    assert linked.status_code == 200 and linked.json()["member_user_id"] == ids["hannelore"]
+    [before] = client.get("/birthdays", params={"family_id": ids["family"]}).json()
+    assert before["member_user_id"] == ids["hannelore"]
     assert client.delete(f"/families/{ids['family']}/members/{ids['hannelore']}").status_code == 200
     [contact] = client.get("/contacts", params={"family_id": ids["family"]}).json()
     assert contact["member_user_id"] is None

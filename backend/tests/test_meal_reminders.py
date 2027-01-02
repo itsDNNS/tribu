@@ -88,21 +88,14 @@ def test_the_button_puts_the_missing_ingredients_on_the_list(monkeypatch):
     assert again.json()["added_count"] == 0
 
 
-def test_no_meal_reminder_before_the_evening(monkeypatch):
-    calls, _ = _meal(monkeypatch, hour=16)
+@pytest.mark.parametrize("options", [
+    {"hour": 16},
+    {"on_list": ("Tomatoes", "pasta sheets", "Parmesan")},
+    {"with_list": False},
+    {"adult": False},
+], ids=["before-evening", "ingredients-covered", "no-list", "child"])
+def test_no_meal_reminder(monkeypatch, options):
+    calls, _ = _meal(monkeypatch, **options)
     assert calls == []
-
-
-def test_no_meal_reminder_when_everything_is_on_the_list(monkeypatch):
-    calls, _ = _meal(monkeypatch, on_list=("Tomatoes", "pasta sheets", "Parmesan"))
-    assert calls == []
-
-
-def test_no_meal_reminder_without_a_list(monkeypatch):
-    calls, _ = _meal(monkeypatch, with_list=False)
-    assert calls == []
-
-
-def test_children_get_no_meal_reminder(monkeypatch):
-    calls, _ = _meal(monkeypatch, adult=False)
-    assert calls == []
+    with TestSession() as db:
+        assert db.query(Notification).filter(Notification.type == "meal_reminder").count() == 0

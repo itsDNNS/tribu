@@ -306,6 +306,8 @@ def test_profile_image_sizes_migration_derives_sizes_from_uploads(tmp_path, monk
     assert rows[0][2].startswith("data:image/webp;base64,") and rows[0][3].startswith("data:image/webp;base64,")
     small = Image.open(io.BytesIO(base64.b64decode(rows[0][2].split(",", 1)[1])))
     assert small.size == (192, 192)
+    large = Image.open(io.BytesIO(base64.b64decode(rows[0][3].split(",", 1)[1])))
+    assert large.size == (512, 512)
     assert rows[1][1:] == (broken, None, None)
     assert rows[2][1:] == (None, None, None)
     command.downgrade(config, "0058_display_stage_weather")

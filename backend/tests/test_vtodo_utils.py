@@ -47,7 +47,10 @@ def test_parse_due_precision_priority_and_completion():
 def test_completion_can_be_expressed_without_status(completion):
     parsed = parse_vtodo(_ics(f"UID:u\r\nSUMMARY:S\r\n{completion}"))
     assert parsed.fields["status"] == "done"
-    assert parsed.fields["completed_at"] is not None
+    if completion.startswith("COMPLETED:"):
+        assert parsed.fields["completed_at"] == datetime(2026, 8, 27, 10)
+    else:
+        assert parsed.fields["completed_at"] is not None
 
 
 @pytest.mark.parametrize("value,expected", [(0, "normal"), (5, "normal"), (1, "high"), (4, "high"), (6, "low"), (9, "low")])
