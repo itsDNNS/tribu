@@ -339,14 +339,15 @@ describe('PWABanners', () => {
       expect(waitingWorker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
     });
 
-    it('reloads a tab that another tab switched once its button is used or the retry finds it idle', async () => {
+    it.each(['manual update', 'idle retry'])('reloads a tab another tab switched through %s', async (action) => {
       const sw = mockServiceWorker({ waitingWorker: { postMessage: jest.fn() } });
       render(<PWABanners />);
       fireEvent.pointerDown(document.body);
       await settle();
       act(() => { sw.dispatchEvent(new Event('controllerchange')); });
       expect(reloadAttempts()).toBe(0);
-      fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
+      if (action === 'manual update') fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
+      else act(() => { jest.advanceTimersByTime(UPDATE_IDLE_MS + UPDATE_RETRY_MS); });
       expect(reloadAttempts()).toBe(1);
     });
 
@@ -403,7 +404,7 @@ describe('PWABanners', () => {
     });
   });
 
-  it('shows the captured install prompt only when the app is not installed', async () => {
+  it('shows the captured install prompt when the app is not installed', async () => {
     const prompt = jest.fn();
     const beforeInstallPrompt = new Event('beforeinstallprompt', { cancelable: true });
     beforeInstallPrompt.prompt = prompt;
@@ -416,6 +417,18 @@ describe('PWABanners', () => {
     fireEvent.click(installButton);
 
     await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+  });
+
+  it.each(['display-mode', 'iOS standalone'])('does not offer installation in %s', (mode) => {
+    if (mode === 'display-mode') window.matchMedia.mockReturnValue({ matches: true });
+    else Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
+    try {
+      render(<PWABanners />);
+      fireEvent(window, new Event('beforeinstallprompt', { cancelable: true }));
+      expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument();
+    } finally {
+      if (mode === 'iOS standalone') delete navigator.standalone;
+    }
   });
 
   it('dismisses captured install prompts through the banner control', async () => {

@@ -11,11 +11,14 @@ few state / nonce / redirect failure modes.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import jwt
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.core import oidc as oidc_core
@@ -79,22 +82,22 @@ def test_login_redirects_to_authorize(monkeypatch):
     assert resp.status_code == 303
     location = resp.headers["location"]
     assert location.startswith(f"{ISSUER}/authorize?")
-    assert "response_type=code" in location
-    assert "code_challenge_method=S256" in location
-    assert "state=" in location
-    assert "nonce=" in location
-    assert "scope=openid+profile+email" in location
+    params = parse_qs(urlsplit(location).query)
+    assert params["response_type"] == ["code"]
+    assert params["code_challenge_method"] == ["S256"]
+    assert params["scope"] == ["openid profile email"]
 
-    # Flow cookie is set and signed with the service secret
+    # Flow cookie is signed and bound to the exact authorize request.
     cookie = client.cookies.get(FLOW_COOKIE)
     assert cookie
     payload = jwt.decode(cookie, JWT_SECRET, algorithms=["HS256"])
     assert payload["invite"] == "abc"
     assert payload["redirect_to"] == "/calendar"
     assert payload["issuer"] == ISSUER
-    assert "verifier" in payload
-    assert "nonce" in payload
-    assert "state" in payload
+    assert params["state"] == [payload["state"]]
+    assert params["nonce"] == [payload["nonce"]]
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(payload["verifier"].encode()).digest()).decode().rstrip("=")
+    assert params["code_challenge"] == [challenge]
     client.cookies.clear()
 
 
@@ -370,6 +373,8 @@ def test_mobile_callback_exchanges_short_code_for_bearer_tokens(monkeypatch):
     assert data["expires_in_hours"] > 0
     assert data["refresh_expires_in_seconds"] > 0
     assert data["must_change_password"] is False
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {data['access_token']}"})
+    assert me.status_code == 200 and me.json()["email"] == "mobile-sso@example.com"
 
     db = TestSession()
     try:
@@ -613,18 +618,12 @@ def test_invite_bound_signup_creates_user_and_membership(monkeypatch):
     client.cookies.clear()
 
 
-def test_callback_race_guard_on_existing_email_link(monkeypatch):
-    """Two concurrent first-time callbacks for the same (iss, sub) converge.
+@pytest.mark.parametrize("same_user", [True, False], ids=["same-user", "other-user"])
+def test_identity_insert_race_preserves_winner(same_user):
+    from app.modules.oidc_auth_router import _link_identity_with_race_guard
 
-    We simulate the race by seeding the DB with the "winner" row
-    between the first lookup (which finds no identity) and the
-    insert — achieved by patching _link_identity_with_race_guard's
-    IntegrityError path via a pre-seeded row that fails the flush.
-    """
-    seed_oidc_config()
     winner_user_id = seed_user("anna@example.com", "Anna")
-    # Seed the winner row that would appear between our read and
-    # write. The handler should catch IntegrityError and reuse it.
+    contender_id = winner_user_id if same_user else seed_user("other@example.com", "Other")
     with TestSession() as db:
         db.add(OIDCIdentity(
             user_id=winner_user_id,
@@ -634,25 +633,16 @@ def test_callback_race_guard_on_existing_email_link(monkeypatch):
         ))
         db.commit()
 
-    state = _perform_login_and_extract_state(monkeypatch)
-    _mock_token_exchange(
-        monkeypatch,
-        subject="sub-race",
-        email="anna@example.com",
-        email_verified=True,
-    )
-    resp = client.get(f"/auth/oidc/callback?code=c&state={state}")
-    # Should redirect to "/" — handler recognised (iss, sub) pre-
-    # existing on the first lookup and used the existing row.
-    assert resp.status_code == 303
-    assert resp.headers["location"] == "/"
-
-    db = TestSession()
-    try:
-        assert db.query(OIDCIdentity).filter(OIDCIdentity.subject == "sub-race").count() == 1
-    finally:
-        db.close()
-    client.cookies.clear()
+        args = {"user_id": contender_id, "issuer": ISSUER, "subject": "sub-race", "email": "anna@example.com"}
+        if same_user:
+            winner = _link_identity_with_race_guard(db, **args)
+            assert winner.user_id == winner_user_id
+            assert winner.last_login_at is not None
+        else:
+            with pytest.raises(HTTPException) as exc_info:
+                _link_identity_with_race_guard(db, **args)
+            assert exc_info.value.status_code == 409
+        assert db.query(OIDCIdentity).filter(OIDCIdentity.subject == "sub-race").one().user_id == winner_user_id
 
 
 def test_token_endpoint_auth_falls_back_to_basic(monkeypatch):
@@ -689,7 +679,10 @@ def test_token_endpoint_auth_falls_back_to_basic(monkeypatch):
 def test_token_endpoint_auth_bubbles_non_401_failure(monkeypatch):
     from app.core import oidc as oidc_core_mod
 
+    calls = []
+
     def fake_post(*args, **kwargs):
+        calls.append(kwargs["basic_auth"])
         return 500, b'{"error":"server_error"}'
 
     monkeypatch.setattr(oidc_core_mod, "_post_token_request", fake_post)
@@ -699,6 +692,7 @@ def test_token_endpoint_auth_bubbles_non_401_failure(monkeypatch):
             code="c", redirect_uri="https://x/", client_id="a",
             client_secret="s", code_verifier="v",
         )
+    assert calls == [None]
 
 
 def test_flow_cookie_rejects_wrong_purpose():

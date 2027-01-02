@@ -192,7 +192,10 @@ test('week keeps future context onset once and prioritizes actual appointments w
   const { weekEventsForDay, zoneCards, normalizeStageConfig } = require('../../../components/display/stageModel');
   const now = new Date(2026, 11, 30, 7, 12);
   const day = new Date(2026, 11, 31);
-  const payload = buildStagePayload({ due_tasks: [{ due_state: 'today', priority: 'high' }] });
+  const payload = buildStagePayload({
+    due_tasks: [{ due_state: 'today', priority: 'high' }],
+    today_school_timetables: [{ name: 'Lena', children: [], lessons: [] }],
+  });
   const holiday = { title: 'Holiday', all_day: true, display_as_context: true, starts_at: '2026-12-22T00:00:00', ends_at: '2027-01-11T00:00:00' };
   const future = { title: 'Vacation', all_day: true, display_as_context: true, starts_at: '2026-12-31T00:00:00', ends_at: '2027-01-03T00:00:00' };
   const party = { title: 'Party', all_day: false, starts_at: '2026-12-31T18:00:00', ends_at: '2026-12-31T22:00:00' };
@@ -200,4 +203,5 @@ test('week keeps future context onset once and prioritizes actual appointments w
   expect(weekEventsForDay([holiday, future], new Date(2027, 0, 1), now)).toEqual([]);
   const config = normalizeStageConfig({ layout_config: { version: 2, zones: { b: { cards: ['reminders', 'school'] } } } });
   expect(zoneCards('b', config, payload, { ahead: false, now })).toEqual(['reminders']);
+  expect(zoneCards('b', config, { ...payload, due_tasks: [{ due_state: 'today', priority: 'normal' }] }, { ahead: false, now })).toEqual(['reminders', 'school']);
 });

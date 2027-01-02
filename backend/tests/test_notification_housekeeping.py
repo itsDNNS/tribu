@@ -572,7 +572,6 @@ def test_cached_unread_count_ends_when_the_next_reminder_expires(monkeypatch):
 
 
 def test_snoozed_reminder_of_a_recurring_event_expires_with_its_occurrence(monkeypatch):
-    from app.core import notification_actions
     from app.core import scheduler as scheduler_module
     from app.models import ReminderSnooze
 
@@ -618,12 +617,6 @@ def test_snoozed_reminder_of_a_recurring_event_expires_with_its_occurrence(monke
     assert run(occurrence_start - timedelta(minutes=5)) == [occurrence_start]
     # The usual hour later the occurrence has started: dropped.
     assert run(occurrence_start + timedelta(minutes=45)) == []
-
-    token = notification_actions.create_action_token(
-        user_id=anna_id, family_id=1, source_type="event", source_id=1, notification_type="event_reminder",
-        title="Swimming", body="x", link=None, expires_at=occurrence_start,
-    )
-    assert token
 
 
 def test_delete_all_for_another_account_deletes_nothing():

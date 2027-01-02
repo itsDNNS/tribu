@@ -1,6 +1,6 @@
 """Tests for calendar event recurrence expansion."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -87,7 +87,7 @@ class TestExpandNonRecurring:
         assert result[0]["title"] == "Test Event"
 
     def test_single_event_outside_range(self):
-        ev = make_event(starts_at=datetime(2026, 4, 1, 10, 0))
+        ev = make_event(starts_at=datetime(2026, 4, 1, 10, 0), ends_at=datetime(2026, 4, 1, 11, 0))
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 31))
         assert len(result) == 0
 
@@ -112,10 +112,7 @@ class TestExpandDaily:
             ends_at=datetime(2026, 3, 1, 10, 0),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 8))
-        assert len(result) == 7
-        dates = [o["occurrence_date"] for o in result]
-        assert dates[0] == "2026-03-01"
-        assert dates[-1] == "2026-03-07"
+        assert [o["occurrence_date"] for o in result] == [f"2026-03-{day:02d}" for day in range(1, 8)]
 
     def test_daily_preserves_duration(self):
         ev = make_event(
@@ -124,9 +121,9 @@ class TestExpandDaily:
             ends_at=datetime(2026, 3, 1, 10, 30),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 3))
-        for occ in result:
-            duration = occ["ends_at"] - occ["starts_at"]
-            assert duration == timedelta(hours=1, minutes=30)
+        assert [(occ["starts_at"], occ["ends_at"]) for occ in result] == [
+            (datetime(2026, 3, day, 9), datetime(2026, 3, day, 10, 30)) for day in (1, 2)
+        ]
 
 
 # --- expand_event: weekly ---
@@ -140,7 +137,7 @@ class TestExpandWeekly:
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 4, 1))
         # March 2026: Mondays are 2, 9, 16, 23, 30
-        assert len(result) == 5
+        assert _starts(result) == [datetime(2026, 3, day, 16) for day in (2, 9, 16, 23, 30)]
         assert all(o["is_recurring"] for o in result)
 
 
@@ -154,8 +151,10 @@ class TestExpandBiweekly:
             ends_at=datetime(2026, 3, 4, 7, 30),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 5, 1))
-        # Mar 4, 18, Apr 1, 15, 29 = 5 occurrences
-        assert len(result) == 5
+        assert _starts(result) == [
+            datetime(2026, 3, 4, 7), datetime(2026, 3, 18, 7),
+            datetime(2026, 4, 1, 7), datetime(2026, 4, 15, 7), datetime(2026, 4, 29, 7),
+        ]
 
 
 # --- expand_event: monthly ---
@@ -168,9 +167,7 @@ class TestExpandMonthly:
             ends_at=datetime(2026, 1, 15, 11, 0),
         )
         result = expand_event(ev, datetime(2026, 1, 1), datetime(2026, 7, 1))
-        assert len(result) == 6
-        months = [o["starts_at"].month for o in result]
-        assert months == [1, 2, 3, 4, 5, 6]
+        assert _starts(result) == [datetime(2026, month, 15, 10) for month in range(1, 7)]
 
     def test_monthly_end_of_month_edge_case(self):
         """Event on Jan 31 clamps in February, then returns to month-end dates."""
@@ -180,13 +177,10 @@ class TestExpandMonthly:
             ends_at=None,
         )
         result = expand_event(ev, datetime(2026, 1, 1), datetime(2026, 6, 1))
-        dates = [o["starts_at"] for o in result]
-        assert dates[0] == datetime(2026, 1, 31, 10, 0)
-        assert dates[1] == datetime(2026, 2, 28, 10, 0)
-        # The original 31st is the anchor day; short months clamp without drifting forever.
-        assert dates[2] == datetime(2026, 3, 31, 10, 0)
-        assert dates[3] == datetime(2026, 4, 30, 10, 0)
-        assert dates[4] == datetime(2026, 5, 31, 10, 0)
+        assert _starts(result) == [
+            datetime(2026, 1, 31, 10), datetime(2026, 2, 28, 10),
+            datetime(2026, 3, 31, 10), datetime(2026, 4, 30, 10), datetime(2026, 5, 31, 10),
+        ]
 
 
 # --- expand_event: yearly ---
@@ -199,9 +193,7 @@ class TestExpandYearly:
             ends_at=datetime(2026, 6, 15, 11, 0),
         )
         result = expand_event(ev, datetime(2026, 1, 1), datetime(2030, 1, 1))
-        assert len(result) == 4
-        years = [o["starts_at"].year for o in result]
-        assert years == [2026, 2027, 2028, 2029]
+        assert _starts(result) == [datetime(year, 6, 15, 10) for year in range(2026, 2030)]
 
 
 # --- excluded_dates ---
@@ -215,10 +207,7 @@ class TestExcludedDates:
             excluded_dates=["2026-03-03", "2026-03-05"],
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 8))
-        dates = [o["occurrence_date"] for o in result]
-        assert "2026-03-03" not in dates
-        assert "2026-03-05" not in dates
-        assert len(result) == 5  # 7 days minus 2 excluded
+        assert [o["occurrence_date"] for o in result] == ["2026-03-01", "2026-03-02", "2026-03-04", "2026-03-06", "2026-03-07"]
 
 
 # --- recurrence_end ---
@@ -232,7 +221,7 @@ class TestRecurrenceEnd:
             recurrence_end=datetime(2026, 3, 4, 23, 59),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 31))
-        assert len(result) == 4  # Mar 1, 2, 3, 4
+        assert _starts(result) == [datetime(2026, 3, day, 9) for day in range(1, 5)]
 
     def test_recurrence_end_before_range(self):
         ev = make_event(
@@ -256,8 +245,7 @@ class TestSmartStart:
             ends_at=datetime(2020, 1, 1, 10, 0),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 3, 4))
-        assert len(result) == 3
-        assert result[0]["occurrence_date"] == "2026-03-01"
+        assert [o["occurrence_date"] for o in result] == ["2026-03-01", "2026-03-02", "2026-03-03"]
 
     def test_smart_start_weekly(self):
         """Weekly event from years ago expands correctly in current range."""
@@ -267,10 +255,7 @@ class TestSmartStart:
             ends_at=datetime(2020, 1, 6, 17, 0),
         )
         result = expand_event(ev, datetime(2026, 3, 1), datetime(2026, 4, 1))
-        assert len(result) >= 4
-        # All should be Mondays
-        for occ in result:
-            assert occ["starts_at"].weekday() == 0
+        assert _starts(result) == [datetime(2026, 3, day, 16) for day in (2, 9, 16, 23, 30)]
 
 
 # --- Occurrence metadata ---

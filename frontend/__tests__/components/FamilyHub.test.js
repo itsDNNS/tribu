@@ -200,9 +200,10 @@ describe('FamilyHub', () => {
   });
 
   it('takes children to the gifts too, where they see wishes', async () => {
-    await renderHub({ isChild: true });
-    expect(birthdayList().getByText('Opa Karl')).toBeInTheDocument();
-    expect(birthdayList().getAllByRole('button').length).toBeGreaterThan(0);
+    const setActiveView = await renderHub({ isChild: true });
+    fireEvent.click(birthdayList().getByRole('button', { name: /^Opa Karl/ }));
+    expect(setActiveView).toHaveBeenCalledWith('gifts');
+    expect(takeHandOff('gifts_focus')).toMatchObject({ name: 'Opa Karl', add: false });
   });
 
   it('leaves the gifts out when the family hides them', async () => {

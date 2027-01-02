@@ -49,18 +49,17 @@ def test_overdue_task_reminders_offer_done_and_snooze_in_the_readers_language(mo
 
 def test_done_completes_the_task_from_the_lock_screen(monkeypatch):
     push, task_id = _overdue_task_push(monkeypatch)
-    response = client.post("/notifications/actions", json={"token": push["action_token"], "action": "done"})
-    assert response.status_code == 200, response.json()
-    with TestSession() as db:
-        assert db.get(Task, task_id).status == "done"
-        assert db.query(HouseholdActivity).filter(HouseholdActivity.action == "completed").count() == 1
-    # Pressing again changes nothing.
-    again = client.post("/notifications/actions", json={"token": push["action_token"], "action": "done"})
-    assert again.status_code == 200
+    for _ in range(2):
+        response = client.post("/notifications/actions", json={"token": push["action_token"], "action": "done"})
+        assert response.status_code == 200, response.json()
+        with TestSession() as db:
+            assert db.get(Task, task_id).status == "done"
+            assert db.query(HouseholdActivity).filter(HouseholdActivity.action == "completed").count() == 1
 
 
 def test_snooze_reminds_again_an_hour_later_once(monkeypatch):
     push, task_id = _overdue_task_push(monkeypatch)
+    monkeypatch.setattr(notification_actions, "utcnow", lambda: datetime(2026, 9, 17, 10, 0))
     response = client.post("/notifications/actions", json={"token": push["action_token"], "action": "snooze"})
     assert response.status_code == 200, response.json()
     with TestSession() as db:
@@ -68,6 +67,7 @@ def test_snooze_reminds_again_an_hour_later_once(monkeypatch):
         assert snooze.source_type == "task" and snooze.source_id == task_id
         assert snooze.title == "Take out the bins"
         remind_at = snooze.remind_at
+        assert remind_at == datetime(2026, 9, 17, 11, 0)
 
     from app.core import scheduler as scheduler_module
 
