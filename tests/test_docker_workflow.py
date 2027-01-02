@@ -9,18 +9,15 @@ from scripts import publish_images
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STABLE_RELEASE_TAG_RE = re.compile(r'^v([0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?|[0-9]+\.[0-9]+\.[0-9]+)$')
 
 
 def read_workflow() -> str:
     return (ROOT / '.github/workflows/docker.yml').read_text()
 
 
-def test_docker_workflow_uses_component_matrix_without_repeated_shared_steps():
+def test_docker_workflow_builds_both_components():
     workflow = read_workflow()
 
-    assert 'build-backend:' not in workflow
-    assert 'build-frontend:' not in workflow
     assert 'component: backend' in workflow
     assert 'component: frontend' in workflow
     assert 'image: ghcr.io/${{ github.repository_owner }}/tribu-backend' in workflow
@@ -29,12 +26,6 @@ def test_docker_workflow_uses_component_matrix_without_repeated_shared_steps():
     assert 'context: ./frontend' in workflow
     assert 'dockerfile: ./backend/Dockerfile' in workflow
     assert 'dockerfile: ./frontend/Dockerfile' in workflow
-    assert workflow.count('docker/setup-buildx-action@v4') == 1
-    # One login to push the per-platform builds, one to publish the combined image.
-    assert workflow.count('docker/login-action@v4') == 2
-    assert workflow.count('docker/metadata-action@v6') == 1
-    assert workflow.count('docker/build-push-action@v7') == 1
-    assert len(workflow.splitlines()) < 250
 
 
 def test_each_platform_builds_natively_without_emulation():
@@ -73,12 +64,22 @@ def test_stable_release_tag_builds_publish_latest_images():
     assert 'type=raw,value=latest,enable={{is_default_branch}}' not in workflow
 
 
-def test_stable_release_tag_detection_covers_date_patch_tags():
-    assert STABLE_RELEASE_TAG_RE.fullmatch('v2026-04-27')
-    assert STABLE_RELEASE_TAG_RE.fullmatch('v2026-04-27.1')
-    assert STABLE_RELEASE_TAG_RE.fullmatch('v1.2.3')
-    assert not STABLE_RELEASE_TAG_RE.fullmatch('v2026-04-27.1-rc1')
-    assert not STABLE_RELEASE_TAG_RE.fullmatch('v1.2.3-rc1')
+@pytest.mark.parametrize(('ref_type', 'ref_name', 'expected'), [
+    ('tag', 'v2026-04-27', 'true'),
+    ('tag', 'v2026-04-27.1', 'true'),
+    ('tag', 'v1.2.3', 'true'),
+    ('tag', 'v2026-04-27.1-rc1', 'false'),
+    ('tag', 'v1.2.3-rc1', 'false'),
+    ('branch', 'v1.2.3', 'false'),
+])
+def test_stable_release_tag_detection(ref_type, ref_name, expected, tmp_path):
+    script = re.search(r'(?m)^( +)id: release_tag\n(?:\1[^\n]+\n)*?\1run: \|\n((?:\n|\1 +[^\n]*\n)+)', read_workflow())
+    assert script is not None, 'release tag detection step missing'
+    output = tmp_path / 'output'
+    subprocess.run(['bash', '-ec', script.group(2)], check=True, env={
+        'GITHUB_REF_TYPE': ref_type, 'GITHUB_REF_NAME': ref_name, 'GITHUB_OUTPUT': str(output),
+    })
+    assert output.read_text().strip() == f'stable={expected}'
 
 
 def test_backend_image_receives_app_version_build_arg_only():

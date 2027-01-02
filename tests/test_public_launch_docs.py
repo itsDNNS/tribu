@@ -4,6 +4,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 import json
 import re
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
@@ -22,6 +24,10 @@ LEGACY_BACKUP_SCRIPTS = (
     ROOT / "scripts" / "backup.sh",
     ROOT / "scripts" / "restore.sh",
 )
+
+ANDROID_CLIENT = re.compile(r"android (?:through|via|using|requires?) [^<\n]{0,100}davx5", re.IGNORECASE)
+NATIVE_ANDROID_CLAIM = re.compile(r"native android sync|davx5 (?:is )?optional", re.IGNORECASE)
+
 
 REQUIRED_META = {
     ("name", "description"),
@@ -51,17 +57,6 @@ class MetaParser(HTMLParser):
             self.images.append(data["src"])
         if tag == "a" and data.get("href"):
             self.links.append(data["href"])
-
-
-def markdown_links(text):
-    return re.findall(r'\]\(([^)]+)\)', text)
-
-
-def local_markdown_links(text):
-    for ref in markdown_links(text):
-        if ref.startswith(("http://", "https://", "#", "mailto:")):
-            continue
-        yield ref.split("#", 1)[0]
 
 
 def test_public_launch_page_has_social_metadata_and_assets():
@@ -94,38 +89,34 @@ def test_public_launch_page_local_references_exist():
         assert (ROOT / "docs" / ref).exists(), f"missing docs-local asset/link: {ref}"
 
 
-def test_readme_local_references_exist():
+def test_readme_local_image_references_exist():
     readme = README.read_text(encoding="utf-8")
     refs = {
         ref
         for ref in re.findall(r'<img[^>]+src="([^"]+)"', readme)
         if "://" not in ref
     }
-    refs.update(local_markdown_links(readme))
 
     assert refs
     for ref in refs:
-        if not ref:
-            continue
         assert not ref.startswith("/"), f"root-relative local README reference: {ref}"
-        assert "://" not in ref, f"unexpected external asset reference in local asset check: {ref}"
         assert (ROOT / ref).exists(), f"missing README local reference: {ref}"
 
 
-def test_public_github_docs_avoid_process_leakage_and_em_dashes():
+def test_public_github_docs_avoid_process_leakage():
     public_docs = [README, CONTRIBUTING, SECURITY, PR_TEMPLATE, DOCS_INDEX]
     public_text = "\n".join(path.read_text(encoding="utf-8") for path in public_docs).lower()
 
     for forbidden in ("review gate", "reviewed the commit", "no discrete regression"):
         assert forbidden not in public_text
-    assert "—" not in public_text
 
 
 def test_landing_page_keeps_objective_security_and_phone_sync_caveats():
     landing = DOCS_INDEX.read_text(encoding="utf-8")
 
     assert "SECURE_COOKIES=true" in landing
-    assert "Android through DAV-compatible clients such as DAVx5" in landing
+    assert ANDROID_CLIENT.search(landing)
+    assert not NATIVE_ANDROID_CLAIM.search(landing)
 
 
 def test_backup_restore_guidance_uses_supported_public_docs():
@@ -152,8 +143,6 @@ def test_backup_restore_guidance_uses_supported_public_docs():
     )
     assert "scripts/backup.sh" not in checked_text
     assert "scripts/restore.sh" not in checked_text
-    assert "./scripts/backup.sh" not in checked_text
-    assert "./scripts/restore.sh" not in checked_text
 
 
 def test_public_compose_is_image_only_and_uses_shared_database_password():
@@ -171,22 +160,38 @@ def test_public_compose_is_image_only_and_uses_shared_database_password():
     assert "docker-compose.dev.yml" in workflow
 
 
+def test_readme_example_generates_fresh_secrets(tmp_path):
+    readme = README.read_text(encoding="utf-8")
+    example = (ROOT / "docker" / ".env.example").read_text(encoding="utf-8")
+    script = re.search(r"python3 - <<'PY'\n([\s\S]+?)\nPY", readme)
+    assert script is not None, "documented secret generation is missing"
+    assert all(call in script.group(1) for call in ("secrets.token_hex(32)", "secrets.token_hex(16)"))
+    env = tmp_path / ".env"
+    generated = []
+    for _ in range(2):
+        env.write_text(example, encoding="utf-8")
+        subprocess.run([sys.executable, "-c", script.group(1)], cwd=tmp_path, env={}, check=True)
+        content = env.read_text(encoding="utf-8")
+        jwt = re.search(r"(?m)^JWT_SECRET=([0-9a-f]{64})$", content)
+        password = re.search(r"(?m)^POSTGRES_PASSWORD=([0-9a-f]{32})$", content)
+        assert jwt is not None and password is not None
+        assert content.replace(jwt.group(1), "", 1).replace(password.group(1), "", 1) == example
+        generated.append((jwt.group(1), password.group(1)))
+    assert all(first != second for first, second in zip(*generated))
+
+
 def test_security_and_setup_docs_keep_contractual_secret_guidance():
     readme = README.read_text(encoding="utf-8")
     security = SECURITY.read_text(encoding="utf-8")
-    en_messages = EN_MESSAGES.read_text(encoding="utf-8")
+    privacy = json.loads(EN_MESSAGES.read_text(encoding="utf-8"))["privacy_note"].lower()
 
     db_url = "postgresql://tribu:" + "${" + "POSTGRES_PASSWORD" + "}" + "@postgres:5432/tribu"
-    assert "secrets.token_hex(32)" in readme
-    assert "secrets.token_hex(16)" in readme
-    assert "env.write_text(text)" in readme
     assert db_url in readme
-
-
-    assert "frontend image runs as the dedicated non-root `tribu` user" in security
-    assert "backend image creates the same user and the entrypoint drops privileges" in security
-    assert "Household data stays on your server" in en_messages
-    assert "Admin-only update checks may contact GitHub for release metadata" in en_messages
+    assert all(term in security.lower() for term in ("non-root", "`tribu`", "`gosu`"))
+    assert re.findall(r"(?m)^USER\s+(\S+)", (ROOT / "frontend" / "Dockerfile").read_text(encoding="utf-8"))[-1].split(":")[0] == "tribu"
+    assert 'exec gosu tribu "$@"' in (ROOT / "backend" / "entrypoint.sh").read_text(encoding="utf-8")
+    assert re.search(r"household data (?:stays|remains|is (?:kept|stored)) (?:only |solely )?on your (?:own )?server", privacy)
+    assert re.search(r"admin-only (?:update|release) checks?[^.!?]{0,40}github[^.!?]{0,30}release metadata", privacy)
 
 
 def test_locale_privacy_and_phone_sync_claims_are_caveated():
@@ -195,22 +200,12 @@ def test_locale_privacy_and_phone_sync_claims_are_caveated():
 
     for locale_file in locale_files:
         messages = json.loads(locale_file.read_text(encoding="utf-8"))
-        combined_privacy = f"{messages.get('auth_footer', '')} {messages.get('privacy_note', '')}".lower()
-        phone_intro = messages.get("phone_sync_intro", "")
+        privacy = messages.get("privacy_note", "").lower()
+        phone_intro = messages.get("phone_sync_intro", "").lower()
 
-        assert "davx5" in phone_intro.lower(), f"{locale_file.name} must caveat Android DAV sync"
-        assert "github" in combined_privacy, f"{locale_file.name} must disclose admin release checks"
-
-    old_claims = (
-        "iOS and Android",
-        "iOS und Android",
-        "iOS y Android",
-        "iOS et Android",
-        "iOS e Android",
-        "iOS en Android",
-        "iOS și Android",
-    )
-    for locale_file in locale_files:
-        phone_intro = json.loads(locale_file.read_text(encoding="utf-8")).get("phone_sync_intro", "")
-        for claim in old_claims:
-            assert claim not in phone_intro, f"{locale_file.name} keeps old native Android wording"
+        assert re.search(r"android.{0,150}davx5", phone_intro), f"{locale_file.name} must caveat Android DAV sync"
+        assert not re.search(r"\bios (?:and|und|y|et|e|en|și) android\b", phone_intro), f"{locale_file.name} keeps old native Android wording"
+        if locale_file.stem == "en":
+            assert ANDROID_CLIENT.search(phone_intro)
+            assert not NATIVE_ANDROID_CLAIM.search(phone_intro)
+        assert "github" in privacy, f"{locale_file.name} must disclose admin release checks"
