@@ -16,7 +16,6 @@ import html
 import http.client
 import json
 import re
-import socket
 import ssl
 import urllib.parse
 from dataclasses import dataclass, field
@@ -24,6 +23,8 @@ from html.parser import HTMLParser
 
 from app.core.calendar_subscriptions import (
     IcsSubscriptionError,
+    _open_pinned_connection,
+    _origin_form_path,
     _parse_subscription_url,
     _route_addrinfo,
     subscriptions_allow_private_networks,
@@ -87,35 +88,23 @@ def _get(
 ) -> tuple[int, dict[str, str], bytes]:
     try:
         parsed = _parse_subscription_url(url)
-        family, socktype, proto, sockaddr = _route_addrinfo(parsed, allow_private_networks=allow_private_networks)
+        addrinfo = _route_addrinfo(parsed, allow_private_networks=allow_private_networks)
     except IcsSubscriptionError as error:
         text = str(error)
         code = "not_allowed" if "not allowed" in text else "unreachable" if "resolved" in text else "invalid_url"
         raise RecipeImportError(code, "This address cannot be imported") from None
     host = parsed.hostname or ""
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    path = urllib.parse.urlunparse(("", "", parsed.path or "/", parsed.params, parsed.query, ""))
+    path = _origin_form_path(parsed)
     headers = {
         "Accept": accept,
         "Accept-Language": "de,en;q=0.8",
         "User-Agent": USER_AGENT,
         "Host": f"{host}:{port}" if parsed.port else host,
     }
-    sock = None
     conn = None
     try:
-        sock = socket.socket(family, socktype, proto)
-        sock.settimeout(FETCH_TIMEOUT)
-        sock.connect(sockaddr)
-        if parsed.scheme == "https":
-            context = ssl.create_default_context()
-            context.minimum_version = ssl.TLSVersion.TLSv1_2
-            sock = context.wrap_socket(sock, server_hostname=host)
-            conn = http.client.HTTPSConnection(host, port=port, timeout=FETCH_TIMEOUT)
-        else:
-            conn = http.client.HTTPConnection(host, port=port, timeout=FETCH_TIMEOUT)
-        conn.sock = sock
-        sock = None
+        conn = _open_pinned_connection(parsed, addrinfo, FETCH_TIMEOUT)
         conn.request("GET", path, headers=headers)
         resp = conn.getresponse()
         response_headers = {key.lower(): value for key, value in resp.getheaders()}
@@ -130,8 +119,6 @@ def _get(
     finally:
         if conn is not None:
             conn.close()
-        if sock is not None:
-            sock.close()
 
 
 def fetch_page(url: str, *, allow_private_networks: bool | None = None) -> str:

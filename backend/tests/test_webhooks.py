@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
-import urllib.error
+import socket
+import ssl
 
 import pytest
 from fastapi.testclient import TestClient
@@ -114,42 +116,75 @@ def test_rejects_reserved_secret_header_name():
     assert "secret-value" not in str(resp.json())
 
 
-def test_webhook_stdlib_post_sets_method_headers_payload_and_timeout(monkeypatch):
+@pytest.fixture
+def webhook_transport(monkeypatch, request):
+    peers, requests, timeouts, tls_hosts = [], [], [], []
+    status_code = getattr(request, "param", 201)
+
+    class FakeSocket:
+        def __init__(self, *args):
+            pass
+
+        def settimeout(self, timeout):
+            timeouts.append(timeout)
+
+        def setsockopt(self, *args):
+            pass
+
+        def connect(self, peer):
+            peers.append(peer)
+
+        def sendall(self, data):
+            requests.append(data)
+
+        def makefile(self, *args, **kwargs):
+            return io.BytesIO(f"HTTP/1.1 {status_code} Response\r\nContent-Length: 0\r\nConnection: close\r\nLocation: https://redirect.example/\r\n\r\n".encode())
+
+        def close(self):
+            pass
+
+    def wrap_socket(context, sock, *, server_hostname, **kwargs):
+        assert context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+        assert context.minimum_version == ssl.TLSVersion.TLSv1_2
+        tls_hosts.append(server_hostname)
+        return sock
+
+    monkeypatch.setattr(socket, "socket", FakeSocket)
+    monkeypatch.setattr(ssl.SSLContext, "wrap_socket", wrap_socket)
+    return peers, requests, timeouts, tls_hosts, status_code
+
+
+@pytest.mark.parametrize("webhook_transport", [201, 302], indirect=True)
+def test_webhook_post_uses_validated_address_and_preserves_https_request(monkeypatch, webhook_transport):
     from app.core import webhooks as webhooks_core
 
-    calls = []
+    peers, requests, timeouts, tls_hosts, expected_status = webhook_transport
+    resolutions = []
 
-    class FakeResponse:
-        status = 201
+    def dns(host, port, *args, **kwargs):
+        resolutions.append((host, port))
+        ip = "93.184.216.34" if len(resolutions) == 1 else "127.0.0.1"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeOpener:
-        def open(self, request, *, timeout):
-            calls.append({"request": request, "timeout": timeout})
-            return FakeResponse()
-
-    monkeypatch.setattr(webhooks_core, "_WEBHOOK_OPENER", FakeOpener())
-    monkeypatch.setattr(webhooks_core, "validate_http_url_route", lambda url, allow_private_networks=False: url)
-
+    monkeypatch.setattr(socket, "getaddrinfo", dns)
     status = webhooks_core._post_webhook_json(
-        "https://receiver.example/hook",
+        "https://receiver.example:8443//hook;params?key=value",
         payload={"event_type": "webhook.test", "data": {"message": "hello"}},
         headers={"Content-Type": "application/json", "User-Agent": "Tribu-Webhooks/1.0", "X-Tribu-Secret": "secret"},
     )
 
-    assert status == 201
-    request = calls[0]["request"]
-    assert request.get_method() == "POST"
-    assert calls[0]["timeout"] == webhooks_core.WEBHOOK_TIMEOUT_SECONDS
-    assert dict(request.header_items())["Content-type"] == "application/json"
-    assert dict(request.header_items())["User-agent"] == "Tribu-Webhooks/1.0"
-    assert dict(request.header_items())["X-tribu-secret"] == "secret"
-    assert json.loads(request.data.decode("utf-8"))["event_type"] == "webhook.test"
+    assert status == expected_status
+    assert resolutions == [("receiver.example", 8443)]
+    assert peers == [("93.184.216.34", 8443)]
+    assert timeouts == [webhooks_core.WEBHOOK_TIMEOUT_SECONDS]
+    assert tls_hosts == ["receiver.example"]
+    headers, body = b"".join(requests).split(b"\r\n\r\n", 1)
+    assert headers.startswith(b"POST //hook;params?key=value HTTP/1.1")
+    assert b"host: receiver.example:8443" in headers.lower()
+    assert b"content-type: application/json" in headers.lower()
+    assert b"user-agent: tribu-webhooks/1.0" in headers.lower()
+    assert b"x-tribu-secret: secret" in headers.lower()
+    assert json.loads(body)["event_type"] == "webhook.test"
 
 
 def test_test_webhook_sends_redacted_delivery(monkeypatch):
@@ -206,7 +241,7 @@ def test_webhook_connection_error_records_safe_operator_error(monkeypatch):
     endpoint_id = _seed_webhook_endpoint(family_id)
 
     def raise_connection_error(*_args, **_kwargs):
-        raise urllib.error.URLError(ConnectionRefusedError("connection refused for token=private"))
+        raise ConnectionRefusedError("connection refused for token=private")
 
     from app.core import webhooks as webhooks_core
 
@@ -390,20 +425,15 @@ def test_webhook_delivery_blocks_private_network_targets(monkeypatch):
     endpoint_id = _seed_webhook_endpoint(family_id, url="https://receiver.example/hook")
 
     from app.core import webhooks as webhooks_core
-    from app.core.calendar_subscriptions import IcsSubscriptionError
 
-    def reject_private(url, *, allow_private_networks=False):
-        raise IcsSubscriptionError("Subscription URL host is not allowed")
+    def private_dns(host, port, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
 
-    called = {"opened": False}
+    def unexpected_connection(*args):
+        pytest.fail("connection should not be opened")
 
-    class FakeOpener:
-        def open(self, request, *, timeout):
-            called["opened"] = True
-            raise AssertionError("network opener should not be called")
-
-    monkeypatch.setattr(webhooks_core, "validate_http_url_route", reject_private)
-    monkeypatch.setattr(webhooks_core, "_WEBHOOK_OPENER", FakeOpener())
+    monkeypatch.setattr(socket, "getaddrinfo", private_dns)
+    monkeypatch.setattr(webhooks_core, "_open_pinned_connection", unexpected_connection)
 
     resp = client.post(f"/webhooks/{endpoint_id}/test", headers=auth(token))
 
@@ -411,43 +441,25 @@ def test_webhook_delivery_blocks_private_network_targets(monkeypatch):
     body = resp.json()
     assert body["status"] == "failed"
     assert body["delivery"]["error"] == "NetworkTargetNotAllowed"
-    assert called["opened"] is False
 
 
-def test_webhook_delivery_reaches_private_hosts_only_when_listed(monkeypatch):
-    import socket
-
-    from app.core import calendar_subscriptions
+def test_webhook_delivery_reaches_private_hosts_only_when_listed(monkeypatch, webhook_transport):
     from app.core import webhooks as webhooks_core
     from app.core.calendar_subscriptions import IcsSubscriptionError
 
-    opened = []
-
-    class FakeResponse:
-        status = 200
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeOpener:
-        def open(self, request, *, timeout):
-            opened.append(request.full_url)
-            return FakeResponse()
+    peers, _, _, tls_hosts, expected_status = webhook_transport
 
     def lan_dns(host, port, *args, **kwargs):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.50", port))]
 
-    monkeypatch.setattr(calendar_subscriptions.socket, "getaddrinfo", lan_dns)
-    monkeypatch.setattr(webhooks_core, "_WEBHOOK_OPENER", FakeOpener())
+    monkeypatch.setattr(socket, "getaddrinfo", lan_dns)
     monkeypatch.setenv("WEBHOOK_ALLOWED_HOSTS", " HomeAssistant.lan , 10.0.0.9")
 
     status = webhooks_core._post_webhook_json("https://homeassistant.lan/api/webhook/abc", payload={}, headers={})
-    assert status == 200
-    assert opened == ["https://homeassistant.lan/api/webhook/abc"]
+    assert status == expected_status
+    assert peers == [("192.168.1.50", 443)]
+    assert tls_hosts == ["homeassistant.lan"]
 
     with pytest.raises(IcsSubscriptionError):
         webhooks_core._post_webhook_json("https://router.lan/admin", payload={}, headers={})
-    assert len(opened) == 1
+    assert len(peers) == 1
