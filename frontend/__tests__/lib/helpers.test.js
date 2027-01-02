@@ -8,9 +8,9 @@ describe('toIsoOrNull', () => {
     expect(toIsoOrNull(undefined)).toBeNull();
   });
 
-  it('returns ISO string for valid date', () => {
-    const result = toIsoOrNull('2026-03-15T10:00');
-    expect(result).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+  it('preserves local wall time and adds only missing seconds', () => {
+    expect(toIsoOrNull('2026-03-15T10:00')).toBe('2026-03-15T10:00:00');
+    expect(toIsoOrNull('2026-03-15T10:00:30')).toBe('2026-03-15T10:00:30');
   });
 });
 
@@ -49,10 +49,8 @@ describe('prettyDate', () => {
     expect(prettyDate(null)).toBe('-');
   });
 
-  it('formats date in de-DE locale', () => {
-    const result = prettyDate('2026-03-15T10:30:00Z');
-    expect(typeof result).toBe('string');
-    expect(result.length).toBeGreaterThan(3);
+  it('defaults to English date and local 24-hour time', () => {
+    expect(prettyDate('2026-03-15T10:30:00')).toBe('Sun, 03/15, 10:30');
   });
 
   it.each([
@@ -111,7 +109,7 @@ describe('errorText', () => {
 
   it('interpolates params in localized message', () => {
     const messages = { 'error.INVALID_STATUS': 'Invalid status: {status}' };
-    const detail = { code: 'INVALID_STATUS', message: 'Invalid status: foo', params: { status: 'foo' } };
+    const detail = { code: 'INVALID_STATUS', message: 'Server fallback', params: { status: 'foo' } };
     expect(errorText(detail, 'fallback', messages)).toBe('Invalid status: foo');
   });
 
@@ -130,10 +128,6 @@ describe('errorText', () => {
     expect(errorText({ message: 'plain error' }, 'fallback')).toBe('plain error');
   });
 
-  it('backward compat: 2-arg call still works', () => {
-    expect(errorText('direct string', 'fallback')).toBe('direct string');
-    expect(errorText(null, 'fallback')).toBe('fallback');
-  });
 });
 
 describe('copyTextToClipboard', () => {

@@ -272,7 +272,10 @@ describe('AppShell mobile bottom navigation', () => {
     expect(setTheme).toHaveBeenCalledWith('dark', { family: false });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Logout' }));
     expect(logout).toHaveBeenCalled();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Manage your family', exact: true }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Settings' }));
+    expect(setActiveView).toHaveBeenLastCalledWith('settings');
+    fireEvent.click(avatar);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Account and settings' })).getByRole('button', { name: 'Manage your family', exact: true }));
     expect(setActiveView).toHaveBeenCalledWith('admin');
     expect(screen.queryByRole('dialog', { name: 'Account and settings' })).not.toBeInTheDocument();
   });
@@ -336,16 +339,20 @@ describe('AppShell mobile bottom navigation', () => {
     expect(screen.getAllByRole('dialog')).toEqual([sheet]);
   });
 
-  it('opens create forms from the New sheet tiles', () => {
+  it.each([
+    ['Event', 'calendar'],
+    ['Task', 'tasks'],
+    ['Shopping', 'shopping'],
+    ['Meal', 'meal_plans'],
+  ])('opens %s from the New sheet', (name, route) => {
     const setActiveView = jest.fn();
     mockAppState = baseState({ setActiveView });
     render(<AppShell />, { wrapper: UndoProvider });
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Bottom navigation' })).getByRole('button', { name: 'New', exact: true }));
     const sheet = screen.getByRole('dialog', { name: 'What would you like to add?' });
     expect(within(sheet).getByRole('button', { name: 'Close' })).toHaveFocus();
-    ['Event', 'Task', 'Shopping', 'Meal'].forEach((name) => expect(within(sheet).getAllByRole('button', { name, exact: true })[0]).toBeInTheDocument());
-    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Event', exact: true })[0]);
-    expect(setActiveView).toHaveBeenCalledWith('calendar');
+    fireEvent.click(within(sheet).getByRole('button', { name, exact: true }));
+    expect(setActiveView).toHaveBeenCalledWith(route);
     expect(screen.queryByRole('dialog', { name: 'What would you like to add?' })).not.toBeInTheDocument();
   });
 

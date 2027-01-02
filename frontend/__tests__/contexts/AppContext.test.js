@@ -498,7 +498,7 @@ describe('AppProvider bootstrap', () => {
     }
     render(<AppProvider><SwitchProbe /></AppProvider>);
     await waitFor(() => expect(screen.getByTestId('family-id')).toHaveTextContent('7'));
-    api.apiGetMembers.mockRejectedValueOnce(new Error('offline'));
+    api.apiGetDashboard.mockRejectedValueOnce(new Error('offline'));
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Switch family' })); });
 

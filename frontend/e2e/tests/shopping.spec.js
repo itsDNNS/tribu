@@ -349,13 +349,16 @@ test.describe('Shopping with the backend', () => {
     apiCtx
   }) => {
     const family = await getFamilyId(apiCtx);
-    await seedShoppingList(apiCtx, family, 'Delete This List');
+    const list = await seedShoppingList(apiCtx, family, 'Delete This List');
     await openList(page, 'Delete This List');
     await menu(page);
     await page.getByRole('button', {
       name: 'Delete list',
       exact: true
     }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+    const lists = await (await apiCtx.get(`/api/shopping/lists?family_id=${family}`)).json();
+    expect(lists.map(row => row.id)).toContain(list.id);
     await page.getByRole('dialog').getByRole('button', {
       name: 'Delete list',
       exact: true

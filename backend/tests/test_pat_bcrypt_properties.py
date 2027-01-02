@@ -16,7 +16,6 @@ Two properties this suite pins down:
 from __future__ import annotations
 
 import hashlib
-import importlib
 
 from fastapi.testclient import TestClient
 
@@ -41,25 +40,13 @@ def test_pat_lookup_key_is_plain_sha256():
 
 
 def test_pat_lookup_key_unaffected_by_jwt_secret_rotation(monkeypatch):
-    """Rewriting JWT_SECRET must not change the lookup fingerprint.
+    """Changing the signing key must not change the stored PAT fingerprint."""
+    import app.security as sec
 
-    The rotation is simulated the way it actually happens in prod:
-    the environment variable flips, the process re-imports the
-    security module, and the new module-level ``JWT_SECRET`` value
-    is read from the environment. ``monkeypatch.setenv`` is what
-    propagates through the reload; patching the module attribute
-    directly would be overwritten by the reload.
-    """
     plain = f"{PAT_PREFIX}rotation-probe"
     before = pat_lookup_key(plain)
-
-    monkeypatch.setenv("JWT_SECRET", "totally-different-secret-after-rotation")
-    import app.security as sec
-    importlib.reload(sec)
-    assert sec.JWT_SECRET == "totally-different-secret-after-rotation"
-
-    after = sec.pat_lookup_key(plain)
-    assert before == after
+    monkeypatch.setattr(sec, "JWT_SECRET", "totally-different-secret-after-rotation")
+    assert pat_lookup_key(plain) == before
 
 
 # ---------------------------------------------------------------------------

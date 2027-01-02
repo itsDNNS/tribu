@@ -1,146 +1,54 @@
-"""Tests for PAT scope enforcement on all authenticated endpoints.
-
-Verifies that every endpoint that was previously missing require_scope()
-now has the correct scope parameter in its function signature.
-"""
+"""Each endpoint must enforce its own PAT scope."""
 
 import inspect
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
+
+from app import main
+from app.modules import backup_router, invitations_router, nav_router, notifications_router
 
 
-def _get_scope_string(func):
-    """Extract the scope string from a require_scope() default parameter."""
-    params = inspect.signature(func).parameters
-    assert "_scope" in params, f"{func.__name__} is missing _scope parameter"
-    default = params["_scope"].default
-    # require_scope() returns Depends(_check), _check has scope in closure
-    closure = default.dependency.__closure__
-    return closure[0].cell_contents if closure else None
+@pytest.mark.parametrize(("endpoint", "scope"), [
+    (backup_router.get_status, "admin:read"),
+    (backup_router.get_config, "admin:read"),
+    (backup_router.update_config, "admin:write"),
+    (backup_router.trigger_backup, "admin:write"),
+    (backup_router.list_all_backups, "admin:read"),
+    (backup_router.download_backup, "admin:read"),
+    (backup_router.delete_single_backup, "admin:write"),
+    (nav_router.get_nav_order, "profile:read"),
+    (nav_router.update_nav_order, "profile:write"),
+    (nav_router.get_ui_preferences, "profile:read"),
+    (nav_router.update_ui_preferences, "profile:write"),
+    (notifications_router.list_notifications, "profile:read"),
+    (notifications_router.unread_count, "profile:read"),
+    (notifications_router.mark_read, "profile:write"),
+    (notifications_router.mark_all_read, "profile:write"),
+    (notifications_router.delete_notification, "profile:write"),
+    (notifications_router.notification_stream, "profile:read"),
+    (notifications_router.push_subscribe, "profile:write"),
+    (notifications_router.push_unsubscribe, "profile:write"),
+    (notifications_router.get_preferences, "profile:read"),
+    (notifications_router.update_preferences, "profile:write"),
+    (invitations_router.get_base_url, "admin:read"),
+    (invitations_router.set_base_url, "admin:write"),
+    (invitations_router.get_time_format, "admin:read"),
+    (invitations_router.set_time_format, "admin:write"),
+    (main.change_password, "profile:write"),
+])
+def test_endpoint_scope(endpoint, scope):
+    dependency = inspect.signature(endpoint).parameters["_scope"].default.dependency
+    request = SimpleNamespace(state=SimpleNamespace(pat_scopes={scope}))
+    dependency(request)
 
-
-class TestBackupRouterScopes:
-    def test_get_status_scope(self):
-        from app.modules.backup_router import get_status
-        assert _get_scope_string(get_status) == "admin:read"
-
-    def test_get_config_scope(self):
-        from app.modules.backup_router import get_config
-        assert _get_scope_string(get_config) == "admin:read"
-
-    def test_update_config_scope(self):
-        from app.modules.backup_router import update_config
-        assert _get_scope_string(update_config) == "admin:write"
-
-    def test_trigger_backup_scope(self):
-        from app.modules.backup_router import trigger_backup
-        assert _get_scope_string(trigger_backup) == "admin:write"
-
-    def test_list_all_backups_scope(self):
-        from app.modules.backup_router import list_all_backups
-        assert _get_scope_string(list_all_backups) == "admin:read"
-
-    def test_download_backup_scope(self):
-        from app.modules.backup_router import download_backup
-        assert _get_scope_string(download_backup) == "admin:read"
-
-    def test_delete_single_backup_scope(self):
-        from app.modules.backup_router import delete_single_backup
-        assert _get_scope_string(delete_single_backup) == "admin:write"
-
-
-class TestNavRouterScopes:
-    def test_get_nav_order_scope(self):
-        from app.modules.nav_router import get_nav_order
-        assert _get_scope_string(get_nav_order) == "profile:read"
-
-    def test_update_nav_order_scope(self):
-        from app.modules.nav_router import update_nav_order
-        assert _get_scope_string(update_nav_order) == "profile:write"
-
-    def test_get_ui_preferences_scope(self):
-        from app.modules.nav_router import get_ui_preferences
-        assert _get_scope_string(get_ui_preferences) == "profile:read"
-
-    def test_update_ui_preferences_scope(self):
-        from app.modules.nav_router import update_ui_preferences
-        assert _get_scope_string(update_ui_preferences) == "profile:write"
-
-
-class TestNotificationsRouterScopes:
-    def test_list_notifications_has_scope(self):
-        from app.modules.notifications_router import list_notifications
-        params = inspect.signature(list_notifications).parameters
-        assert "_scope" in params
-
-    def test_unread_count_has_scope(self):
-        from app.modules.notifications_router import unread_count
-        params = inspect.signature(unread_count).parameters
-        assert "_scope" in params
-
-    def test_mark_read_has_scope(self):
-        from app.modules.notifications_router import mark_read
-        params = inspect.signature(mark_read).parameters
-        assert "_scope" in params
-
-    def test_mark_all_read_has_scope(self):
-        from app.modules.notifications_router import mark_all_read
-        params = inspect.signature(mark_all_read).parameters
-        assert "_scope" in params
-
-    def test_delete_notification_has_scope(self):
-        from app.modules.notifications_router import delete_notification
-        params = inspect.signature(delete_notification).parameters
-        assert "_scope" in params
-
-    def test_notification_stream_has_scope(self):
-        from app.modules.notifications_router import notification_stream
-        params = inspect.signature(notification_stream).parameters
-        assert "_scope" in params
-
-    def test_push_subscribe_has_scope(self):
-        from app.modules.notifications_router import push_subscribe
-        params = inspect.signature(push_subscribe).parameters
-        assert "_scope" in params
-
-    def test_push_unsubscribe_has_scope(self):
-        from app.modules.notifications_router import push_unsubscribe
-        params = inspect.signature(push_unsubscribe).parameters
-        assert "_scope" in params
-
-    def test_get_preferences_has_scope(self):
-        from app.modules.notifications_router import get_preferences
-        params = inspect.signature(get_preferences).parameters
-        assert "_scope" in params
-
-    def test_update_preferences_has_scope(self):
-        from app.modules.notifications_router import update_preferences
-        params = inspect.signature(update_preferences).parameters
-        assert "_scope" in params
-
-
-class TestAdminSettingsScopes:
-    def test_get_base_url_scope(self):
-        from app.modules.invitations_router import get_base_url
-        assert _get_scope_string(get_base_url) == "admin:read"
-
-    def test_set_base_url_scope(self):
-        from app.modules.invitations_router import set_base_url
-        assert _get_scope_string(set_base_url) == "admin:write"
-
-    def test_get_time_format_scope(self):
-        from app.modules.invitations_router import get_time_format
-        assert _get_scope_string(get_time_format) == "admin:read"
-
-    def test_set_time_format_scope(self):
-        from app.modules.invitations_router import set_time_format
-        assert _get_scope_string(set_time_format) == "admin:write"
-
-
-class TestAuthEndpointScopes:
-    def test_change_password_scope(self):
-        from app.main import change_password
-        assert _get_scope_string(change_password) == "profile:write"
+    category, access = scope.split(":")
+    request.state.pat_scopes = {f"{category}:{'read' if access == 'write' else 'write'}"}
+    with pytest.raises(HTTPException) as exc_info:
+        dependency(request)
+    assert exc_info.value.status_code == 403
+    assert exc_info.value.detail["params"]["scope"] == scope
 
 
 class TestScopeLogicUnit:

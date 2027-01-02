@@ -181,6 +181,7 @@ def test_password_change_revokes_refresh_sessions():
         json={"email": "session@example.com", "password": "Secure1Pass"},
     )
     assert login.status_code == 200
+    previous_refresh = client.cookies["tribu_refresh"]
 
     changed = client.patch(
         "/auth/me/password",
@@ -190,6 +191,7 @@ def test_password_change_revokes_refresh_sessions():
     assert "tribu_token" not in client.cookies
     assert "tribu_refresh" not in client.cookies
 
+    client.cookies.set("tribu_refresh", previous_refresh, domain="testserver.local", path="/")
     refresh = client.post("/auth/refresh")
     assert refresh.status_code == 401
 
