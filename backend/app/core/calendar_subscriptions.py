@@ -115,11 +115,37 @@ def _route_addrinfo(
     return allowed_addresses[0]
 
 
-def validate_http_url_route(url: str, *, allow_private_networks: bool = False) -> str:
-    """Validate scheme, host, resolution, and private-network policy for egress."""
-    target = validate_subscription_url(url)
-    _route_addrinfo(_parse_subscription_url(target), allow_private_networks=allow_private_networks)
-    return target
+def _origin_form_path(parsed: urllib.parse.ParseResult) -> str:
+    """Keep leading slashes literal instead of reinterpreting them as a URL authority."""
+    path = "/" + parsed.path.removeprefix("/")
+    if parsed.params:
+        path += f";{parsed.params}"
+    return path + (f"?{parsed.query}" if parsed.query else "")
+
+
+def _open_pinned_connection(parsed: urllib.parse.ParseResult, addrinfo: tuple[int, int, int, tuple], timeout: float) -> http.client.HTTPConnection:
+    """Connect to the validated address, keeping the original HTTPS hostname."""
+    family, socktype, proto, sockaddr = addrinfo
+    host = parsed.hostname or ""
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    sock = socket.socket(family, socktype, proto)
+    try:
+        sock.settimeout(timeout)
+        sock.connect(sockaddr)
+        if parsed.scheme == "https":
+            context = ssl.create_default_context()
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            sock = context.wrap_socket(sock, server_hostname=host)
+            conn = http.client.HTTPSConnection(host, port=port, timeout=timeout, context=context)
+        else:
+            conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
+        conn.sock = sock
+        conn.auto_open = 0  # Never replace the validated socket with a new connection.
+        sock = None
+        return conn
+    finally:
+        if sock is not None:
+            sock.close()
 
 
 def hostname_from_url(url: str) -> str:
@@ -158,34 +184,19 @@ def fetch_ics_text(
     parsed = _parse_subscription_url(target)
     if allow_private_networks is None:
         allow_private_networks = subscriptions_allow_private_networks()
-    family, socktype, proto, sockaddr = _route_addrinfo(
-        parsed,
-        allow_private_networks=allow_private_networks,
-    )
+    addrinfo = _route_addrinfo(parsed, allow_private_networks=allow_private_networks)
     host = parsed.hostname or ""
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    path = urllib.parse.urlunparse(("", "", parsed.path or "/", parsed.params, parsed.query, ""))
+    path = _origin_form_path(parsed)
     headers = {"Accept": "text/calendar, text/plain", "User-Agent": _USER_AGENT}
     if parsed.port:
         headers["Host"] = f"{host}:{port}"
     else:
         headers["Host"] = host
 
-    sock = None
     conn = None
     try:
-        sock = socket.socket(family, socktype, proto)
-        sock.settimeout(timeout)
-        sock.connect(sockaddr)
-        if parsed.scheme == "https":
-            context = ssl.create_default_context()
-            context.minimum_version = ssl.TLSVersion.TLSv1_2
-            sock = context.wrap_socket(sock, server_hostname=host)
-            conn = http.client.HTTPSConnection(host, port=port, timeout=timeout)
-        else:
-            conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
-        conn.sock = sock
-        sock = None
+        conn = _open_pinned_connection(parsed, addrinfo, timeout)
         conn.request("GET", path, headers=headers)
         resp = conn.getresponse()
         if 300 <= resp.status < 400:
@@ -202,8 +213,6 @@ def fetch_ics_text(
     finally:
         if conn is not None:
             conn.close()
-        if sock is not None:
-            sock.close()
 
     try:
         return body.decode("utf-8")

@@ -3,40 +3,18 @@
 from __future__ import annotations
 
 import json
-import socket
-import urllib.error
-import urllib.request
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from sqlalchemy.orm import Session
 
-from app.core.calendar_subscriptions import IcsSubscriptionError, hostname_from_url, validate_http_url_route
+from app.core.calendar_subscriptions import IcsSubscriptionError, _open_pinned_connection, _origin_form_path, _parse_subscription_url, _route_addrinfo
 from app.core.config import env_list
 from app.core.utils import utcnow
 from app.models import WebhookDelivery, WebhookEndpoint
 
 WEBHOOK_TIMEOUT_SECONDS = 3.0
 REDACTED_URL = "[redacted]"
-
-
-class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Keep webhook delivery status codes visible instead of following redirects."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - stdlib override signature
-        return None
-
-
-class _WebhookHTTPErrorProcessor(urllib.request.HTTPErrorProcessor):
-    """Return non-2xx responses so delivery status can be persisted consistently."""
-
-    def http_response(self, request, response):
-        return response
-
-    https_response = http_response
-
-
-_WEBHOOK_OPENER = urllib.request.build_opener(_NoRedirectHandler, _WebhookHTTPErrorProcessor)
 
 
 def redact_webhook_url(url: str) -> str:
@@ -75,28 +53,23 @@ def _delivery_payload(*, family_id: int, event_type: str, data: dict[str, Any]) 
     }
 
 
-def _webhook_network_error_name(exc: BaseException) -> str:
-    if isinstance(exc, urllib.error.URLError) and exc.reason:
-        return exc.reason.__class__.__name__
-    return exc.__class__.__name__
-
-
 def _webhook_allowed_hosts() -> set[str]:
     return {host.lower().strip("[]") for host in env_list("WEBHOOK_ALLOWED_HOSTS")}
 
 
 def _post_webhook_json(url: str, *, payload: dict[str, Any], headers: dict[str, str]) -> int:
     # Only hosts the operator lists may resolve to private addresses, such as Home Assistant on the same network.
-    allow_private = hostname_from_url(url) in _webhook_allowed_hosts()
-    safe_url = validate_http_url_route(url, allow_private_networks=allow_private)
-    request = urllib.request.Request(
-        safe_url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    with _WEBHOOK_OPENER.open(request, timeout=WEBHOOK_TIMEOUT_SECONDS) as response:
-        return int(response.status)
+    parsed = _parse_subscription_url(url)
+    allow_private = parsed.hostname in _webhook_allowed_hosts()
+    addrinfo = _route_addrinfo(parsed, allow_private_networks=allow_private)
+    path = _origin_form_path(parsed)
+    conn = _open_pinned_connection(parsed, addrinfo, WEBHOOK_TIMEOUT_SECONDS)
+    try:
+        conn.request("POST", path, body=json.dumps(payload).encode("utf-8"), headers=headers)
+        with conn.getresponse() as response:
+            return response.status
+    finally:
+        conn.close()
 
 
 def deliver_to_endpoint(
@@ -130,17 +103,10 @@ def deliver_to_endpoint(
         delivery.status = "delivered" if 200 <= status_code < 300 else "failed"
         if delivery.status == "failed":
             delivery.error = f"HTTP {status_code}"
-    except urllib.error.HTTPError as exc:
-        delivery.status_code = exc.code
-        delivery.status = "failed"
-        delivery.error = f"HTTP {exc.code}"
     except IcsSubscriptionError:
         delivery.status = "failed"
         delivery.error = "NetworkTargetNotAllowed"
-    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
-        delivery.status = "failed"
-        delivery.error = _webhook_network_error_name(exc)
-    except Exception as exc:  # pragma: no cover - defensive guard around network delivery
+    except Exception as exc:
         delivery.status = "failed"
         delivery.error = exc.__class__.__name__
     delivery.attempted_at = utcnow()
