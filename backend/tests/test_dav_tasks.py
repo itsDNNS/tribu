@@ -106,6 +106,7 @@ def test_crud_round_trip_preserves_unknown_fields_and_precision(dav_app, seeded)
     assert "DUE;VALUE=DATE:20260827" in fetched.text
     assert "PRIORITY:9" in fetched.text
     assert "CATEGORIES:Home" in fetched.text
+    assert "X-CLIENT-COLOR:blue" in fetched.text
     assert "BEGIN:VALARM" in fetched.text
 
     db = SessionLocal()
@@ -140,6 +141,7 @@ def test_child_can_resend_unchanged_fields_while_completing_but_not_edit_protect
     db = SessionLocal()
     row = db.query(Task).filter(Task.id == seeded["assigned_id"]).one()
     assert row.title == "Assigned legacy"
+    assert row.status == "done"
     assert row.recurrence == "weekly"
     assert row.assigned_to_user_id is not None
     assert row.token_reward_amount == 5

@@ -68,7 +68,8 @@ def _fetch_ctag(client: TestClient, headers: dict, family_id: int) -> str:
     resp = propfind(client, f"/dav/{EMAIL}/cal-{family_id}/", body, headers=headers, depth="0")
     assert resp.status_code == 207, resp.text
     match = re.search(r"<CS:getctag[^>]*>([^<]+)</CS:getctag>", resp.text)
-    return match.group(1) if match else ""
+    assert match, "ctag must be present"
+    return match.group(1)
 
 
 def _propfind(client: TestClient, path: str, *, headers=None, depth="1"):
@@ -95,11 +96,13 @@ class TestCalDAVRead:
         token, family_id = seeded
         client = TestClient(dav_app)
         headers = {"Authorization": dav_basic(EMAIL, token)}
+        with SessionLocal() as db:
+            ids = [event_id for (event_id,) in db.query(CalendarEvent.id).filter(CalendarEvent.family_id == family_id)]
+        assert len(ids) == 2
         resp = _propfind(client, f"/dav/{EMAIL}/cal-{family_id}/", headers=headers, depth="1")
         assert resp.status_code == 207, resp.text
-        assert "tribu-event-" in resp.text
-        # exactly 2 item hrefs
-        assert resp.text.count("tribu-event-") >= 2
+        hrefs = [href.rsplit("/", 1)[-1] for href in re.findall(r"<href>([^<]+)</href>", resp.text) if not href.endswith("/")]
+        assert sorted(hrefs) == sorted(f"tribu-event-{event_id}.ics" for event_id in ids)
 
     def test_item_fetch_returns_vevent_with_summary(self, dav_app, seeded):
         token, family_id = seeded
@@ -140,7 +143,6 @@ class TestCalDAVRead:
         headers = {"Authorization": dav_basic(EMAIL, token)}
 
         ctag_before = _fetch_ctag(client, headers, family_id)
-        assert ctag_before, "ctag must be present"
 
         # Edit an existing event directly and bump updated_at.
         db = SessionLocal()
@@ -316,8 +318,11 @@ class TestCalDAVRead:
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
             statuses = list(ex.map(put, ["a", "b", "c", "d"]))
 
-        for s in statuses:
-            assert s < 500, statuses
+        assert all(s in (201, 204) or 400 <= s < 500 for s in statuses), statuses
+        assert any(s in (201, 204) for s in statuses), statuses
+        with SessionLocal() as db:
+            row = db.query(CalendarEvent).filter(CalendarEvent.family_id == family_id, CalendarEvent.dav_href == "race.ics").one()
+            assert row.title in {f"Race variant {suffix}" for suffix in ("a", "b", "c", "d")}
 
     def test_put_rejects_invalid_ics(self, dav_app, seeded):
         token, family_id = seeded
@@ -612,7 +617,6 @@ class TestCalDAVMemberProjection:
         headers = {"Authorization": dav_basic(EMAIL, token)}
 
         ctag_initial = _fetch_ctag(client, headers, family_id)
-        assert ctag_initial
 
         db = SessionLocal()
         try:
@@ -735,11 +739,13 @@ class TestCalDAVChangedOccurrences:
         token, family_id = seeded
         client = TestClient(dav_app)
         self._put(client, token, family_id, self._calendar(self.SERIES, self.CHANGED))
+        assert [r.title for r in self._rows(family_id)] == ["Choir", "Choir (moved)"]
 
         self._put(client, token, family_id, self._calendar(self.SERIES))
         assert [r.title for r in self._rows(family_id)] == ["Choir"]
 
         self._put(client, token, family_id, self._calendar(self.SERIES, self.CHANGED))
+        assert [r.title for r in self._rows(family_id)] == ["Choir", "Choir (moved)"]
         delete = client.request(
             "DELETE",
             f"/dav/{EMAIL}/cal-{family_id}/choir.ics",
@@ -784,8 +790,10 @@ class TestCalDAVChangedOccurrences:
             content=self._calendar(self.CHANGED),
         )
 
-        assert resp.status_code >= 400
-        assert [r.title for r in self._rows(family_id)] == ["Choir", "Choir (moved)"]
+        assert 400 <= resp.status_code < 500
+        rows = self._rows(family_id)
+        assert [r.title for r in rows] == ["Choir", "Choir (moved)"]
+        assert rows[0].dav_href == "choir.ics"
 
     def test_local_single_occurrence_edit_uses_stable_uid_in_single_caldav_resource(self, dav_app, seeded):
         token, family_id = seeded

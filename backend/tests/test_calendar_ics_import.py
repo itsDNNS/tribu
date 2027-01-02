@@ -204,6 +204,9 @@ class TestReimportUpdates:
         assert resp.status_code == 200, resp.text
         assert resp.json()["created"] == 2
         assert resp.json()["updated"] == 0
+        for uid, title in (("a@example.com", "A"), ("b@example.com", "B")):
+            [row] = events_with_uid(family_id, uid)
+            assert row.title == title
 
     @pytest.fixture
     def importer(self):
@@ -305,6 +308,9 @@ class TestReimportUpdates:
         [after] = events_with_uid(adult.family_id, uid)
         assert after.source_type == "local"
         assert after.title != "From file again"
+        field, value = next(iter(patch_body.items()))
+        actual = getattr(after, field)
+        assert (actual.isoformat() if field == "starts_at" else actual) == value
 
 
 # --- export / feed member projection -----------------------------------

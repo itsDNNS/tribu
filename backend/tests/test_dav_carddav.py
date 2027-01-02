@@ -5,6 +5,8 @@ the ``/<user>/book-<family_id>/`` path.
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -64,16 +66,17 @@ class TestCardDAV:
         token, family_id = seeded
         client = TestClient(dav_app)
         headers = {"Authorization": dav_basic(EMAIL, token)}
+        with SessionLocal() as db:
+            ids = [contact_id for (contact_id,) in db.query(Contact.id).filter(Contact.family_id == family_id)]
+        assert len(ids) == 2
         resp = _propfind(client, f"/dav/{EMAIL}/book-{family_id}/", headers=headers, depth="1")
         assert resp.status_code == 207, resp.text
-        assert "tribu-contact-" in resp.text
-        assert resp.text.count("tribu-contact-") >= 2
+        hrefs = [href.rsplit("/", 1)[-1] for href in re.findall(r"<href>([^<]+)</href>", resp.text) if not href.endswith("/")]
+        assert sorted(hrefs) == sorted(f"tribu-contact-{contact_id}.vcf" for contact_id in ids)
 
     def test_get_returns_vcard(self, dav_app, seeded):
         token, family_id = seeded
         client = TestClient(dav_app)
-        import re
-
         headers = {"Authorization": dav_basic(EMAIL, token)}
         listing = _propfind(client, f"/dav/{EMAIL}/book-{family_id}/", headers=headers, depth="1")
         match = re.search(r"tribu-contact-(\d+)\.vcf", listing.text)
@@ -171,6 +174,9 @@ class TestCardDAV:
             content=vcard,
         )
         assert put.status_code in (201, 204), put.text
+        with SessionLocal() as db:
+            birthday_id = db.query(FamilyBirthday.id).filter(FamilyBirthday.family_id == family_id, FamilyBirthday.person_name == "Birthday Remove").scalar()
+            assert birthday_id is not None
 
         delete = client.request(
             "DELETE",
@@ -181,6 +187,7 @@ class TestCardDAV:
 
         db = SessionLocal()
         try:
+            assert db.get(FamilyBirthday, birthday_id) is None
             birthday = (
                 db.query(FamilyBirthday)
                 .filter(FamilyBirthday.family_id == family_id, FamilyBirthday.person_name == "Birthday Remove")
@@ -367,7 +374,7 @@ class TestCardDAV:
         collision = client.put(
             f"/dav/{EMAIL}/book-{family_id}/second.vcf",
             headers=auth,
-            content=vcard,
+            content=vcard.replace("First", "Second"),
         )
         # Either Radicale's own has_uid check catches it (409) or our
         # defensive guard raises ValueError -> 400/409. Both block the
@@ -380,6 +387,7 @@ class TestCardDAV:
             headers={"Authorization": dav_basic(EMAIL, token)},
         )
         assert still.status_code == 200, still.text
+        assert "FN:First" in still.text
 
     def test_put_invalid_vcard_is_rejected(self, dav_app, seeded):
         token, family_id = seeded
