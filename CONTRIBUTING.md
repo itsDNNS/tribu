@@ -149,6 +149,11 @@ When adding or changing translation keys:
 
 Run the narrowest relevant checks for your change, then broaden if needed.
 
+- Test observable behavior and public contracts, not private implementation details or exact prose.
+- Give each test a distinct failure it can detect, with expected results independent of the code under test. Prefer a small real input over a mock that simply returns the expected answer.
+- Include relevant error and permission paths. Keep tests isolated and deterministic, and share fixtures instead of repeating setup.
+- Before removing or simplifying a test, verify that the regression it protects against is still detected. Never skip a failing check to make a run green.
+
 ### Frontend
 
 ```bash
@@ -287,7 +292,7 @@ README, product page, Wiki, and release text are public. Keep them sober and spe
 - do not mention private repositories, private hosts, or internal tooling
 - avoid unsupported superlatives, absolute privacy claims, and em dashes
 
-Automated tests cover objective contracts such as metadata, links, assets, and Docker examples. Wording is reviewed by a person, not pinned in tests.
+Automated tests cover objective contracts such as metadata, links, assets, and Docker examples. Wording is reviewed by a person, not pinned in tests. Review privacy, security, and platform compatibility claims for accuracy, including their limitations.
 
 ## Security
 
